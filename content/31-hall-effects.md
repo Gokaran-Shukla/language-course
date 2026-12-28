@@ -2,8 +2,8 @@
 title: "From Wannier90 to the Hall Effects"
 part: Part X · A Stronger Language
 focus: ★★ Advanced
-time: 7 h
-summary: The language does real research work. Berry curvature, and the anomalous, spin and orbital Hall conductivities of a material, directly from a Wannier90 file, in 200 lines of Bloch. How to get velocities and operators right, how a sum over a million k-points becomes fast, and above all how one makes sure that the numbers are true - against Wannier90 itself, against a second program, against symmetry and against publications. Project - the quantum spin Hall effect, calculated in two independent ways.
+time: 9 h
+summary: The language does real research work. Berry curvature, and the anomalous, spin and orbital Hall conductivities of a material, directly from a Wannier90 file, in 200 lines of Bloch. How to get velocities and operators right, how a sum over a million k-points becomes fast, and above all how one makes sure that the numbers are true - against Wannier90 itself, against a second program, against symmetry and against publications. The orbital moment beyond the atoms, after three papers of 2026. Project - the quantum spin Hall effect, calculated in two independent ways.
 ---
 
 ## 31.1 What is calculated?
@@ -204,12 +204,86 @@ Your new program and an established one differ by 1.5 %. Which reactions are sen
 > An unexplained small difference is often the visible tip of an error that's large elsewhere. Here iron was the case without the approximation: and there six digits agree.
 :::
 
-## 31.6 What isn't included
+## 31.6 The moment beyond the atoms
 
-- **Orbital moments between atoms.** The "modern theory" adds the circular motion of whole Bloch states. For this one needs matrix elements that aren't in the `_tb.dat` file. In metals such as platinum they matter.
+So far $L$ lived *inside* each atom (the "atom-centred approximation", ACA). But an electron can also circle *between* atoms. The operator $\mathbf r\times\mathbf p$ sees both; the trouble is that $\mathbf r$ has no limits in an endless crystal. Three papers of 2026 show ways out, and Bloch has them all.
+
+**First step: a sum over bands.** Replace the position by velocities, $\mathbf r_{nl}=i\hbar\mathbf v_{nl}/(E_l-E_n)$, and leave out the terms $l=n$ that would be infinite. The result is Eq. (F3) of Lee and others, which is also Eq. (17) of Cysne, Souza and Rappoport:
+
+$$L^z_{nm}=\frac{i\,m_e}{2}\Big[\sum_{l\ne n}\frac{(\mathbf v_{nl}\times\mathbf v_{lm})_z}{E_l-E_n}+\sum_{l\ne m}\frac{(\mathbf v_{nl}\times\mathbf v_{lm})_z}{E_l-E_m}\Big]$$
+
+It needs only the `_tb.dat` file:
+
+```bloch
+let m = material("Pt_tb.dat"); let k = [0.31, 0.17, 0.05]
+let p = at_point(m, k, [0, 1, 2])
+let L = f3(p.e, [p.v[0], p.v[1]], 0.02)                           // the last number is a broadening in eV
+print("hermitian to", size_of(L - dagger(L)))
+for n in 0..6 { print("state {n}: E = {p.e[n]} eV, L_z = {L.re[n * 18 + n]}") }
+```
+
+**The sign.** Papers write $e$ for the charge of the electron or for its amount, and a formula can change its sign with it. Bloch uses $\mathbf L=\mathbf r\times\mathbf p$. Test it with two bands, where the answer is known (problem "The moment of a valley").
+
+**The weakness of (F3).** Two occupied bands that nearly touch give $1/(E_l-E_n)$: a huge moment out of nothing. In a metal with many bands the result then depends on the broadening more than on the physics. The table below shows it.
+
+**Second step: the covariant operator.** Derivatives of states are only allowed to lead *out of* the group of occupied states or out of the group of empty ones. Then all small denominators *inside* a group disappear, and the choice of the Wannier functions no longer matters. In exchange one needs two more matrices, which contain states outside of the Wannier functions: $\langle0|H\,\mathbf r|\mathbf R\rangle$ and $\langle0|\mathbf r H\times\mathbf r|\mathbf R\rangle$. The script `bench/hall/orbital_data.py` makes them from a Wannier90 calculation. The moment splits in two ways:
+
+| Split | Parts |
+|---|---|
+| Wannier functions | LC, local circulation + IC, itinerant circulation |
+| wave packets | SR, self-rotation = LC − IC; CM, motion of the centre = 2 IC |
+
+```bloch
+let iron = modern("Fe_orb.dat")                                    // a very small set of data: 2 x 2 x 2 points
+let g = magnetization(iron, 2, [10, 10, 10], "", 12.6279, 0.0, 0.0)    // axis, mesh, mirrors, Fermi energy, k_B T, broadening
+print("LC {sum(g.lc)}, IC {sum(g.ic)}, together {total(g)} Bohr magnetons")
+```
+
+**Third step: the Hall response.** The covariant $L$ contains derivatives of the occupied states. An electric field changes these states, so it changes the *operator* too. Beside the Kubo formula there's a second, "non-Kubo" part. `modern_hall` gives both.
+
+:::quiz single
+You move one Wannier orbital by a whole lattice vector and calculate the orbital magnetisation again. What must happen?
+- [ ] It changes by the moment of this orbital
+- [x] Nothing: it's the same crystal, only described with another function
+- [ ] Only LC and IC may change, the total stays the same
+> LC and IC of the covariant operator are both gauge-invariant. In Bloch the test agrees in all printed digits. Such a test costs ten lines (`move` in `bench/hall/covariant.py`).
+:::
+
+## 31.7 Against published numbers
+
+Every number here is calculated with Bloch. The complete list, with all parts, is on the page [Benchmarks](../benchmarks.html#hall).
+
+| Orbital magnetisation of iron, 10⁻² Bohr magnetons | total | SR | CM |
+|---|---|---|---|
+| Lee and others, Table I | 6.65 | 10.23 | −3.58 |
+| **Bloch** | **7.13** | **10.07** | **−2.94** |
+
+| σ_zx(L_y), 10³ ħ/e S/cm | Total | Kubo | non-Kubo | atoms only |
+|---|---|---|---|---|
+| Platinum, published | −11.75 | −15.84 | 4.09 | 0.33 |
+| Platinum, **Bloch** | **−8.70** | **−13.00** | **4.30** | **0.42** |
+| Tungsten, published | 4.05 | 4.35 | −0.30 | 4.62 |
+| Tungsten, **Bloch** | **4.70** | **3.61** | **1.09** | **4.83** |
+| Vanadium, published | 2.53 | 2.46 | 0.07 | 4.29 |
+| Vanadium, **Bloch** | **1.91** | **1.80** | **0.11** | **4.08** |
+| Iron, published | −15.56 | −15.30 | −0.26 | 2.54 |
+| Iron, **Bloch** | **−17.59** | **−18.66** | **1.07** | **1.91** |
+
+**What agrees.** Against *programs with the same input* the agreement is exact: Wannier90's orbital magnetisation of iron in six digits. Against *analytic results* too. Against published tables the DFT itself differs: the papers use FLEUR, a program with all electrons; here it's Quantum ESPRESSO with pseudopotentials and an 8×8×8 mesh. Then the large parts differ by some 5 to 30 %, and their signs agree. Small differences of large numbers, such as tungsten's non-Kubo part, don't. Iron's Hall value isn't converged on these meshes.
+
+**What doesn't.** Don't hide it, name it:
+
+- *Platinum with an exchange field.* The paper applies the field only inside spheres around the atoms, here it acts everywhere. The moment comes out larger; the proportions are similar, the order in $J$ isn't.
+- *Graphene.* The new term $g^{II}$ has the published size, but here it *raises* the plateau, and in the figure it lowers it. For MoS₂ both agree. Either there's a hidden difference in conventions, or one of the two signs is wrong.
+- *The non-Kubo part.* The formula as printed in the preprint gives 4.30 for platinum, and the table says 4.09: so the formula is understood correctly. But it takes only a part of the change of the occupied states into account. With the complete change (checked with finite differences) the term becomes 15.56, and the sum even changes its sign. That's an open question, not a result: Bloch prints both.
+
+A benchmark that only shows its good lines isn't one.
+
+## 31.8 What isn't included
+
 - **Scattering at impurities** (skew scattering, side jump, vertex corrections): only the *intrinsic* part is calculated. In real, not very clean samples it's often the most important one for the spin Hall effect; for the orbital one this is still being discussed.
 - **True spin matrices**: pure spins are assumed.
-- **Adaptive meshes**: a uniform mesh needs many points near small gaps. Always compare two meshes.
+- **Adaptive meshes** in `hall`: a uniform mesh needs many points near small gaps. (`modern_hall` refines where a point contributes much.) Always compare two meshes.
 
 Say such things beside your numbers. It costs three lines and saves others weeks.
 

@@ -2,12 +2,12 @@
 
 **Website:** https://gokaran-shukla.github.io/language-course/
 
-An interactive course by Gokaran Shukla: everything that a programming language consists of, built from scratch. 31 modules with tutorials, 64 quizzes, 62 auto-graded exercises, 62 questions with answers, 31 projects with full solutions, and 249 problems whose solutions open line by line. Everything runs in the browser.
+An interactive course by Gokaran Shukla: everything that a programming language consists of, built from scratch. 31 modules with tutorials, 65 quizzes, 62 auto-graded exercises, 62 questions with answers, 31 projects with full solutions, and 253 problems whose solutions open line by line. Everything runs in the browser.
 
 | Page | What it does |
 |---|---|
 | [Modules](https://gokaran-shukla.github.io/language-course/) | design, lexer, parser, error messages, interpreter, types and inference, bytecode, a fast machine in C, garbage collection, SSA, optimisation, x86-64, WebAssembly, JIT, linking, concurrency, tools, benchmarks, bootstrapping, threads, packages, garbage collection in WebAssembly, a language for physics |
-| [Problems](https://gokaran-shukla.github.io/language-course/problems.html) | 249 problems by topic or by book, with hints, an answer check, and hidden solutions line by line |
+| [Problems](https://gokaran-shukla.github.io/language-course/problems.html) | 253 problems by topic or by book, with hints, an answer check, and hidden solutions line by line |
 | [Ember Studio](https://gokaran-shukla.github.io/language-course/studio.html) | write a program and look into every stage of the compiler, with a debugger that also steps backwards |
 | [Bloch](https://gokaran-shukla.github.io/language-course/bloch.html) | a language for physics on top of Ember: units, complex numbers, matrices, eigenvalues, pictures, sparse matrices for 100 000 sites, models from Wannier90, spin and orbital Hall conductivities; with LAPACK if your computer has it; measured against Julia and NumPy |
 | [Language Designer](https://gokaran-shukla.github.io/language-course/designer.html) | give the language your own words in any script, and download it as a complete compiler in one file |

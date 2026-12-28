@@ -1,3 +1,5 @@
+itinerant circulation :: The part of an orbital moment that comes from electrons moving from cell to cell, not from circling inside one.
+orbital magnetisation :: The magnetic moment per cell that comes from the motion of the electrons, not from their spin.
 token :: A word of the program with its kind and its place.
 syntax tree, AST :: The structure of a program as a tree: operations with their parts as children.
 interpreter :: A program that carries out another program directly.

@@ -629,6 +629,7 @@ STUDIOS = {
 <tr><th>Large systems</th><td><code>let b = hoppings(n)</code>, <code>hop(b, i, j, t)</code> (and back), <code>onsite(b, i, e)</code>, <code>let H = sparse(b)</code>; <code>lowest(H, 10)</code>, <code>closest(H, energy, 10)</code> give <code>.values</code>, <code>.vectors</code>, <code>.error</code>; <code>weights(s, i)</code> is the probability on each site; <code>density(H, 500)</code> gives <code>.x</code>, <code>.y</code></td></tr>
 <tr><th>Wannier90</th><td><code>let w = wannier("name_hr.dat")</code>; <code>at_k(w, [0.5, 0.0, 0.0])</code> is H(k); <code>bands(w, [G, K, M], 50)</code>; <code>crystal(w, [20, 40, 1], [false, true, false])</code> cuts out a piece as a sparse matrix, open or closed in each direction</td></tr>
 <tr><th>Hall effects</th><td><code>let m = material("name_tb.dat")</code> (Wannier90 with <code>write_tb = true</code>); <code>spin(m, 2, "interleaved")</code> is S<sub>z</sub>, <code>moment(m, ["s", "p", "d"], 2, "interleaved")</code> is L<sub>z</sub> inside the atoms; <code>hall(m, [Sz, Lz], 0, 1, [60, 60, 60], energies, 0.05)</code>, <code>anomalous_hall(m, 2, mesh, energies, 0.05)</code>, <code>berry_curvature(m, 2, k, E)</code>; <code>spin_orbit(…)</code> tests the order of the orbitals. <a href="modules/31-hall-effects.html">Module 31</a> explains it and compares it with Wannier90</td></tr>
+<tr><th>Moments beyond atoms</th><td><code>f3(p.e, [p.v[0], p.v[1]], 0.02)</code> is L<sub>z</sub> of the Bloch states at a point <code>p = at_point(m, k, [0, 1, 2])</code>, <code>hall_f3(m, 1, 2, 0, mesh, energies, 0.025, 0.025)</code> its Hall conductivity σ<sub>zx</sub>. With <code>let o = modern("name_orb.dat")</code>, made by <a href="https://github.com/Gokaran-Shukla/language-course/blob/main/bench/hall/orbital_data.py">orbital_data.py</a>: <code>magnetization(o, 2, mesh, "xyz", E, kT, eta)</code> and <code>modern_hall(o, 1, 2, 0, mesh, "xyz", Refine(3, 0.5), E, kT, eta)</code>. "xyz" are the mirrors of the crystal, "" for none. <a href="modules/31-hall-effects.html">Module 31</a></td></tr>
 <tr><th>Pictures</th><td><code>plot("title", x, [y1, y2])</code>, <code>heatmap("title", rows)</code></td></tr></table>
 <p>On your own computer: save the program as <code>name.bloch</code> and run <code>./ember.sh run name.bloch</code>. Pictures become SVG files beside it.</p></details>
 PHYSICS
@@ -657,6 +658,15 @@ def physics() -> str:
 {"".join(o)}<p class="small muted">Sources: <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/bench/physics">bench/physics</a>. Run them yourself: <code>python3 bench/physics/run.py</code></p>"""
 
 
+def hall_benchmark() -> str:
+    """bench/hall/published.json: numbers calculated with Bloch beside published ones"""
+    d = json.loads((ROOT / "bench" / "hall" / "published.json").read_text()); o = [f"<p>{d['note']}</p>"]
+    for t in d["tables"]:
+        rows = "".join("<tr>" + "".join(f"<{'th' if i == 0 else 'td'}>{c}</{'th' if i == 0 else 'td'}>" for i, c in enumerate(r)) + "</tr>" for r in t["rows"])
+        o.append(f'<h3>{t["title"]}</h3><div class="table-wrap"><table><thead><tr>{"".join(f"<th>{h}</th>" for h in t["head"])}</tr></thead><tbody>{rows}</tbody></table></div><p>{t["text"]}</p>')
+    return "".join(o) + '<p class="small muted">Inputs and programs: <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/bench/hall">bench/hall</a>. Discussion: <a href="modules/31-hall-effects.html">module 31</a>.</p>'
+
+
 def benchmarks() -> str:
     """The page with the measured results: bench/results.json is written by bench/run.py."""
     d = json.loads((ROOT / "bench" / "results.json").read_text()); T = d["times"]; langs = list(dict.fromkeys(l for t in T.values() for l in t)); o = []
@@ -678,7 +688,9 @@ def benchmarks() -> str:
 <h2>What do these numbers mean?</h2>
 <p><b>Why is a small compiler so close to the large ones?</b> These programs are small, and their hot loops contain what our optimiser does well: inlining, moving things out of loops, dropping superfluous checks. Large compilers win where they can calculate several numbers at once (vector instructions: look at the matrix product in C), and in large programs.</p>
 <p><b>Be careful with such tables.</b> Short programs favour languages that start quickly: Java and Julia spend a part of their time with starting and translating. A different style of writing can change a result by a factor of two. And no benchmark measures how long the programmer needed. <a href="modules/23-benchmarks.html">Module 23</a> shows how to measure honestly.</p>
-<p><b>Physics?</b> The language <a href="bloch.html">Bloch</a> has a comparison of its own, with Julia and NumPy.</p>
+<p><b>Physics?</b> The language <a href="bloch.html">Bloch</a> has a comparison of its own, with Julia and NumPy. How <i>right</i> its results are, the next section shows.</p>
+<h2 id="hall">Is it right? Hall effects and orbital moments against published numbers</h2>
+{hall_benchmark()}
 <h2>Measure it here</h2>
 <p>Three small programs in Ember on this device: two engines written in Python, the WebAssembly compiler, and the same written in JavaScript by hand.</p>
 <div class="live-bench"></div>"""

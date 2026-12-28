@@ -1,0 +1,35 @@
+// Eq. (F3) = Eq. (17) of Cysne, Souza and Rappoport, Phys. Rev. Research 8, 033086 (2026), on their two bilayers. All in nm and eV; conductivities in e/2pi.
+let mev = 0.001
+fn digits(x: float, n: int) -> float { let s = pow(10.0, float(n)); floor(x * s + 0.5) / s }
+// 2H-MoS2 bilayer, Eq. (18): d orbitals of two layers near the valley t = +1 or -1
+fn tmd(t: float, qx: float, qy: float, tp: float) -> Matrix {
+  let at = 0.3160 * 1.137; let p = Complex(at * t * qx, at * qy); let m = conj(p); let d = Complex(1.766, 0.0); let c = Complex(tp, 0.0)
+  matrix([[d, p, zero, zero], [m, zero, zero, c], [zero, zero, d, m], [zero, c, p, zero]])
+}
+// bilayer graphene with a voltage across, Eq. (26); gap parameter w
+fn graphene(t: float, qx: float, qy: float, w: float) -> Matrix {
+  let hv = 1.5 * 0.142 * 3.16; let p = Complex(hv * t * qx, hv * t * qy); let m = conj(p); let u = Complex(0.5 * t * w, 0.0); let c = Complex(0.38, 0.0)
+  matrix([[-u, zero, zero, m], [zero, u, p, zero], [zero, m, u, c], [p, zero, c, -u]])
+}
+// L from the self-rotation formula (their m_SR + g_I): the sum leaves out l = n and l = m, the middle energy counts
+fn semiclassical(e: [float], v: [Matrix]) -> Matrix {
+  let n = len(e); let o = zeros(n, n)
+  for a in 0..n { for b in 0..n { var s = zero; for l in 0..n { if l != a and l != b { let w = (e[l] - 0.5 * (e[a] + e[b])) / ((e[l] - e[a]) * (e[l] - e[b])); s = s + w * (v[0][a, l] * v[1][l, b] - v[1][a, l] * v[0][l, b]) } }; o[a, b] = Complex(0.0, mass) * s } }
+  o
+}
+// the plateau: both valleys, two spins, lowest two bands filled; k = s/(1-s) runs over the whole plane
+fn plateau(h: fn(float, float, float) -> Matrix, eta: float, spins: float) -> [float] {
+  let out = [0.0, 0.0]; let radial = 400; let angles = 24
+  for t in [1.0, -1.0] {
+    let d = [h(t, 1.0, 0.0) - h(t, 0.0, 0.0), h(t, 0.0, 1.0) - h(t, 0.0, 0.0)]
+    for i in 0..radial { let s = (float(i) + 0.5) / float(radial); let q = 2.0 * s * s / ((1.0 - s) * (1.0 - s)); let dq = 4.0 * s / ((1.0 - s) * (1.0 - s) * (1.0 - s)) / float(radial)
+      for j in 0..angles { let f = 2.0 * pi * (float(j) + 0.31) / float(angles)
+        let es = eigh(h(t, q * cos(f), q * sin(f))); let v = map(d, |x| dagger(es.vectors) * x * es.vectors); let p = Point(es.values, identity(4), [v[1], v[0]])
+        let ls = [f3(es.values, v, 1e-9), semiclassical(es.values, v)]
+        for k in 0..2 { let w = curvatures(p, ls[k], eta); out[k] -= spins * (w[0] + w[1]) * q * dq / float(angles) } } } }
+  out
+}
+let a = plateau(|t, x, y| tmd(t, x, y, 0.043), 0.0, 2.0); let b = plateau(|t, x, y| tmd(t, x, y, 0.001), 0.0, 2.0)
+print("MoS2 bilayer: complete formula {digits(a[0], 4)}, without g_II {digits(a[1], 4)}  (nearly uncoupled layers: {digits(b[0], 4)}, {digits(b[1], 4)})")
+print("published:    complete 1.26, without g_II twice as much; a^2 t^2 / (3 Delta) in these units: {digits(0.3160 * 1.137 * 0.3160 * 1.137 / (3.0 * 1.766) * 2.0 * 2.0 * mass, 4)}")
+for w in [20.0, 50.0, 100.0, 150.0] { let g = plateau(|t, x, y| graphene(t, x, y, w * mev), 4.0 * mev, 1.0); print("graphene, {w} meV: complete {digits(g[0], 1)}, without g_II {digits(g[1], 1)}") }

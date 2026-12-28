@@ -1,0 +1,291 @@
+{
+ "note": "All values in the columns and rows named Bloch were calculated with Bloch. DFT for the last tables: Quantum ESPRESSO 7.6, PBE, relativistic norm-conserving pseudopotentials, 16³ mesh; 18 Wannier functions s, p, d with their exact outer matrices from an 8³ mesh, 36 bands.",
+ "tables": [
+  {
+   "title": "The same input: Wannier90's own program postw90",
+   "head": [
+    "Quantity",
+    "Wannier90",
+    "Bloch"
+   ],
+   "rows": [
+    [
+     "Platinum, spin Hall conductivity at 18.0 eV, mesh 40³ (S/cm)",
+     "2258",
+     "2224"
+    ],
+    [
+     "Iron, anomalous Hall conductivity, mesh 10³ (S/cm)",
+     "1222.151",
+     "1222.154"
+    ],
+    [
+     "Iron, anomalous Hall conductivity, mesh 30³ (S/cm)",
+     "861.781",
+     "861.780"
+    ],
+    [
+     "Iron, orbital magnetisation, LC (μ<sub>B</sub>/cell)",
+     "0.0594070",
+     "0.0594071"
+    ],
+    [
+     "Iron, orbital magnetisation, IC",
+     "−0.0163510",
+     "−0.0163508"
+    ],
+    [
+     "Iron, orbital magnetisation, total",
+     "0.0430559",
+     "0.0430564"
+    ]
+   ],
+   "text": "The spin Hall value differs by 1.5 %, because Bloch assumes pure spins and Wannier90 has the true ones. Everything else agrees in five to six digits."
+  },
+  {
+   "title": "Two bilayers: Cysne, Souza and Rappoport, Phys. Rev. Research 8, 033086 (2026)",
+   "head": [
+    "Orbital Hall plateau (e/2π)",
+    "Published",
+    "Bloch"
+   ],
+   "rows": [
+    [
+     "MoS₂, complete formula (17) = (F3); analytic",
+     "1.26",
+     "1.28"
+    ],
+    [
+     "MoS₂, without g<sup>II</sup>",
+     "2 × 1.26",
+     "2.56"
+    ],
+    [
+     "Graphene, 100 meV, without g<sup>II</sup> (from their figure 2)",
+     "≈ 63",
+     "63.4"
+    ],
+    [
+     "Graphene, 20 meV, without g<sup>II</sup>",
+     "≈ 277",
+     "277.5"
+    ],
+    [
+     "Graphene, 50 meV, size of the g<sup>II</sup> term",
+     "≈ 16",
+     "16.4"
+    ],
+    [
+     "Graphene, 100 meV, complete",
+     "≈ 54",
+     "73.1"
+    ]
+   ],
+   "text": "Absolute values; graphene without the factor 2 for spin. The last line disagrees: the correction has the published size, but the opposite sign. In MoS₂, with the same program, it has the published sign. Their formula with the printed parameters gives 1.279, not 1.26."
+  },
+  {
+   "title": "Iron: orbital magnetisation. Lee and others, Phys. Rev. B 113, 214449 (2026), Table I",
+   "head": [
+    "10<sup>−2</sup> μ<sub>B</sub> per atom",
+    "total",
+    "SR",
+    "CM",
+    "order J⁰",
+    "order J²",
+    "SR, no J",
+    "atoms only"
+   ],
+   "rows": [
+    [
+     "Published (FLEUR, PBE)",
+     "6.65",
+     "10.23",
+     "−3.58",
+     "3.93",
+     "0.70",
+     "4.99",
+     "4.48"
+    ],
+    [
+     "<b>Bloch</b>, mesh 80³",
+     "<b>7.13</b>",
+     "<b>10.07</b>",
+     "<b>−2.94</b>",
+     "<b>4.37</b>",
+     "<b>0.63</b>",
+     "<b>4.25</b>",
+     "<b>5.81</b>"
+    ]
+   ],
+   "text": "300 K and η = 0.0259 eV as in the paper; the sign is taken relative to the spin. The total is 7 % off. The atoms-only value is defined differently: the paper integrates inside spheres around the atoms, here it is a projection on the Wannier functions."
+  },
+  {
+   "title": "Platinum in an exchange field: the same table",
+   "head": [
+    "Share of the total",
+    "SR",
+    "CM",
+    "order J⁰",
+    "order J²"
+   ],
+   "rows": [
+    [
+     "Published (total 0.0667 μ<sub>B</sub>)",
+     "1.79",
+     "−0.79",
+     "0.70",
+     "0.16"
+    ],
+    [
+     "<b>Bloch</b> (total 0.114 μ<sub>B</sub>)",
+     "<b>1.63</b>",
+     "<b>−0.63</b>",
+     "<b>0.90</b>",
+     "<b>−0.10</b>"
+    ]
+   ],
+   "text": "Not a real test, so only the shares are shown. The paper applies the field of 0.544 eV only inside spheres around the atoms; here a field of ±0.272 eV acts everywhere, and the moment gets 1.7 times larger. SR and CM are similar; the split into orders of J, which depends on the choice of the Wannier functions, is not."
+  },
+  {
+   "title": "Modern orbital Hall conductivity. Sastges and others, arXiv:2604.08280, Table 1",
+   "head": [
+    "σ<sub>zx</sub>(L<sub>y</sub>) in 10³ ħ/e S/cm",
+    "Total",
+    "LC",
+    "IC",
+    "Kubo",
+    "non-Kubo",
+    "J⁰",
+    "J¹",
+    "J²",
+    "atoms only"
+   ],
+   "rows": [
+    [
+     "Platinum, published",
+     "−11.75",
+     "4.98",
+     "−16.73",
+     "−15.84",
+     "4.09",
+     "−1.61",
+     "−4.72",
+     "−5.42",
+     "0.33"
+    ],
+    [
+     "Platinum, <b>Bloch</b>",
+     "<b>−8.70</b>",
+     "<b>6.76</b>",
+     "<b>−15.46</b>",
+     "<b>−13.00</b>",
+     "<b>4.30</b>",
+     "<b>−1.55</b>",
+     "<b>−3.31</b>",
+     "<b>−3.84</b>",
+     "<b>0.42</b>"
+    ],
+    [
+     "Tungsten, published",
+     "4.05",
+     "7.62",
+     "−3.57",
+     "4.35",
+     "−0.30",
+     "6.04",
+     "4.41",
+     "−6.40",
+     "4.62"
+    ],
+    [
+     "Tungsten, <b>Bloch</b>",
+     "<b>4.70</b>",
+     "<b>8.27</b>",
+     "<b>−3.57</b>",
+     "<b>3.61</b>",
+     "<b>1.09</b>",
+     "<b>6.50</b>",
+     "<b>3.85</b>",
+     "<b>−5.66</b>",
+     "<b>4.83</b>"
+    ],
+    [
+     "Vanadium, published",
+     "2.53",
+     "3.30",
+     "−0.77",
+     "2.46",
+     "0.07",
+     "4.61",
+     "2.92",
+     "−5.00",
+     "4.29"
+    ],
+    [
+     "Vanadium, <b>Bloch</b>",
+     "<b>1.91</b>",
+     "<b>4.30</b>",
+     "<b>−2.39</b>",
+     "<b>1.80</b>",
+     "<b>0.11</b>",
+     "<b>5.35</b>",
+     "<b>2.28</b>",
+     "<b>−5.72</b>",
+     "<b>4.08</b>"
+    ],
+    [
+     "Iron, published",
+     "−15.56",
+     "−0.21",
+     "−15.35",
+     "−15.30",
+     "−0.26",
+     "2.31",
+     "1.36",
+     "−19.23",
+     "2.54"
+    ],
+    [
+     "Iron, <b>Bloch</b>",
+     "<b>−17.59</b>",
+     "<b>−0.65</b>",
+     "<b>−16.94</b>",
+     "<b>−18.66</b>",
+     "<b>1.07</b>",
+     "<b>1.79</b>",
+     "<b>−2.34</b>",
+     "<b>−17.04</b>",
+     "<b>1.91</b>"
+    ]
+   ],
+   "text": "η = k<sub>B</sub>T = 0.025 eV. Bloch: mesh 60³, refined where a point contributes much; the authors: 250³. Platinum, tungsten and vanadium change by at most 0.15 between the meshes 40³ and 60³, only vanadium’s non-Kubo part by more (0.68 to 0.11). The small non-Kubo part of tungsten has the other sign than the published one. Iron is <b>not</b> converged: over the meshes tried its Kubo part lies between −15.2 and −18.9, its non-Kubo part between −6.9 and 7.8.<br><b>An open question.</b> The non-Kubo part here is the formula as printed. It includes only a part of the change of the occupied states in the field. With the complete change, checked with finite differences (<code>bench/hall/covariant.py</code>), it becomes 15.56 for platinum, 2.41 for tungsten, 1.48 for vanadium. For platinum the total would then be positive."
+  },
+  {
+   "title": "Formula (F3) in metals: no published value to compare",
+   "head": [
+    "σ<sub>zx</sub>(L<sub>y</sub>) in 10³ ħ/e S/cm",
+    "broadening 0.025 eV",
+    "0.1 eV",
+    "0.3 eV",
+    "atoms only"
+   ],
+   "rows": [
+    [
+     "Platinum",
+     "48.9",
+     "48.4",
+     "43.8",
+     "0.42"
+    ],
+    [
+     "Iron",
+     "57.3",
+     "37.6",
+     "17.3",
+     "1.91"
+    ]
+   ],
+   "text": "On a small mesh (platinum, 8³) an independent program in Python gives the same value in twelve digits. They are ten to a hundred times the atomic value: nearly touching bands inside the occupied group give very large moments. For isolated bands, as in the two bilayers above, (F3) is fine. In a metal, don’t use it."
+  }
+ ]
+}

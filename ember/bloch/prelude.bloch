@@ -40,9 +40,9 @@ fn cexp(z: Complex) -> Complex { exp(z.re) * cis(z.im) }
 fn csqrt(z: Complex) -> Complex { sqrt(mag(z)) * cis(arg(z) / 2.0) }
 
 // ---- vectors are lists of numbers
-fn +(a: [float], b: [float]) -> [float] { let o: [float] = []; for i in 0..len(a) { push(o, a[i] + b[i]) }; o }
-fn -(a: [float], b: [float]) -> [float] { let o: [float] = []; for i in 0..len(a) { push(o, a[i] - b[i]) }; o }
-fn *(s: float, a: [float]) -> [float] { let o: [float] = []; for x in a { push(o, s * x) }; o }
+fn +(a: [float], b: [float]) -> [float] { let o = [0.0; len(a)]; for i in 0..len(a) { o[i] = a[i] + b[i] }; o }
+fn -(a: [float], b: [float]) -> [float] { let o = [0.0; len(a)]; for i in 0..len(a) { o[i] = a[i] - b[i] }; o }
+fn *(s: float, a: [float]) -> [float] { let o = [0.0; len(a)]; for i in 0..len(a) { o[i] = s * a[i] }; o }
 fn dot(a: [float], b: [float]) -> float { var s = 0.0; for i in 0..len(a) { s += a[i] * b[i] }; s }
 fn norm(a: [float]) -> float { sqrt(dot(a, a)) }
 fn cross(a: [float], b: [float]) -> [float] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
@@ -66,7 +66,7 @@ fn /(a: Matrix, s: float) -> Matrix { (1.0 / s) * a }
 fn *(a: Matrix, b: Matrix) -> Matrix {
   if a.m != b.n { panic("can't multiply {a.n} x {a.m} by {b.n} x {b.m}") }
   let c = zeros(a.n, b.m)
-  if a.n * a.m * b.m > 10000 and _lapack(3, a.n, b.m, a.m, [a.re, a.im, b.re, b.im, c.re, c.im]) == 1 { return c }
+  if a.n * a.m * b.m > 5000 and _lapack(3, a.n, b.m, a.m, [a.re, a.im, b.re, b.im, c.re, c.im]) == 1 { return c }
   let cr = c.re; let ci = c.im; let br = b.re; let bi = b.im; let m = b.m
   for i in 0..a.n { for k in 0..a.m {
     let x = a.re[i * a.m + k]; let y = a.im[i * a.m + k]

@@ -60,8 +60,9 @@ def symbol(d):
 C.QUANTITY = called
 
 
-LARGE = re.compile(r"\b(hoppings|sparse|lowest|closest|density|wannier|wannier_text|Sparse|Wannier|crystal|material|material_from|material_text)\b")          # only programs with these names pay for compiling large.bloch
-HALL = re.compile(r"\b(material|material_from|material_text)\b")
+def own(text): return re.sub(r"\bf3\b", "_", text) if "fn f3" in text else text                 # a program may have a function f3 of its own
+LARGE = re.compile(r"\b(hoppings|sparse|lowest|closest|density|wannier|wannier_text|Sparse|Wannier|crystal|material|material_from|material_text|modern|modern_text|f3|hall_f3)\b")          # only programs with these names pay for compiling large.bloch
+HALL = re.compile(r"\b(material|material_from|material_text|modern|modern_text|f3|hall_f3)\b"); MODERN = re.compile(r"\b(modern|modern_text|f3|hall_f3)\b")
 
 
 class BlochParser(Parser):
@@ -165,6 +166,7 @@ def check(src: str, folder=None, keywords=None):
     from .. import _HERE
     items = modules.load(src, keywords, folder, BlochParser)
     lib = modules.library(_HERE / "prelude.em") + modules.library(HERE / "prelude.bloch", BlochParser)
-    if any(LARGE.search(text) for text in [src] + [f[1] for f in lexer.FILES if f and f[0].endswith((".em", ".bloch"))]): lib += modules.library(HERE / "large.bloch", BlochParser)
-    if any(HALL.search(text) for text in [src] + [f[1] for f in lexer.FILES if f and f[0].endswith((".em", ".bloch")) and "library" not in f[0]]): lib += modules.library(HERE / "hall.bloch", BlochParser)
+    if any(LARGE.search(own(text)) for text in [src] + [f[1] for f in lexer.FILES if f and f[0].endswith((".em", ".bloch"))]): lib += modules.library(HERE / "large.bloch", BlochParser)
+    if any(HALL.search(own(text)) for text in [src] + [f[1] for f in lexer.FILES if f and f[0].endswith((".em", ".bloch")) and "library" not in f[0]]): lib += modules.library(HERE / "hall.bloch", BlochParser)
+    if any(MODERN.search(own(text)) for text in [src] + [f[1] for f in lexer.FILES if f and f[0].endswith((".em", ".bloch")) and "library" not in f[0]]): lib += modules.library(HERE / "modern.bloch", BlochParser)
     return BlochChecker(items, lib)

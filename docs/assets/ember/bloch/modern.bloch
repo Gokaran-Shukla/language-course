@@ -1,0 +1,154 @@
+// The orbital moment beyond the atoms: Eq. (F3) and the gauge-covariant operator of Lee et al., Phys. Rev. B 113, 214449 (2026),
+// and the orbital Hall response of Sastges et al., arXiv:2604.08280. Loaded only if a program uses modern(...) or f3. nm, eV, and moments in hbar.
+
+let mass = 1.0 / (2.0 * 0.03809982116)                                     // m_e / hbar^2 in 1/(eV nm^2)
+fn elementwise(o: Matrix, w: [float]) -> Matrix { let r = Matrix(o.n, o.m, [0.0; len(w)], [0.0; len(w)]); for i in 0..len(w) { r.re[i] = o.re[i] * w[i]; r.im[i] = o.im[i] * w[i] }; r }   // element by element
+fn times_i(o: Matrix, s: float) -> Matrix { let r = Matrix(o.n, o.m, map(o.im, |x| -s * x), map(o.re, |x| s * x)); r }                                                                // i s o
+fn vector_product(p: [Matrix], q: [Matrix]) -> Matrix { p[0] * q[1] - p[1] * q[0] }                                                                                                 // (p x q) in the plane of the two directions
+
+// ---- Eq. (F3): L_nm = (i m/2) [ sum_l g(E_l-E_n) (v_nl x v_lm) + sum_l g(E_l-E_m) (v_nl x v_lm) ], with g(x) = x/(x^2+eta^2), which leaves out l = n and l = m
+// v holds the velocities in the two directions a, b (c = a x b). The sign is that of r x p, as in the paper's Eq. (F8); -1.0 * this is F3 with e > 0 read literally
+fn f3(e: [float], v: [Matrix], eta: float) -> Matrix {
+  let n = len(e); let g = [0.0; n * n]; for i in 0..n { for l in 0..n { let x = e[l] - e[i]; g[i * n + l] = if i == l { 0.0 } else { x / (x * x + eta * eta) } } }                // antisymmetric
+  let minus = map(g, |x| -x); let p = [elementwise(v[0], g), elementwise(v[1], g)]; let q = [elementwise(v[0], minus), elementwise(v[1], minus)]
+  times_i(vector_product(p, v) + vector_product(v, q), 0.5 * mass)
+}
+fn hall_f3(m: Material, axis: int, a: int, b: int, mesh: [int], energies: [float], eta: float, eta_l: float) -> Hall {                                                              // sigma_ab of L_axis from (F3)
+  let t = table(m, [0, 1, 2]); let n = m.w.n; let ne = len(energies)
+  let slices = parallel_map(range(0, mesh[0]), |x| {
+    let sums = [[0.0; ne + 1], [0.0; ne + 1]]; let t1 = squeeze(t, 0, float(x) / float(mesh[0]))
+    for y in 0..mesh[1] { let t2 = squeeze(t1, 1, float(y) / float(mesh[1])); for z in 0..mesh[2] {
+      let p = point(squeeze(t2, 2, float(z) / float(mesh[2])), n, 3); let l = f3(p.e, [p.v[(axis + 1) % 3], p.v[(axis + 2) % 3]], eta_l)
+      let w = curvatures(Point(p.e, identity(n), [p.v[a], p.v[b]]), l, eta); for i in 0..n { let f = first_above(energies, p.e[i]); sums[0][f] += w[i]; sums[1][f] += 1.0 }
+    } }
+    sums })
+  let points = float(mesh[0] * mesh[1] * mesh[2]); let unit = -2434.1348 / (volume(m) * points)
+  let total = |c: int, f: float| { let o: [float] = []; var s = 0.0; for i in 0..ne { for q in slices { s += q[c][i] }; push(o, f * s) }; o }
+  Hall(energies, [total(0, unit)], total(1, 1.0 / points))
+}
+
+// ---- the data for the covariant operator: H, the positions A, B = <0|H (r-R)|R>, C and F (see bench/hall/orbital_data.py)
+struct Modern { m: Material, re: [[[float]]], im: [[[float]]] }            // re[t][q]: t = 0..2 B, 3..5 C, 6..8 F
+fn modern(file: str) -> Modern { modern_text(read_file(file)) }
+fn modern_text(s: str) -> Modern {
+  var from = 0; while byte(s, from) != 10 { from += 1 }; let number = numbers(slice(s, from, len(s))); let whole = || int(floor(number() + 0.5))
+  let cell = map(range(0, 3), |_i| map(range(0, 3), |_j| number())); let n = whole(); let count = whole(); let rs: [[int]] = []
+  let re: [[[float]]] = map(range(0, 13), |_t| { let e: [[float]] = []; e }); let im: [[[float]]] = map(range(0, 13), |_t| { let e: [[float]] = []; e })
+  for q in 0..count {
+    push(rs, [whole(), whole(), whole()]); for t in 0..13 { push(re[t], [0.0; n * n]); push(im[t], [0.0; n * n]) }
+    for i in 0..n * n { for t in 0..13 { re[t][q][i] = number(); im[t][q][i] = number() } }
+  }
+  Modern(Material(Wannier(n, rs, re[0], im[0]), cell, slice_list(re, 1, 4), slice_list(im, 1, 4)), slice_list(re, 4, 13), slice_list(im, 4, 13))
+}
+// the occupations: a step for kt = 0
+fn occupation(e: float, fermi: float, kt: float) -> float { if kt <= 0.0 { if e <= fermi { 1.0 } else { 0.0 } } else { 1.0 / (exp(max(-500.0, min(500.0, (e - fermi) / kt))) + 1.0) } }
+
+// tables: H, dH (3), A (3), B (3), C and F (axis c), and for the response in the direction b: d_a d_b H and d_a A_b for the two directions of the moment
+fn modern_table(o: Modern, axis: int, field: int) -> Table {
+  let t = table(o.m, [0, 1, 2]); let re = t.re; let im = t.im; for i in [0, 1, 2, 3 + axis, 6 + axis] { push(re, o.re[i]); push(im, o.im[i]) }
+  if field >= 0 { let rs = map(o.m.w.r, |r| along(o.m, r))
+    for d in [(axis + 1) % 3, (axis + 2) % 3] {
+      let x = map(rs, |r| -r[d] * r[field]); push(re, scale_all(o.m.w.re, x)); push(im, scale_all(o.m.w.im, x))
+      let y = map(rs, |r| r[d]); let minus = map(y, |v| -v); push(re, scale_all(o.m.xi[field], minus)); push(im, scale_all(o.m.xr[field], y)) } }
+  Table(t.r, re, im)
+}
+fn scale_all(x: [[float]], w: [float]) -> [[float]] { map(range(0, len(x)), |q| { let s = w[q]; map(x[q], |v| s * v) }) }
+
+struct Parts { l: [Matrix], p0: [Matrix], p1: [Matrix], bt: [Matrix], f: [float], mix: [float], ah: [Matrix], jr: [Matrix], dh: [Matrix], e: [float], u: Matrix }
+// l: LC in the orders 0, 1, 2 of J, then IC in the orders 0, 1, 2. t is a modern_table, summed up at one k
+fn covariant(t: Table, n: int, axis: int, fermi: float, kt: float, eta: float, cut: float) -> Parts {
+  let raw = |p: int| Matrix(n, n, 1.0 * t.re[p][0], 1.0 * t.im[p][0]); let part = |p: int| { let a = raw(p); 0.5 * (a + dagger(a)) }
+  let es = eigh(part(0)); let e = es.values; let u = es.vectors; let ud = dagger(u); let f = map(e, |x| occupation(x, fermi, kt)); let ab = [(axis + 1) % 3, (axis + 2) % 3]
+  let mix = [0.0; n * n]; for i in 0..n { for j in 0..n { mix[i * n + j] = f[i] * (1.0 - f[j]) + (1.0 - f[i]) * f[j] } }                                                              // only between occupied and empty states
+  let dh = map(range(0, 3), |d| ud * part(1 + d) * u); let ah = map(range(0, 3), |d| ud * part(4 + d) * u)
+  let jw = |d: int, br: float| { let o = zeros(n, n); let x = dh[d]; for i in 0..n { for j in 0..n { let g = e[j] - e[i]; if abs(g) >= cut { let q = i * n + j; let w = g * g + br * br     // J = i (dH)_nm / (E_m - E_n + i eta)
+    let a = -x.im[q]; let b = x.re[q]; o.re[q] = (a * g + b * br) / w; o.im[q] = (b * g - a * br) / w } } }; o }
+  let j = map(ab, |d| jw(d, eta)); let a = map(ab, |d| ah[d]); let energy = diagonal(e)
+  let bt = map(range(0, 2), |i| ud * raw(7 + ab[i]) * u - energy * a[i]); let p0 = map(a, |x| elementwise(x, mix)); let p1 = map(j, |x| elementwise(x, mix)); let p1d = map(p1, |x| dagger(x))
+  // C and F without the part inside the Wannier space
+  let y = a[0] * (bt[1] + energy * a[1]) + dagger(bt[0] + energy * a[0]) * a[1] - a[0] * energy * a[1]
+  let c = ud * part(10) * u - times_i(y - dagger(y), 1.0); let om = ud * part(11) * u - times_i(vector_product(a, a), 1.0)
+  let ep0 = map(p0, |x| energy * x); let ep1 = map(p1, |x| energy * x); let bd = map(bt, |x| dagger(x))
+  let g = [c + times_i(vector_product(p0, ep0) + vector_product(p0, bt) + vector_product(bd, p0), 1.0), times_i(vector_product(p1d, ep0) + vector_product(p0, ep1) + vector_product(p1d, bt) + vector_product(bd, p1), 1.0), times_i(vector_product(p1d, ep1), 1.0)]
+  let ff = [om + times_i(vector_product(p0, p0), 1.0), times_i(vector_product(p1d, p0) + vector_product(p0, p1), 1.0), times_i(vector_product(p1d, p1), 1.0)]
+  let l = map(range(0, 3), |o| mass * (g[o] - fermi * ff[o])); for o in 0..3 { push(l, mean_energy(ff[o], e, fermi)) }
+  Parts(l, p0, p1, bt, f, mix, ah, map(range(0, 3), |d| jw(d, 0.0)), dh, e, u)
+}
+fn mean_energy(o: Matrix, e: [float], fermi: float) -> Matrix { let n = o.n; let w = [0.0; n * n]; for i in 0..n { for j in 0..n { w[i * n + j] = mass * (0.5 * (e[i] + e[j]) - fermi) } }; elementwise(o, w) }   // mass ((E_n+E_m)/2 - E_F) o_nm
+
+struct Magnetization { lc: [float], ic: [float], electrons: float }       // Bohr magnetons per cell, by the order in J
+fn total(m: Magnetization) -> float { sum(m.lc) + sum(m.ic) }
+fn self_rotation(m: Magnetization) -> float { sum(m.lc) - sum(m.ic) }      // of the wave packets
+fn center_of_mass(m: Magnetization) -> float { 2.0 * sum(m.ic) }
+fn on_atoms(m: Magnetization) -> float { m.lc[0] - m.ic[0] }               // self-rotation without J
+fn order(m: Magnetization, j: int) -> float { m.lc[j] + m.ic[j] }
+fn expectation(o: Matrix, f: [float]) -> float { var s = 0.0; for i in 0..o.n { s += f[i] * o.re[i * o.n + i] }; s }
+// How often each point of the mesh counts: 1, or, with mirrors ("x", "y", "z" = the crystal is its own image when that coordinate changes sign), 0 for the images of a point that is already there
+fn mesh_weights(m: Material, mesh: [int], mirrors: str) -> [int] {
+  let count = mesh[0] * mesh[1] * mesh[2]; let w = [1; count]; if len(mirrors) == 0 { return w }
+  let c = m.cell; let v = dot(c[0], cross(c[1], c[2])); let inv = [(1.0 / v) * cross(c[1], c[2]), (1.0 / v) * cross(c[2], c[0]), (1.0 / v) * cross(c[0], c[1])]                         // a_i . inv_j = 1 if i = j
+  let ops: [[int]] = [[1, 0, 0, 0, 1, 0, 0, 0, 1]]
+  for d in 0..3 { if (d == 0 and has_letter(mirrors, "x")) or (d == 1 and has_letter(mirrors, "y")) or (d == 2 and has_letter(mirrors, "z")) {
+    let o = [0; 9]; for i in 0..3 { let a = 1.0 * c[i]; a[d] = -a[d]; for j in 0..3 { let x = dot(a, inv[j]); let r = int(floor(x + 0.5)); if abs(x - float(r)) > 1e-3 { panic("the lattice has no such mirror") }; o[3 * i + j] = r } }
+    for q in 0..len(ops) { let p = ops[q]; let z = [0; 9]; for i in 0..3 { for j in 0..3 { for k in 0..3 { z[3 * i + j] += o[3 * i + k] * p[3 * k + j] } } }; push(ops, z) } } }
+  for i in 0..count { w[i] = 0 }
+  for x in 0..mesh[0] { for y in 0..mesh[1] { for z in 0..mesh[2] {
+    let k = [x, y, z]; var first = count; for o in ops { var at = 0; for i in 0..3 { let s = o[3 * i] * k[0] + o[3 * i + 1] * k[1] + o[3 * i + 2] * k[2]; at = at * mesh[i] + ((s % mesh[i]) + mesh[i]) % mesh[i] }; if at < first { first = at } }
+    w[first] += 1 } } }
+  w
+}
+fn has_letter(s: str, c: str) -> bool { for i in 0..len(s) { if byte(s, i) == byte(c, 0) { return true } }; false }
+// a point with a contribution above the limit is replaced by the mean over parts x parts x parts points around it (parts odd; 1 = never)
+struct Refine { parts: int, limit: float }
+fn finer_point(t: Table, t1: Table, t2: Table, at: [int], mesh: [int], how: Refine, work: fn(Table) -> [float]) -> [float] {
+  let r = work(squeeze(t2, 2, float(at[2]) / float(mesh[2]))); if how.parts < 2 { return r }
+  var big = 0.0; for v in r { big = max(big, abs(v)) }; if big < how.limit { return r }
+  let s = how.parts; let k = |d: int, i: int| (float(at[d]) + float(2 * i + 1 - s) / float(2 * s)) / float(mesh[d]); let out = [0.0; len(r)]
+  for i in 0..s { let a = if 2 * i + 1 == s { t1 } else { squeeze(t, 0, k(0, i)) }
+    for j in 0..s { let b = squeeze(a, 1, k(1, j)); for l in 0..s { let w = if 2 * i + 1 == s and 2 * j + 1 == s and 2 * l + 1 == s { r } else { work(squeeze(b, 2, k(2, l))) }; for q in 0..len(r) { out[q] += w[q] / float(s * s * s) } } } }
+  out
+}
+fn over_mesh(m: Material, t: Table, mesh: [int], mirrors: str, size: int, refine: Refine, work: fn(Table) -> [float]) -> [float] {                                             // the mean over the mesh
+  let w = mesh_weights(m, mesh, mirrors); if len(mirrors) > 0 { if mesh[0] != mesh[1] or mesh[1] != mesh[2] { panic("mirrors need a mesh with the same number in all directions") } }
+  let slices = parallel_map(shuffled(mesh[0]), |x| { let s = [0.0; size]; let t1 = squeeze(t, 0, float(x) / float(mesh[0]))
+    for y in 0..mesh[1] { let row = (x * mesh[1] + y) * mesh[2]; var any = 0; for z in 0..mesh[2] { any += w[row + z] }
+      if any > 0 { let t2 = squeeze(t1, 1, float(y) / float(mesh[1])); for z in 0..mesh[2] { if w[row + z] > 0 { let r = finer_point(t, t1, t2, [x, y, z], mesh, refine, work); let c = float(w[row + z]); for i in 0..size { s[i] += c * r[i] } } } } }; s })
+  let out = [0.0; size]; let points = float(mesh[0] * mesh[1] * mesh[2]); for s in slices { for i in 0..size { out[i] += s[i] / points } }; out
+}
+fn shuffled(n: int) -> [int] { let c = max(1, cores()); let o: [int] = []; for a in 0..c { var i = a; while i < n { push(o, i); i += c } }; o }                                        // so that every core gets its share of the points that count
+fn magnetization(o: Modern, axis: int, mesh: [int], mirrors: str, fermi: float, kt: float, eta: float) -> Magnetization {
+  let n = o.m.w.n; let s = over_mesh(o.m, modern_table(o, axis, -1), mesh, mirrors, 7, Refine(1, 0.0), |t| { let p = covariant(t, n, axis, fermi, kt, eta, 1e-4); let w = map(p.l, |l| -expectation(l, p.f)); push(w, sum(p.f)); w })
+  Magnetization(slice_list(s, 0, 3), slice_list(s, 3, 6), s[6])
+}
+
+// ---- the orbital Hall conductivity with the covariant operator, sigma_ab of L_axis, in hbar/e S/cm. Everything as [LC, IC][order in J]
+struct ModernHall { kubo: [[float]], extra: [[float]], covariant: [[float]] }                                   // extra: the non-Kubo part as printed in the preprint; covariant: with the complete change of the projectors
+fn both(x: [[float]]) -> float { sum(x[0]) + sum(x[1]) }
+fn modern_hall(o: Modern, axis: int, a: int, b: int, mesh: [int], mirrors: str, refine: Refine, fermi: float, kt: float, eta: float) -> ModernHall {
+  let n = o.m.w.n; let s = over_mesh(o.m, modern_table(o, axis, b), mesh, mirrors, 18, refine, |t| modern_response(t, n, axis, a, b, fermi, kt, eta, 1e-4)); let unit = 2434.1348 / volume(o.m)
+  let rows = |at: int| map([0, 1], |p| map([0, 1, 2], |k| unit * s[at + 3 * p + k])); ModernHall(rows(0), rows(6), rows(12))
+}
+fn modern_response(t: Table, n: int, axis: int, a: int, b: int, fermi: float, kt: float, eta: float, cut: float) -> [float] {
+  let p = covariant(t, n, axis, fermi, kt, eta, cut); let e = p.e; let ud = dagger(p.u); let part = |k: int| { let x = Matrix(n, n, 1.0 * t.re[k][0], 1.0 * t.im[k][0]); 0.5 * (x + dagger(x)) }
+  let gap = [0.0; n * n]; for i in 0..n { for j in 0..n { gap[i * n + j] = e[j] - e[i] } }                       // E_m - E_n
+  let speed = |d: int| p.dh[d] - times_i(elementwise(p.ah[d], gap), 1.0); let va = speed(a); let vb = speed(b)
+  let lor = map(gap, |g| 1.0 / (g * g + eta * eta)); for i in 0..n { lor[i * n + i] = 0.0 }
+  let dv = times_i(elementwise(vb, lor), 1.0); let ab = [(axis + 1) % 3, (axis + 2) % 3]                               // the states in the field: |n> + sum |m> dv_mn
+  let jt = map(range(0, 2), |i| {                                                                                // i d(dv)/dk
+    let d = ab[i]; let j = p.jr[d]; let turn = |x: Matrix| times_i(commutator(j, x), 1.0); let slope = [0.0; n * n]; for x in 0..n { for y in 0..n { slope[x * n + y] = p.dh[d].re[y * n + y] - p.dh[d].re[x * n + x] } }
+    let hh = ud * part(12 + 2 * i) * p.u + turn(p.dh[b]); let da = ud * part(13 + 2 * i) * p.u + turn(p.ah[b])
+    let dvb = hh - times_i(elementwise(p.ah[b], slope) + elementwise(da, gap), 1.0); let steep = map(range(0, n * n), |q| 2.0 * lor[q] * lor[q] * gap[q] * slope[q])
+    -1.0 * (elementwise(dvb, lor) - elementwise(vb, steep)) })
+  let out: [float] = []; for l in p.l { let c = 0.5 * (va * l + l * va); push(out, 2.0 * expectation(c * dv, p.f)) }
+  let current = |ls: [Matrix]| { for l in ls { push(out, expectation(va * l, p.f)) } }
+  current(operator_change(p, map(jt, |x| elementwise(x, p.mix)), fermi)); let whole = map(range(0, 2), |i| p.p0[i] + p.p1[i])
+  current(operator_change(p, map(range(0, 2), |i| { let d = ab[i]; elementwise(jt[i] + commutator(p.ah[d] + p.jr[d], dv), p.mix) - commutator(whole[i], dv) }), fermi)); out
+}
+fn operator_change(p: Parts, dx: [Matrix], fermi: float) -> [Matrix] {                                                    // the first-order change of the operator when p0 + p1 changes by dx
+  let n = len(p.e); let energy = diagonal(p.e); let dxd = map(dx, |x| dagger(x)); let edx = map(dx, |x| energy * x); let bd = map(p.bt, |x| dagger(x)); let lc = [zeros(n, n)]; let ic = [zeros(n, n)]
+  for k in 0..2 { let q = if k == 0 { p.p0 } else { p.p1 }; let qd = map(q, |x| dagger(x)); let eq = map(q, |x| energy * x)
+    var g = times_i(vector_product(dxd, eq) + vector_product(qd, edx), 1.0); let f = times_i(vector_product(dxd, q) + vector_product(qd, dx), 1.0)
+    if k == 0 { g = g + times_i(vector_product(dxd, p.bt) + vector_product(bd, dx), 1.0) }
+    push(lc, mass * (g - fermi * f)); push(ic, mean_energy(f, p.e, fermi)) }
+  [lc[0], lc[1], lc[2], ic[0], ic[1], ic[2]]
+}

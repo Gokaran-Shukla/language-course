@@ -431,8 +431,9 @@ plain: A formula, a file and a sum over the Brillouin zone give the Hall conduct
 can: calculate spin, orbital and anomalous Hall conductivities from Wannier90 data
 can: test the order and the sign of orbitals with spin-orbit coupling
 can: check a numerical program in four independent ways
-second: 31.2 31.5
-words: Berry curvature, anomalous position, atom-centred approximation, Hall conductivity, spin-orbit coupling
+can: calculate orbital moments beyond the atoms and say how sure they are
+second: 31.2 31.5 31.6
+words: Berry curvature, anomalous position, atom-centred approximation, Hall conductivity, spin-orbit coupling, orbital magnetisation, itinerant circulation
 all: An own number counts only when something independent agrees.
 gregg | teaches to look for the cause of every difference.
 csapp | explains why the order of the sums decides about the speed.

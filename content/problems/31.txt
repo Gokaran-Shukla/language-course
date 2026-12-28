@@ -69,3 +69,35 @@ At 17.9 eV the orbital Hall conductivity of platinum is 1220, at 18.0 eV 630, at
 > compare with others only at the same number of electrons :: not at the same absolute energy: the zero of energy is arbitrary in every calculation.
 > a physical consequence: small doping changes the effect strongly :: an experiment could test just this.
 ~ near((1220-630)/.1*.03,177)
+@ The moment of a valley | 2 | sicp 1, parr
+Near a corner of its Brillouin zone a layer of MoS₂ is $H=\begin{pmatrix}\Delta & v(q_x+iq_y)\\ v(q_x-iq_y)&0\end{pmatrix}$ with $v=at$, $a=0.316$ nm, $t=1.137$ eV, $\Delta=1.766$ eV. Calculate $L_z$ of the lower state at $q=0$ from (F3), in units of ħ. ($m_e/\hbar^2=13.123$ per eV nm².)
+? Only one other state exists, so the sum has one term, and it occurs twice.
+? $\partial_xH$ and $\partial_yH$ connect the two states with $v$ and $\pm iv$.
+= -1.918 | ħ | 0.01
+> For one state: $L=i\frac{m_e}{\hbar^2}\frac{1}{\Delta}(v^x_{vc}v^y_{cv}-v^y_{vc}v^x_{cv})$ :: the two halves of (F3) are equal for $n=m$.
+> $v^x_{vc}=v^x_{cv}=v$, $v^y_{cv}=iv$, $v^y_{vc}=-iv$ :: read off from $H$.
+> bracket: $iv^2+iv^2=2iv^2$, so $L=-\frac{m_e}{\hbar^2}\frac{2v^2}{\Delta}$ :: the other valley has the opposite sign.
+> $v^2=0.1291$ eV²nm²: $L=-13.123\cdot2\cdot0.1291/1.766=-1.918$ :: surprisingly near −2, the value inside the atom for $d_{x^2-y^2}-id_{xy}$.
+~ near(-13.1234*2*(0.316*1.137)**2/1.766, -1.918, 1e-3)
+@ Half a plateau | 3 | parr
+Two weakly coupled layers of the previous problem: the orbital Hall conductivity in the gap is $\sigma=\frac{4m_e}{\hbar^2}\frac{a^2t^2}{3\Delta}$ in units of $e/2\pi$. Without the term $g^{II}$ it's twice as large. How large is it with everything?
+? Put in the numbers of the previous problem.
+= 1.279 | e/2π | 0.01
+> $a^2t^2=0.1291$; divided by $3\Delta=5.298$: $0.02437$ nm² eV.
+> times $4\cdot13.123=52.49$: $1.279$ :: Cysne, Souza and Rappoport print 1.26 for this formula with the same parameters; `bench/hall/bilayers.bloch` gives 1.2805 for the full sum with coupling.
+> The atoms alone would give 4 :: three "orbital moments", one material: always say which one you used.
+~ near(4*13.1234*(0.316*1.137)**2/(3*1.766), 1.279, 1e-3)
+@ Two ways to cut a magnet | 2 | muchnick 12, parr
+A calculation gives the local part LC = 0.0594 and the itinerant part IC = −0.0164 Bohr magnetons per cell. Another paper lists self-rotation SR = LC − IC and centre-of-mass part CM = 2 IC. What is SR, and why must SR + CM give the same total?
+? Add up.
+= 0.0758 | SR in Bohr magnetons | 0.002
+> SR = 0.0594 + 0.0164 = 0.0758 :: both parts are gauge-invariant.
+> SR + CM = LC − IC + 2 IC = LC + IC = 0.0430 :: the same total, cut in another place.
+> In the test the third digit after 0.0 agrees with Wannier90 :: compare the total *and* the parts, since errors can cancel in a total.
+~ near(0.0594+0.0164, 0.0758, 1e-6)
+@ Move one orbital | 3 | plai, muchnick 12
+Someone chooses another Wannier function: the *same* one, one lattice vector $\mathbf t$ further. In a program $\langle0n|\mathbf r|0n\rangle$ grows by $\mathbf t$ for this orbital, and $H$ gets phases. Which of these must stay the same: (a) the energies, (b) the matrix of $A$, (c) $L_{nn}$ of a Bloch state, (d) a Hall conductivity?
+? What could a measuring device notice?
+> (a), (c) and (d) :: they belong to the crystal, not to the choice of functions.
+> (b) changes :: positions are a matter of convention; only combinations such as $i(E_n-E_m)A_{nm}+\partial H$ aren't.
+> A test for every program: move an orbital, calculate again, and expect the same digits :: it costs ten lines and finds missing terms at once.

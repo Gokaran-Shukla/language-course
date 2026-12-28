@@ -1,0 +1,10 @@
+// The orbital moment beyond the atoms, for one material. Set the file and the Fermi energy; the numbers below are for the small iron sample.
+let o = modern("assets/samples/Fe_orb.dat"); let fermi = 12.6279; let mirrors = "xyz"                                    // "" if the crystal has no mirrors
+let g = magnetization(o, 2, [20, 20, 20], mirrors, fermi, 0.02585, 0.0259)                                                 // z, 300 K, eta = 0.0259 eV
+print("Bohr magnetons per cell: total {total(g)}, LC {sum(g.lc)}, IC {sum(g.ic)}, SR {self_rotation(g)}, CM {center_of_mass(g)}")
+print("  by the order in J: {order(g, 0)} {order(g, 1)} {order(g, 2)}; self-rotation without J: {on_atoms(g)}")
+let n = 16; let mesh = [n, n, n]; let m = o.m                                                                            // sigma_zx of L_y
+// if the orbitals are s; p; d: moment(m, ["s", "p", "d"], 1, "interleaved") gives the atom-centred operator for hall(...). Here they are sp3d2 hybrids, for which it would be wrong
+print("(F3): {hall_f3(m, 1, 2, 0, mesh, [fermi], 0.025, 0.025).values[0][0]}")
+let r = modern_hall(o, 1, 2, 0, mesh, mirrors, Refine(3, 0.5), fermi, 0.025, 0.025)                                        // refine 3 x 3 x 3 where a point contributes more than 0.5 nm^2
+print("[LC, IC][order in J]\n  Kubo {r.kubo} sum {both(r.kubo)}\n  non-Kubo as printed {r.extra} sum {both(r.extra)}\n  non-Kubo, complete change {r.covariant} sum {both(r.covariant)}")
