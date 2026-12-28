@@ -17,7 +17,7 @@ OPS = {"+": "add", "-": "sub", "*": "mul", "/": "div", "%": "rem", "&": "and", "
 COMPARE = {"eq", "ne", "lt", "le", "gt", "ge"}
 RET = {"concat": "p", "streq": "i", "strcmp": "i", "str_i": "p", "str_f": "p", "str_b": "p", "quote": "p", "stridx": "p", "slen": "i", "byte": "i", "slice": "p", "chr": "p", "chars": "p", "push": None, "pop": "i",
        "fill": "p", "map_new": "p", "map_set": None, "map_get": "i", "map_has": "i", "map_del": None, "map_len": "i", "map_keys": "p", "pow": "f", "clock": "f", "read_line": "p", "read_file": "p", "s2f": "f",
-       "panic": None, "print": None}
+       "panic": None, "print": None, "_thread_start": "i", "_thread_join": None, "cores": "i", "_mon_new": "i", "_mon_enter": None, "_mon_leave": None, "_mon_wait": "i", "_mon_wake": None, "atan2": "f"}
 
 
 def kind(e, fn):
@@ -48,7 +48,7 @@ class Core:
 class Lower:
     def __init__(self, c: Checker):
         self.c, self.core, self.queue = c, Core(), []
-        self.gslots = {}
+        self.gslots, self.fixed = {}, {}
         for n in c.script:
             if n.kind == "Let": self.gslots[n.name] = len(self.core.globals); self.core.globals.append(self.k(resolve(n.gty)))
         f = self.begin("main$", 0, UNIT, {})
@@ -61,7 +61,7 @@ class Lower:
     # ------------------------------------------------------------ types and names
     def k(self, t):
         if t in (INT, BOOL): return "i"
-        if t == FLOAT: return "f"
+        if t == FLOAT or isinstance(t, str) and t[0] == "#": return "f"              # #...: a number with a physical unit
         if t in (UNIT, NEVER): return None
         if isinstance(t, tuple) and t[0] == "data" and self.plain(t): return "i"
         return "p"
@@ -127,7 +127,9 @@ class Lower:
         k = n.kind
         if k == "Let":
             v = self.expr(n.value)
-            if hasattr(n, "is_global"): self.emit("gset", self.gslots[n.name], v)
+            if hasattr(n, "is_global"):
+                self.emit("gset", self.gslots[n.name], v); s = getattr(n.value, "struct", None)
+                if s and not n.mutable and self.ty(n.value.ty)[1] not in self.c.changed and all(a[0] in ("int", "float") for a in v[1]): self.fixed[n.name] = v          # a constant record: make it anew where it's used, the optimiser dissolves it
             else: s = self.new_slot(self.k(self.ty(n.local.ty)), n.name); self.slot[n.local.id] = s; self.emit("set", s, v)
         elif k == "Assign": self.assign(n)
         elif k == "While":
@@ -201,6 +203,7 @@ class Lower:
     def x_Int(self, n): return ("int", n.value)
     def x_Bool(self, n): return ("int", int(n.value))
     def x_Float(self, n): return ("float", n.value)
+    def x_As(self, n): return ("bin", "div", self.expr(n.a), ("float", n.scale), "f", n.line)       # a quantity as a plain number (Bloch)
     def x_Str(self, n): return ("str", self.core.string(n.value))
 
     def x_Interp(self, n): return self.text([self.as_text(e, self.ty(p.ty)) for e, p in zip(self.exprs(n.parts), n.parts)])
@@ -213,6 +216,7 @@ class Lower:
     def x_Name(self, n):
         r = n.ref
         if r[0] == "local": return ("get", self.slot[r[1].id])
+        if r[0] == "global" and r[1] in self.fixed: return self.fixed[r[1]]
         if r[0] == "global": return ("gget", self.gslots[r[1]], self.core.globals[self.gslots[r[1]]])
         if r[0] == "variant": return ("int", r[2]) if self.plain(("data", r[1])) else ("new", (("int", r[2]),))
         return self.fn_value(r[1], tuple(self.ty(t) for t in n.targs))
@@ -237,6 +241,7 @@ class Lower:
         return ("new", (("fnref", name),) + tuple(("get", self.slot[l.id]) for l in n.captures))
 
     def x_Un(self, n):
+        if hasattr(n, "callop"): return self.expr(n.callop)
         a = self.expr(n.a); k = kind(a, self.fn)
         if n.op == "-" and a[0] == "int": return ("int", -a[1])
         if n.op == "-" and a[0] == "float": return ("float", -a[1])
@@ -249,7 +254,9 @@ class Lower:
         s = self.new_slot("i"); self.emit("set", s, a); pre.append(("set", s, box[0]))
         self.emit("if", ("get", s), *((pre, []) if n.op == "and" else ([], pre))); return ("get", s)
 
-    def x_Bin(self, n): a, b = self.exprs([n.a, n.b]); return self.binop(n.op, a, b, self.ty(n.a.ty), n.line)
+    def x_Bin(self, n):
+        if hasattr(n, "callop"): return self.expr(n.callop)
+        a, b = self.exprs([n.a, n.b]); return self.binop(n.op, a, b, self.ty(n.a.ty), n.line)
 
     def binop(self, op, a, b, t, line):
         o = OPS[op]
@@ -364,10 +371,11 @@ class Lower:
     # ------------------------------------------------------------ functions that the compiler writes itself
     def as_text(self, e, t, inside=False):
         if t == INT: return ("rt", "str_i", (e,), "p")
-        if t == FLOAT: return ("rt", "str_f", (e,), "p")
+        if t == FLOAT or t[0] == "#": return ("rt", "str_f", (e,), "p")
         if t == BOOL: return ("rt", "str_b", (e,), "p")
         if t == STR: return ("rt", "quote", (e,), "p") if inside else e
         if t[0] == "fn": return ("str", self.core.string("<fn>"))
+        if t[0] == "data" and f"str {t[1]}" in self.c.fns: return ("call", self.want(self.c.fns[f"str {t[1]}"], ()), (e,), "p")       # fn str(x: T) -> str: an own way to be shown
         return ("call", self.auto("show", t, self.make_show, "p", 1), (e,), "p")
 
     def equal(self, t): return self.auto("equal", t, self.make_equal, "i", 2)
@@ -397,7 +405,7 @@ class Lower:
         if t[0] == "data":
             vs = self.parts(t)
             for i, (name, fs) in enumerate(vs):
-                es = [S(name)]
+                es = [S(name.split(".")[-1])]
                 for j, (f, u) in enumerate(fs): es += [S("(" if j == 0 else ", "), self.as_text(("fld", a, f, self.k(u)), u, True)]
                 r = ("ret", self.text(es + ([S(")")] if fs else [])))
                 if i == len(vs) - 1: self.emit(*r)

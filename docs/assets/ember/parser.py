@@ -5,7 +5,7 @@ from .lexer import EmberError, Token, lex
 
 
 # what the checker writes into the tree later; not part of the syntax
-NOTES = {"kind", "line", "col", "ty", "ref", "targs", "locals", "local", "captures", "fty", "vty", "pty", "rty", "gty", "special", "builtin", "variant", "struct", "indirect", "valued", "is_global", "index", "method"}
+NOTES = {"unit", "scale", "dims", "matrix", "public", "short", "shorts", "alias", "text", "kind", "line", "col", "ty", "callop", "ref", "targs", "locals", "local", "captures", "fty", "vty", "pty", "rty", "gty", "special", "builtin", "variant", "struct", "indirect", "valued", "is_global", "index", "method"}
 
 
 class Node:
@@ -21,6 +21,14 @@ class Node:
 
 
 BINARY = {"or": 1, "and": 2, "==": 4, "!=": 4, "<": 4, "<=": 4, ">": 4, ">=": 4, "|": 5, "^": 6, "&": 7, "<<": 8, ">>": 8, "+": 9, "-": 9, "*": 10, "/": 10, "%": 10}
+OVERLOAD = ("+", "-", "*", "/")
+
+
+def head(t) -> str:
+    """The name of a written type, as the checker spells it when it looks for an operator."""
+    return f"[{head(t.args[0])}]" if t.name == "list" else t.name
+
+
 ASSIGN = ("=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=")
 
 
@@ -29,7 +37,10 @@ class Parser:
         self.kw = keywords
         self.toks = lex(src, keywords)
         if (line, col) != (1, 1):
-            for t in self.toks: t.line += line - 1; t.col += col - 1
+            for t in self.toks:
+                if t.line == 1: t.col += col - 1
+                t.line += line - 1
+                if t.kind == "STR": t.val = [p if isinstance(p, str) else (p[0], p[1] + line - 1, p[2] + (col - 1 if p[1] == 1 else 0)) for p in t.val]
         self.p = 0
         self.errors: list[EmberError] = []
 
@@ -69,18 +80,32 @@ class Parser:
                 self.errors.append(e)
                 if len(self.errors) > 9: break
                 while not self.at("EOF"):
-                    if self.next().kind == "NL" and self.at("fn", "struct", "enum", "let", "import", "EOF"): break
+                    if self.next().kind == "NL" and (self.at("fn", "struct", "enum", "let", "import", "EOF") or self.at("NAME") and self.t.text == "pub"): break
             self.newlines()
         if self.errors: raise self.errors[0]
         return out
 
     def item(self) -> Node:
         t = self.t
-        if t.kind == "import": self.next(); s = self.expect("STR", "the file name in quotes"); self.end(); return Node("Import", t, name=s.val[0])
-        if t.kind == "fn" and self.toks[self.p + 1].kind == "NAME":
+        if t.kind == "import":
+            self.next()
+            if self.at("STR"): s = self.next(); self.end(); return Node("Import", t, name=s.val[0], text=True)          # import "file.em": take in the whole text
+            s = self.expect("NAME", "a module, or a file name in quotes"); alias = s
+            if self.at("NAME") and self.t.text == "as": self.next(); alias = self.expect("NAME", "a short name")
+            self.end(); return Node("Import", s, name=s.text, alias=alias.text, text=False)
+        if t.kind == "NAME" and t.text == "pub" and self.toks[self.p + 1].kind in ("fn", "struct", "enum", "let", "var"): self.next(); n = self.item(); n.public = True; return n
+        if t.kind == "fn" and self.toks[self.p + 1].kind == "NAME" and self.toks[self.p + 1].text != "str":
             self.next(); name = self.next().text; gen = self.generics(); ps = self.params(True)
             ret = self.type() if self.take("->") else None
             body = self.block(); return Node("Fn", t, name=name, generics=gen, params=ps, ret=ret, body=body)
+        if t.kind == "fn" and self.toks[self.p + 1].text == "str" and self.toks[self.p + 2].kind == "(":       # fn str(p: Point) -> str: how print shows a Point
+            self.next(); self.next(); ps = self.params(True); self.expect("->"); ret = self.type()
+            if len(ps) != 1: self.fail("str takes one parameter", tok=t)
+            return Node("Fn", t, name="str " + head(ps[0][1]), generics=[], params=ps, ret=ret, body=self.block())
+        if t.kind == "fn" and self.toks[self.p + 1].kind in OVERLOAD:                     # fn +(a: Vec, b: Vec) -> Vec: what an operator means for own types
+            self.next(); op = self.next().kind; ps = self.params(True); self.expect("->", "'->' and the type of the result"); ret = self.type()
+            if len(ps) != 2 and (op, len(ps)) != ("-", 1): self.fail(f"the operator {op} needs {'one or ' if op == '-' else ''}two parameters", tok=t)
+            return Node("Fn", t, name=" ".join([op] + [head(x) for _, x in ps]), generics=[], params=ps, ret=ret, body=self.block())
         if t.kind == "struct":
             self.next(); name = self.expect("NAME", "the name of the struct").text; gen = self.generics(); self.expect("{"); fs = []; self.newlines()
             while not self.at("}"):
@@ -118,6 +143,7 @@ class Parser:
 
     def type(self) -> Node:
         t = self.next()
+        if t.kind == "NAME" and self.at(".") and self.toks[self.p + 1].kind == "NAME": self.next(); t.text += "." + self.next().text
         if t.kind == "NAME": return Node("Type", t, name=t.text, args=self.many("]", self.type) if self.take("[") else [])
         if t.kind == "[":
             a = self.type()
@@ -151,6 +177,7 @@ class Parser:
         e = self.expr()
         if self.at(*ASSIGN):
             op = self.next()
+            if getattr(e, "matrix", False): v = self.expr(); self.end(); return self.assigned(e, op, v)
             if e.kind not in ("Name", "Index", "Field"): self.fail("only a variable, an element or a field can be assigned", tok=op)
             v = self.expr(); self.end(); return Node("Assign", op, target=e, op=op.kind[:-1] or None, value=v)
         if e.kind in ("If", "Match"): self.take("NL", ";")
@@ -176,11 +203,14 @@ class Parser:
         if t.kind == "not": self.next(); return Node("Un", t, op="not", a=self.expr(3))
         return self.postfix(self.atom())
 
+    def index(self, t, a): i = self.expr(); self.expect("]"); return Node("Index", t, a=a, i=i)
+    def assigned(self, e, op, v): return None                             # a dialect may give a meaning to other targets
+
     def postfix(self, a: Node) -> Node:
         while True:
             t = self.t
             if t.kind == "(": self.next(); a = Node("Call", t, f=a, args=self.many(")", self.expr))
-            elif t.kind == "[": self.next(); i = self.expr(); self.expect("]"); a = Node("Index", t, a=a, i=i)
+            elif t.kind == "[": self.next(); a = self.index(t, a)
             elif t.kind == ".":
                 self.next(); name = self.expect("NAME", "a field or function name")
                 if self.at("("): self.next(); a = Node("Call", name, f=Node("Name", name, name=name.text), args=[a] + self.many(")", self.expr), method=True)
@@ -195,7 +225,7 @@ class Parser:
         if k in ("true", "false"): return Node("Bool", t, value=k == "true")
         if k == "NAME": return Node("Name", t, name=t.text)
         if k == "STR":
-            parts = [Node("Str", t, value=p) if isinstance(p, str) else Parser(p[0], self.kw, p[1], p[2]).only_expr() for p in t.val]
+            parts = [Node("Str", t, value=p) if isinstance(p, str) else type(self)(p[0], self.kw, p[1], p[2]).only_expr() for p in t.val]
             return parts[0] if len(t.val) == 1 and isinstance(t.val[0], str) else Node("Interp", t, parts=parts)
         if k == "(": e = self.expr(); self.expect(")"); return e
         if k == "[":
@@ -241,6 +271,7 @@ class Parser:
         if t.kind == "-" and self.at("INT", "FLOAT"): return Node("PLit", t, value=-self.next().val)
         if t.kind in ("true", "false"): return Node("PLit", t, value=t.kind == "true")
         if t.kind == "STR" and isinstance(t.val[0], str) and len(t.val) == 1: return Node("PLit", t, value=t.val[0])
+        if t.kind == "NAME" and self.at(".") and self.toks[self.p + 1].kind == "NAME": self.next(); t.text += "." + self.next().text
         if t.kind == "NAME": return Node("PCon", t, name=t.text, args=self.many(")", self.pattern) if self.take("(") else None)
         self.p -= 1; self.fail(f"expected a pattern, found {self.word()}")
 

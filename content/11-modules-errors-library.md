@@ -10,7 +10,7 @@ summary: What turns a toy into a tool. Programs of many files - how names find e
 
 Three jobs: **find** (where is `sqrt`?), **separate** (my `count` and yours don't disturb each other), **hide** (whoever only sees the outside can't depend on the inside, so I may change it).
 
-Ember is deliberately simple here: `import "shapes.em"` takes in a whole file (each only once), all names are visible, and the **prelude**, the library, is always there. Real modules, with names of their own and hidden parts, are a short step further, and you'll take it in the project:
+Ember knows two ways. `import "shapes.em"` takes in a whole file (each only once), and all its names are visible: simple, and enough for small programs. `import geometry` reads a real **module**, with names of its own and hidden parts. The **prelude**, the library, is always there. In the project below you build a small version of the second way; [Module 27](27-packages.html) shows the real one, with packages from the network:
 
 ```text
 import geometry            // reads geometry.em

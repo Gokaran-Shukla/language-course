@@ -8,9 +8,10 @@ const loaded = new Set();
 const ready = (async () => {
   py = await loadPyodide({ indexURL: PYODIDE });
   const base = new URL(".", self.location.href).href;
-  const v = "?v=" + (self.location.search.slice(3) || "1"), EM = ["__init__", "lexer", "parser", "checker", "values", "interp", "lower", "bytecode", "ir", "optimise", "cgen", "x86", "wasm", "tools", "__main__"].map((n) => "ember/" + n + ".py");
-  py.FS.mkdir("/home/pyodide/ember");
-  await Promise.all([...EM, "ember/prelude.em", "harness.py"].map(async (f) => py.FS.writeFile("/home/pyodide/" + f, await (await fetch(base + f + v)).text())));
+  const v = "?v=" + (self.location.search.slice(3) || "1");
+  const names = await (await fetch(base + "ember/files.json" + v)).json();                    // every file of the language, listed by tools/build.py
+  for (const d of ["ember", ...new Set(names.filter((n) => n.includes("/") && !n.startsWith("native/")).map((n) => "ember/" + n.split("/")[0]))]) py.FS.mkdir("/home/pyodide/" + d);
+  await Promise.all([...names.filter((n) => !n.startsWith("native/")).map((n) => "ember/" + n), "harness.py"].map(async (f) => py.FS.writeFile("/home/pyodide/" + f, await (await fetch(base + f + v)).text())));
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide')");
 })();
 

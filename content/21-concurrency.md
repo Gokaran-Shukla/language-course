@@ -13,7 +13,7 @@ summary: Coroutines that pause and continue, a scheduler that shares the process
 
 The first is a question of structure, the second of speed. One can have either without the other.
 
-(Ember itself has neither: programs run on one thread. This module builds the machinery on its own, so that you can add it to *your* language.)
+(This module builds the machinery on its own. How Ember got real threads, with a garbage collector that has to stop all of them, is the story of [Module 26](26-threads.html).)
 
 ## 21.2 Coroutines
 

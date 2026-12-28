@@ -82,9 +82,9 @@ def main(argv) -> int:
             elif new != src: path.write_text(new); print("formatted")
             return 0
         if cmd == "tokens": print(*lex(src), sep="\n"); return 0
-        if cmd == "ast": print(tree(parse(src))); return 0
+        if cmd == "ast": print(tree(parse(src) if path.suffix != ".bloch" else __import__("ember.bloch").bloch.BlochParser(src).program())); return 0
         if cmd == "test": return int(tools.run_tests(src, folder=path.parent)[1] > 0)
-        if cmd == "profile": tools.profile(src); return 0
+        if cmd == "profile": tools.profile(src, dialect="bloch" if path.suffix == ".bloch" else "ember"); return 0
         if cmd == "doc": print(tools.documentation(src)); return 0
         c = check(src, folder=path.parent, dialect="bloch" if path.suffix == ".bloch" or "bloch" in opt else "ember")
         for w in c.warnings: print(w.show(src, path.name).replace("error:", "warning:", 1), file=sys.stderr)

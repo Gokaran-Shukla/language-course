@@ -7,6 +7,8 @@
 #define _GNU_SOURCE
 #include "runtime.h"
 #include <math.h>
+#include <pthread.h>
+#include <sched.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdio.h>
@@ -23,22 +25,29 @@
 #define CELLS (BLOCK / 16)
 
 typedef struct { int32_t size, leaf, next, span; } Block;                /* size 0: free, -1: start of a large object, -2: its continuation */
-typedef struct { int32_t first, last, now, cursor; } Class;
+typedef struct { int32_t first, last, now; } Class;                     /* all blocks of one size; now: the next one to be handed out */
+typedef struct { int32_t now, cursor; } Cache;                          /* the block that a thread is just filling */
 
 static char *base; static uint8_t *marks; static Block *blocks; static int32_t nblocks = 0, freelist = -1;
 static Class classes[2][NCLASS]; static int32_t csize[NCLASS];
 static inline int class_of(i64 n) { if (n <= 512) return n <= 16 ? 0 : (int)((n - 1) >> 4); int e = 63 - __builtin_clzll(n - 1); return 32 + (e - 9) * 4 + (int)(((n - 1) >> (e - 2)) & 3); }
-static i64 *globals, nglobals, **vm_from, **vm_to; static char *stack_base;
+typedef struct Thread {                                                  /* what the collector must know about a thread */
+  Cache cache[2][NCLASS]; volatile sig_atomic_t busy, pending; int running, done; char *base, *sp; i64 work; pthread_t id; pthread_cond_t finished; int joined; struct Thread *next;
+} Thread;
+static Thread first_thread, *threads = &first_thread; static __thread Thread *me; static int alive = 1, asleep = 0;
+static pthread_mutex_t heap = PTHREAD_MUTEX_INITIALIZER, world = PTHREAD_MUTEX_INITIALIZER;
+static i64 *globals, nglobals, **vm_from, **vm_to; 
 static i64 since = 0, limit_ = 64 << 20, floor_ = 64 << 20, live = 0;
 i64 em_collections = 0, em_allocated = 0;
 static void collect(void);
 
 static void die(const char *m) { fflush(stdout); fprintf(stderr, "ember: %s\n", m); _exit(2); }
 
+static void park_signal(int sig);
 static void overflow(int sig) { (void)sig; fflush(stdout); static const char m[] = "panic: too many nested calls\n"; if (write(2, m, sizeof m - 1)) {} _exit(1); }
 
 void em_init(void *sb, i64 *g, i64 n) {
-  stack_base = sb; globals = g; nglobals = n;
+  me = &first_thread; me->base = sb; me->running = 1; me->id = pthread_self(); globals = g; nglobals = n;
   int fl = MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE;
   char *p = mmap(0, (size_t)BLOCK * (MAXBLOCKS + 1), PROT_READ | PROT_WRITE, fl, -1, 0);
   marks = mmap(0, (size_t)CELLS * MAXBLOCKS, PROT_READ | PROT_WRITE, fl, -1, 0); blocks = mmap(0, sizeof(Block) * MAXBLOCKS, PROT_READ | PROT_WRITE, fl, -1, 0);
@@ -46,9 +55,10 @@ void em_init(void *sb, i64 *g, i64 n) {
   for (int c = 0; c < 32; c++) csize[c] = 16 * (c + 1);
   for (int c = 32; c < NCLASS; c++) csize[c] = (1 << (9 + (c - 32) / 4)) / 4 * (5 + (c - 32) % 4);
   base = (char *)(((uintptr_t)p + BLOCK - 1) & ~(uintptr_t)(BLOCK - 1));
-  for (int l = 0; l < 2; l++) for (int c = 0; c < NCLASS; c++) classes[l][c] = (Class){-1, -1, -1, 0};
+  for (int l = 0; l < 2; l++) for (int c = 0; c < NCLASS; c++) classes[l][c] = (Class){-1, -1, -1}, me->cache[l][c] = (Cache){-1, 0};
   static char alt[65536]; stack_t st = {.ss_sp = alt, .ss_size = sizeof alt}; sigaltstack(&st, 0);              /* endless recursion: say so instead of crashing */
   struct sigaction sa = {.sa_handler = overflow, .sa_flags = SA_ONSTACK}; sigaction(SIGSEGV, &sa, 0);
+  struct sigaction sp = {.sa_handler = park_signal, .sa_flags = SA_RESTART}; sigaction(SIGUSR1, &sp, 0);
   char *kb = getenv("EMBER_GC_KB"); if (kb) limit_ = floor_ = atoll(kb) << 10;                    /* collect often: finds mistakes */
   static char buf[1 << 16]; setvbuf(stdout, buf, _IOFBF, sizeof buf);
 }
@@ -64,7 +74,7 @@ static int32_t get_blocks(int32_t n) {
   nblocks += n; return nblocks - n;
 }
 
-static void *large(i64 bytes, int leaf) {
+static void *large(i64 bytes, int leaf) {                                 /* the caller holds the lock */
   int32_t n = (int32_t)((bytes + BLOCK - 1) / BLOCK), b = get_blocks(n); blocks[b] = (Block){-1, leaf, -1, n};
   for (int32_t i = 1; i < n; i++) blocks[b + i] = (Block){-2, leaf, b, 0};
   marks[(i64)b * CELLS] = 1; void *p = base + (i64)b * BLOCK;
@@ -72,21 +82,42 @@ static void *large(i64 bytes, int leaf) {
   return p;
 }
 
-void *em_alloc(i64 bytes, int leaf) {
-  since += bytes; em_allocated += bytes;
+/* Threads and the collector. Every thread fills a block of its own, so the usual allocation needs no lock. To collect, all others must stand still:
+   they get a signal. If it arrives in the middle of an allocation (busy), the thread finishes that first and parks afterwards. */
+static volatile int stopping = 0, parked = 0;
+__attribute__((noinline)) static void park(void) {
+  jmp_buf regs; __builtin_unwind_init(); setjmp(regs); me->sp = (char *)((uintptr_t)&regs & ~(uintptr_t)7); __atomic_add_fetch(&parked, 1, __ATOMIC_SEQ_CST);
+  for (int n = 0; __atomic_load_n(&stopping, __ATOMIC_ACQUIRE); n++) if (n > 200) { struct timespec t = {0, 20000}; nanosleep(&t, 0); } else sched_yield();
+  __atomic_sub_fetch(&parked, 1, __ATOMIC_SEQ_CST);
+}
+static void park_signal(int sig) { (void)sig; if (!me || !me->running) return; if (me->busy) me->pending = 1; else park(); }
+static inline void leave(void) { __atomic_signal_fence(__ATOMIC_SEQ_CST); me->busy = 0; __atomic_signal_fence(__ATOMIC_SEQ_CST); if (__builtin_expect(me->pending, 0)) { me->pending = 0; park(); } }
+static inline void enter(void) { me->busy = 1; __atomic_signal_fence(__ATOMIC_SEQ_CST); }
+
+static int32_t next_block(int leaf, int c) {                               /* a block with free cells for this thread; collects if it's time */
   if (since > limit_) collect();
-  if (bytes > SMALL) return large(bytes, leaf);
-  int c = class_of(bytes), size = csize[c]; Class *k = &classes[leaf][c];
-  for (;;) {
+  Class *k = &classes[leaf][c]; int size = csize[c], n = BLOCK / size;
+  while (k->now >= 0) {
+    int32_t b = k->now; k->now = blocks[b].next; uint8_t *m = marks + (i64)b * CELLS; int f = 0; for (int i = 0; i < n; i++) f += !m[i];
+    if (f) { since += (i64)f * size; em_allocated += (i64)f * size; return b; }
+  }
+  int32_t b = get_blocks(1); blocks[b] = (Block){size, leaf, -1, 1}; memset(marks + (i64)b * CELLS, 0, n);
+  if (k->last >= 0) blocks[k->last].next = b; else k->first = b;
+  k->last = b; since += BLOCK; em_allocated += BLOCK; return b;
+}
+
+void *em_alloc(i64 bytes, int leaf) {
+  if (bytes > SMALL) { pthread_mutex_lock(&heap); enter(); if ((since += bytes) > limit_) collect(); em_allocated += bytes; void *p = large(bytes, leaf); pthread_mutex_unlock(&heap); leave(); return p; }
+  int c = class_of(bytes), size = csize[c], n = BLOCK / size;
+  for (enter();;) {
+    Cache *k = &me->cache[leaf][c];
     if (k->now >= 0) {
-      uint8_t *m = marks + (i64)k->now * CELLS; int n = BLOCK / size, i = k->cursor;
+      uint8_t *m = marks + (i64)k->now * CELLS; int i = k->cursor;
       while (i < n && m[i]) i++;
-      if (i < n) { k->cursor = i + 1; i64 *p = (i64 *)(base + (i64)k->now * BLOCK + (i64)i * size); for (int j = 0; j < size / 8; j += 2) p[j] = p[j + 1] = 0; return p; }
-      if (blocks[k->now].next >= 0) { k->now = blocks[k->now].next; k->cursor = 0; continue; }
+      if (i < n) { k->cursor = i + 1; i64 *p = (i64 *)(base + (i64)k->now * BLOCK + (i64)i * size); for (int j = 0; j < size / 8; j += 2) p[j] = p[j + 1] = 0; leave(); return p; }
+      k->now = -1;
     }
-    int32_t b = get_blocks(1); blocks[b] = (Block){size, leaf, -1, 1}; memset(marks + (i64)b * CELLS, 0, BLOCK / size);
-    if (k->last >= 0) blocks[k->last].next = b; else k->first = b;
-    k->last = k->now = b; k->cursor = 0;
+    leave(); pthread_mutex_lock(&heap); enter(); int32_t b = next_block(leaf, c); k->now = b; k->cursor = 0; pthread_mutex_unlock(&heap);
   }
 }
 
@@ -99,21 +130,26 @@ static inline void look(uintptr_t w) {
   int32_t cell = k->size > 0 ? (int32_t)((off & (BLOCK - 1)) / k->size) : 0; if (k->size > 0 && cell >= BLOCK / k->size) return;
   uint8_t *m = marks + (i64)b * CELLS + cell; if (*m) return;
   *m = 1; i64 n = k->size > 0 ? k->size : (i64)k->span * BLOCK; live += n; if (k->leaf) return;
-  if (ngrey == cgrey) { cgrey = cgrey ? 2 * cgrey : 4096; grey = realloc(grey, cgrey * sizeof *grey); if (!grey) die("no memory"); }
+  if (ngrey == cgrey) { cgrey = cgrey ? 2 * cgrey : 4096; uintptr_t *n = mmap(0, cgrey * sizeof *grey, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); if (n == MAP_FAILED) die("no memory");      /* no malloc here: a stopped thread may hold its lock */
+    if (grey) { memcpy(n, grey, ngrey * sizeof *grey); munmap(grey, cgrey / 2 * sizeof *grey); } grey = n; }
   grey[ngrey++] = (uintptr_t)base + (uintptr_t)b * BLOCK + (uintptr_t)cell * (k->size > 0 ? k->size : 0);
 }
 static void drain(void) {
   while (ngrey) { uintptr_t p = grey[--ngrey]; Block *k = &blocks[(p - (uintptr_t)base) / BLOCK]; i64 n = (k->size > 0 ? k->size : (i64)k->span * BLOCK) / 8; for (i64 i = 0; i < n; i++) look(((uintptr_t *)p)[i]); }
 }
-__attribute__((noinline)) static void scan_stack(void) { jmp_buf regs; __builtin_unwind_init(); setjmp(regs); char *p = (char *)((uintptr_t)&regs & ~(uintptr_t)7); for (; p < stack_base; p += 8) look(*(uintptr_t *)p); }
+__attribute__((noinline)) static void scan_stack(void) { jmp_buf regs; __builtin_unwind_init(); setjmp(regs); char *p = (char *)((uintptr_t)&regs & ~(uintptr_t)7); for (; p < me->base; p += 8) look(*(uintptr_t *)p); }
 
-static void collect(void) {
+static void collect(void) {                                                /* the caller holds the lock of the heap */
+  int others = 0; __atomic_store_n(&stopping, 1, __ATOMIC_SEQ_CST);
+  for (Thread *t = threads; t; t = t->next) if (t != me && t->running) others++, pthread_kill(t->id, SIGUSR1);
+  while (__atomic_load_n(&parked, __ATOMIC_SEQ_CST) < others) sched_yield();
   em_collections++; live = 0;
   for (int32_t b = 0; b < nblocks; b++) if (blocks[b].size > 0) memset(marks + (i64)b * CELLS, 0, BLOCK / blocks[b].size); else marks[(i64)b * CELLS] = 0;
   for (i64 i = 0; i < nglobals; i++) look(globals[i]);
   if (vm_from) for (i64 *p = *vm_from; p < *vm_to; p++) look(*p);
+  for (Thread *t = threads; t; t = t->next) { look(t->work); if (t != me && t->running) for (char *p = t->sp; p < t->base; p += 8) look(*(uintptr_t *)p); }
   scan_stack(); drain();
-  for (int l = 0; l < 2; l++) for (int c = 0; c < NCLASS; c++) classes[l][c] = (Class){-1, -1, -1, 0};
+  for (int l = 0; l < 2; l++) for (int c = 0; c < NCLASS; c++) { classes[l][c] = (Class){-1, -1, -1}; for (Thread *t = threads; t; t = t->next) t->cache[l][c].now = -1; }
   freelist = -1;
   for (int32_t b = nblocks - 1; b >= 0; b--) {                              /* empty blocks go back, the others are chained again */
     Block *k = &blocks[b]; int used = 0;
@@ -124,6 +160,7 @@ static void collect(void) {
     if (k->size > 0) { Class *c = &classes[k->leaf][class_of(k->size)]; k->next = c->first; c->first = c->now = b; if (c->last < 0) c->last = b; }
   }
   since = 0; limit_ = live > floor_ ? live : floor_;
+  __atomic_store_n(&stopping, 0, __ATOMIC_SEQ_CST); while (__atomic_load_n(&parked, __ATOMIC_SEQ_CST)) sched_yield();
 }
 
 /* ---------------------------------------------------------------- texts */
@@ -153,7 +190,12 @@ i64 em_quote(i64 a) {
   for (i64 i = 0; i < s->len; i++) { char c = s->s[i]; if (c == '\\' || c == '"') *o++ = '\\', *o++ = c; else if (c == '\n') *o++ = '\\', *o++ = 'n'; else if (c == '\t') *o++ = '\\', *o++ = 't'; else *o++ = c; }
   *o = '"'; return (i64)r;
 }
-static void panicf(i64 line, const char *f, ...) { va_list v; __builtin_va_start(v, f); fflush(stdout); fprintf(stderr, "panic in line %lld: ", (long long)line); vfprintf(stderr, f, v); fputc('\n', stderr); em_exit(1); }
+__attribute__((weak)) const char em_files[] = "";                          /* the names of the modules, one in each line; the program brings its own */
+static void where(i64 line) {
+  fprintf(stderr, "panic in line %lld", (long long)(line & 0xFFFFF)); i64 k = line >> 20; if (k <= 0) return; const char *p = em_files; while (--k && *p) { while (*p && *p != '\n') p++; if (*p) p++; }
+  if (*p) fprintf(stderr, " of %.*s", (int)strcspn(p, "\n"), p); else fprintf(stderr, " of a module");
+}
+static void panicf(i64 line, const char *f, ...) { va_list v; __builtin_va_start(v, f); fflush(stdout); where(line); fputs(": ", stderr); vfprintf(stderr, f, v); fputc('\n', stderr); em_exit(1); }
 i64 em_slen(i64 s) { return S(s)->len; }
 i64 em_byte(i64 s, i64 i, i64 line) { if ((uint64_t)i >= (uint64_t)S(s)->len) panicf(line, "index %lld is outside of a text with length %lld", i, S(s)->len); return (uint8_t)S(s)->s[i]; }
 i64 em_stridx(i64 s, i64 i, i64 line) { em_byte(s, i, line); return em_lit(S(s)->s + i, 1); }
@@ -192,6 +234,7 @@ i64 em_map_len(i64 x) { return M(x)->len; }
 i64 em_map_keys(i64 x) { Map *m = M(x); i64 l = em_list_new(0); for (i64 i = 0; i < m->used; i++) if (m->entry[3 * i + 2]) em_push(l, m->entry[3 * i]); return l; }
 
 /* ---------------------------------------------------------------- the rest */
+double em_atan2(double a, double b) { return atan2(a, b); }
 double em_pow(double a, double b) { return pow(a, b); }
 double em_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9 * t.tv_nsec; }
 i64 em_read_line(void) { char *b = 0; size_t c = 0; ssize_t n = getline(&b, &c, stdin); if (n < 0) n = 0; if (n && b[n - 1] == '\n') n--; i64 s = em_lit(b ? b : "", n); free(b); return s; }
@@ -202,5 +245,35 @@ void em_panic(i64 s, i64 line) { panicf(line, "%s", S(s)->s); }
 void em_bounds(i64 i, i64 n, i64 line) { panicf(line, "index %lld is outside of a list with length %lld", i, n); }
 void em_divzero(i64 line) { panicf(line, "division by zero"); }
 void em_deep(void) { panicf(0, "too many nested calls"); }
-void em_print(i64 s) { fwrite(S(s)->s, 1, S(s)->len, stdout); fputc('\n', stdout); }
-void em_exit(int code) { if (getenv("EMBER_STATS")) fprintf(stderr, "[%lld collections, %.1f MB allocated, %.1f MB of blocks]\n", (long long)em_collections, em_allocated / 1048576.0, nblocks / 16.0); fflush(stdout); exit(code); }
+void em_print(i64 s) { flockfile(stdout); fwrite(S(s)->s, 1, S(s)->len, stdout); fputc('\n', stdout); funlockfile(stdout); }
+void em_exit(int code) { static int once = 0; if (__atomic_exchange_n(&once, 1, __ATOMIC_SEQ_CST)) for (;;) pause();
+   if (getenv("EMBER_STATS")) fprintf(stderr, "[%lld collections, %.1f MB allocated, %.1f MB of blocks]\n", (long long)em_collections, em_allocated / 1048576.0, nblocks / 16.0); fflush(stdout); fflush(stderr); _exit(code); }
+
+/* ---------------------------------------------------------------- tasks: one thread of the operating system each */
+static void deadlock(void) { if (alive && asleep == alive) { fflush(stdout); fprintf(stderr, "panic: deadlock, every task is waiting for another one\n"); em_exit(1); } }      /* the caller holds world */
+static void *body(void *x) {
+  Thread *t = x; static __thread char alt[32768]; stack_t st = {.ss_sp = alt, .ss_size = sizeof alt}; sigaltstack(&st, 0);
+  pthread_mutex_lock(&heap); t->base = __builtin_frame_address(0); t->id = pthread_self(); me = t; t->running = 1; pthread_mutex_unlock(&heap);
+  ((void (*)(i64))*(i64 *)t->work)(t->work);
+  pthread_mutex_lock(&heap); t->running = 0; for (Thread **p = &threads; *p; p = &(*p)->next) if (*p == t) { *p = t->next; break; } pthread_mutex_unlock(&heap);
+  pthread_mutex_lock(&world); t->done = 1; alive--; if (t->joined) { asleep -= t->joined; t->joined = 0; pthread_cond_broadcast(&t->finished); } deadlock(); pthread_mutex_unlock(&world); return 0;
+}
+i64 em__thread_start(i64 work) {                                           /* -1: no more threads, the caller does the work itself */
+  if (__atomic_load_n(&alive, __ATOMIC_RELAXED) > 200) return -1;
+  volatile i64 seen = work; (void)seen;                                    /* until the thread is in the list, the collector finds the closure only here, on the stack */
+  Thread *t = calloc(1, sizeof *t); t->work = work; for (int l = 0; l < 2; l++) for (int c = 0; c < NCLASS; c++) t->cache[l][c].now = -1;
+  pthread_cond_init(&t->finished, 0); pthread_mutex_lock(&heap); t->next = threads; threads = t; pthread_mutex_unlock(&heap); pthread_mutex_lock(&world); alive++; pthread_mutex_unlock(&world);
+  pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setstacksize(&a, 16 << 20); pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED); pthread_t id;
+  if (pthread_create(&id, &a, body, t)) { pthread_mutex_lock(&heap); for (Thread **p = &threads; *p; p = &(*p)->next) if (*p == t) { *p = t->next; break; } pthread_mutex_unlock(&heap); pthread_mutex_lock(&world); alive--; pthread_mutex_unlock(&world); return -1; }
+  return (i64)t;
+}
+void em__thread_join(i64 x) { Thread *t = (Thread *)x; pthread_mutex_lock(&world); while (!t->done) { t->joined++; asleep++; deadlock(); pthread_cond_wait(&t->finished, &world); } pthread_mutex_unlock(&world); }
+i64 em_cores(void) { long n = sysconf(_SC_NPROCESSORS_ONLN); return n < 1 ? 1 : n; }
+
+/* A monitor: a lock, and a place to wait until somebody has changed something */
+typedef struct { pthread_mutex_t lock; pthread_cond_t changed; int waiting; unsigned round; } Monitor;
+i64 em__mon_new(void) { Monitor *m = calloc(1, sizeof *m); pthread_mutex_init(&m->lock, 0); pthread_cond_init(&m->changed, 0); return (i64)m; }
+void em__mon_enter(i64 x) { pthread_mutex_lock(&((Monitor *)x)->lock); }
+void em__mon_leave(i64 x) { pthread_mutex_unlock(&((Monitor *)x)->lock); }
+i64 em__mon_wait(i64 x) { Monitor *m = (Monitor *)x; unsigned r = m->round; pthread_mutex_lock(&world); m->waiting++; asleep++; deadlock(); pthread_mutex_unlock(&world); while (r == m->round) pthread_cond_wait(&m->changed, &m->lock); return 1; }
+void em__mon_wake(i64 x) { Monitor *m = (Monitor *)x; if (!m->waiting) return; pthread_mutex_lock(&world); asleep -= m->waiting; m->waiting = 0; m->round++; pthread_mutex_unlock(&world); pthread_cond_broadcast(&m->changed); }

@@ -5,8 +5,15 @@ KEYWORDS = {w: w for w in ("fn let var if else while for in return break continu
 ACTIVE: dict | None = None                                              # another vocabulary for the whole program, see designer.html
 OPERATORS = ["<<=", ">>=", "...", "->", "=>", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "..",
              "+", "-", "*", "/", "%", "=", "<", ">", "(", ")", "[", "]", "{", "}", ",", ":", ";", ".", "|", "&", "^", "~", "_"]
-ENDS = {"INT", "FLOAT", "STR", "NAME", "true", "false", "return", "break", "continue", ")", "]", "}", "_"}     # a line may end after these
+ENDS = {"IMAG", "INT", "FLOAT", "STR", "NAME", "true", "false", "return", "break", "continue", ")", "]", "}", "_"}     # a line may end after these
+IMAGINARY = False                                                         # is 2.0i a number? (in Bloch)
+FILES: list = [None]                                                    # (name, text) of the modules; the line numbers of module k begin at k << 20
 ESC = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", '"': '"', "\\": "\\", "{": "{", "}": "}"}
+
+
+def place(line: int) -> str:
+    """How a line is called in a message: 7, or 7 of geometry.em"""
+    k = line >> 20; return f"{line & 0xFFFFF} of {FILES[k][0]}" if 0 < k < len(FILES) else str(line)
 
 
 class EmberError(Exception):
@@ -16,11 +23,12 @@ class EmberError(Exception):
         self.msg, self.line, self.col, self.hint, self.width = msg, line, col, hint, width
 
     def show(self, src: str = "", name: str = "program") -> str:
-        out = [f"error: {self.msg}"]
+        out = [f"error: {self.msg}"]; k, line = self.line >> 20, self.line & 0xFFFFF
+        if 0 < k < len(FILES): name, src = FILES[k]
         lines = src.split("\n")
-        if 0 < self.line <= len(lines):
-            n = str(self.line)
-            out += [f"{' ' * len(n)}--> {name}:{self.line}:{self.col}", f"{n} | {lines[self.line - 1]}", f"{' ' * len(n)} | {' ' * (self.col - 1)}{'^' * max(1, self.width)}"]
+        if 0 < line <= len(lines):
+            n = str(line)
+            out += [f"{' ' * len(n)}--> {name}:{line}:{self.col}", f"{n} | {lines[line - 1]}", f"{' ' * len(n)} | {' ' * (self.col - 1)}{'^' * max(1, self.width)}"]
         if self.hint: out.append(f"hint: {self.hint}")
         return "\n".join(out)
 
@@ -68,6 +76,8 @@ def lex(src: str, keywords: dict | None = None, comments: bool = False) -> list[
                 if j < n and src[j] in "eE" and (src[j + 1:j + 2].isdigit() or (src[j + 1:j + 2] in ("+", "-") and src[j + 2:j + 3].isdigit())):
                     kind = "FLOAT"; j += 2
                     while j < n and src[j].isdigit(): j += 1
+                if IMAGINARY and src[j:j + 1] == "i" and not src[j + 1:j + 2].isalnum(): out.append(Token("IMAG", src[i:j + 1], line, col, float(src[i:j].replace("_", "")))); i = j + 1; continue
+                if IMAGINARY and j < n and src[j].isalpha(): out.append(Token(kind, src[i:j], line, col, float(src[i:j].replace("_", "")) if kind == "FLOAT" else int(src[i:j].replace("_", "")))); i = j; continue          # 2nm
                 if j < n and (src[j].isalpha()): raise EmberError(f"a name can't begin with a digit: '{src[i:j + 1]}…'", line, col, width=j - i + 1)
                 text = src[i:j].replace("_", "")
                 v = float(text) if kind == "FLOAT" else int(text)

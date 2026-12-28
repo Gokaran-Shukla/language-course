@@ -10,7 +10,8 @@ from pathlib import Path
 from . import VERSION, _HERE, cgen, check, ir, lex, optimise, parse, tree, wasm, x86
 from .bytecode import VM, Compiler, dump, listing
 from .interp import Interpreter
-from .lexer import EmberError
+from .lexer import EmberError, place
+from .modules import packages
 from .lower import core_text, lower
 
 HELP = f"""Ember {VERSION}
@@ -23,6 +24,7 @@ HELP = f"""Ember {VERSION}
   ember test FILE         run all functions whose names begin with test_
   ember profile FILE      which function costs the most steps?
   ember doc FILE          documentation in Markdown from the comments
+  ember add ADDRESS       fetch a package with git (https://…, with #TAG for a version); ember get: fetch all that packages.txt names
   ember repl              interactive mode
   ember lsp               language server for editors
   ember tokens | ast | core | bytecode | ir | c | asm FILE     look at the inside"""
@@ -35,14 +37,25 @@ def cc(): return next((c for c in ("cc", "gcc", "clang") if shutil.which(c)), No
 def compile_native(core, out: Path, backend="c", level=2):
     f = optimise.optimise(ir.build(core), level); src = out.with_suffix(".c" if backend == "c" else ".s")
     src.write_text(cgen.generate(core, f) if backend == "c" else x86.generate(core, f))
-    r = subprocess.run([cc(), "-O2", "-fwrapv", "-fno-strict-aliasing", "-w", "-I", str(NATIVE), str(src), str(NATIVE / "runtime.c"), "-o", str(out), "-lm"], capture_output=True, text=True); src.unlink()
+    r = subprocess.run([cc(), "-O2", "-fwrapv", "-fno-strict-aliasing", "-w", "-I", str(NATIVE), str(src), str(NATIVE / "runtime.c"), "-o", str(out), "-lm", "-pthread"], capture_output=True, text=True); src.unlink()
     if r.returncode: raise EmberError("the C compiler failed:\n" + r.stderr[:2000])
 
 
 def cvm() -> Path:
     p = Path(tempfile.gettempdir()) / f"embervm-{VERSION}-{int((NATIVE / 'vm.c').stat().st_mtime + (NATIVE / 'runtime.c').stat().st_mtime)}"
-    if not p.exists(): subprocess.run([cc(), "-O2", "-w", str(NATIVE / "vm.c"), str(NATIVE / "runtime.c"), "-o", str(p), "-lm"], check=True)
+    if not p.exists(): subprocess.run([cc(), "-O2", "-w", str(NATIVE / "vm.c"), str(NATIVE / "runtime.c"), "-o", str(p), "-lm", "-pthread"], check=True)
     return p
+
+
+def run_native(cmd, path):
+    """Run a program. The lines with which Bloch draws become files: name1.svg, name2.svg ..."""
+    if path.suffix != ".bloch": return subprocess.run(cmd).returncode
+    from .bloch import draw
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="surrogateescape"); n = 0
+    for ln in p.stdout:
+        if ln[:6] == "@plot " or ln[:5] == "@map ": n += 1; f = path.with_name(f"{path.stem}{n}.svg"); f.write_text(draw.svg(ln), encoding="utf-8"); ln = f"[picture: {f.name}]\n"
+        print(ln, end="", flush=True)
+    return p.wait()
 
 
 def main(argv) -> int:
@@ -50,11 +63,14 @@ def main(argv) -> int:
     out = None
     if "-o" in args: i = args.index("-o"); out = args[i + 1]; del args[i:i + 2]
     if not args: print(HELP); return 0
-    commands = ("run", "build", "check", "fmt", "test", "profile", "doc", "repl", "lsp", "tokens", "ast", "core", "bytecode", "ir", "c", "asm")
+    commands = ("run", "build", "check", "fmt", "test", "profile", "doc", "repl", "lsp", "add", "get", "tokens", "ast", "core", "bytecode", "ir", "c", "asm")
     cmd = args.pop(0) if args[0] in commands else "run"
     from . import tools
     if cmd == "repl": tools.Repl().loop(); return 0
     if cmd == "lsp": tools.LanguageServer().serve(); return 0
+    if cmd in ("add", "get"):
+        try: print("\n".join(packages(Path("."), args[0] if cmd == "add" and args else None)) or "no packages"); return 0
+        except EmberError as e: print("ember:", e.msg, file=sys.stderr); return 1
     if not args: print(HELP); return 2
     path = Path(args[0]); level = next((int(k[1]) for k in opt if k[:1] == "O" and k[1:].isdigit()), 2)
     if not path.exists(): print(f"ember: {path} doesn't exist", file=sys.stderr); return 2
@@ -66,11 +82,11 @@ def main(argv) -> int:
             elif new != src: path.write_text(new); print("formatted")
             return 0
         if cmd == "tokens": print(*lex(src), sep="\n"); return 0
-        if cmd == "ast": print(tree(parse(src))); return 0
-        if cmd == "test": return int(tools.run_tests(src)[1] > 0)
-        if cmd == "profile": tools.profile(src); return 0
+        if cmd == "ast": print(tree(parse(src) if path.suffix != ".bloch" else __import__("ember.bloch").bloch.BlochParser(src).program())); return 0
+        if cmd == "test": return int(tools.run_tests(src, folder=path.parent)[1] > 0)
+        if cmd == "profile": tools.profile(src, dialect="bloch" if path.suffix == ".bloch" else "ember"); return 0
         if cmd == "doc": print(tools.documentation(src)); return 0
-        c = check(src, folder=path.parent)
+        c = check(src, folder=path.parent, dialect="bloch" if path.suffix == ".bloch" or "bloch" in opt else "ember")
         for w in c.warnings: print(w.show(src, path.name).replace("error:", "warning:", 1), file=sys.stderr)
         if cmd == "check": print("no errors"); return 0
         engine = opt.get("engine", "c" if cc() else "vm")
@@ -84,7 +100,7 @@ def main(argv) -> int:
         if cmd == "run" and engine == "cvm":
             with tempfile.NamedTemporaryFile(suffix=".emb") as t: t.write(dump(core, Compiler(core).codes)); t.flush(); return subprocess.run([cvm(), t.name]).returncode
         if cmd == "run":
-            with tempfile.TemporaryDirectory() as d: compile_native(core, Path(d) / "program", engine, level); return subprocess.run([str(Path(d) / "program")]).returncode
+            with tempfile.TemporaryDirectory() as d: compile_native(core, Path(d) / "program", engine, level); return run_native([str(Path(d) / "program")], path)
         if cmd == "build":
             b = opt.get("backend", "c"); o = Path(out or path.with_suffix(".wasm" if b == "wasm" else "").name)
             if b == "wasm": o.write_bytes(wasm.generate(core))
@@ -95,7 +111,7 @@ def main(argv) -> int:
     except EmberError as e:
         sys.stdout.flush()
         from .values import Panic
-        print(f"panic in line {e.line}: {e.msg}" if isinstance(e, Panic) else e.show(src, path.name), file=sys.stderr); return 1
+        print(f"panic in line {place(e.line)}: {e.msg}" if isinstance(e, Panic) else e.show(src, path.name), file=sys.stderr); return 1
 
 
 if __name__ == "__main__": sys.exit(main(sys.argv[1:]))

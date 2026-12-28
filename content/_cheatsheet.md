@@ -39,6 +39,42 @@ print(biggest(["b", "abc", "c"]))
 print(or_else(parse_int("12x"), -1))
 ```
 
+## Operators, tasks, modules
+
+```ember
+// own operators, and how print shows a type
+struct Vec { x: int, y: int }
+fn +(a: Vec, b: Vec) -> Vec { Vec(a.x + b.x, a.y + b.y) }
+fn str(a: Vec) -> str { "<{a.x}, {a.y}>" }
+print(Vec(1, 2) + Vec(3, 4))
+
+// tasks: in native programs they run at the same time
+let t = spawn(|| sum(range(0, 1000)))
+print(wait(t), parallel_map([1, 2, 3], |x| x * x))
+let c: Channel[int] = channel()
+let sender = spawn(|| { send(c, 7); close(c); 0 })
+print(recv(c), recv(c))
+let l = lock(); let box = [0]
+locked(l, || { box[0] += 1; 0 })                 // one at a time
+```
+
+```text
+import geometry                  // reads geometry.em; its pub names are geometry.area, geometry.Point
+import geometry as g             // g.area
+pub fn area(r: float) -> float   // visible outside; without pub: hidden
+```
+
+## Bloch, the language for physics
+
+```bloch
+let a = 2.46 angstrom; let t = 2.7 eV            // units, checked by the compiler
+print(sqrt(3.0) * a * t / (2.0 * hbar))          // a speed
+print((kB * 300 K) as meV)                       // a plain number
+let z = 1.0 + 2.0i; print(z * conj(z), mag(z))   // complex numbers
+let H = matrix([[1.0 + 0.0i, 0.0 - 1.0i], [0.0 + 1.0i, 2.0 + 0.0i]])
+let e = eigh(H); print(e.values)                 // eigenvalues, ascending; e.vectors has the vectors in its columns
+```
+
 ## On the command line
 
 | Command | Does |

@@ -8,6 +8,7 @@ An interactive course by Gokaran Shukla: everything that a programming language 
 |---|---|
 | [Modules](https://gokaran-shukla.github.io/language-course/) | design, lexer, parser, error messages, interpreter, types and inference, bytecode, a fast machine in C, garbage collection, SSA, optimisation, x86-64, WebAssembly, JIT, linking, concurrency, tools, benchmarks, bootstrapping |
 | [Ember Studio](https://gokaran-shukla.github.io/language-course/studio.html) | write a program and look into every stage of the compiler, with a debugger that also steps backwards |
+| [Bloch](https://gokaran-shukla.github.io/language-course/bloch.html) | a language for physics on top of Ember: units, complex numbers, matrices, eigenvalues, pictures; measured against Julia and NumPy |
 | [Language Designer](https://gokaran-shukla.github.io/language-course/designer.html) | give the language your own words in any script, and download it as a complete compiler in one file |
 | [Benchmarks](https://gokaran-shukla.github.io/language-course/benchmarks.html) | Ember against C, Rust, Go, Java, JavaScript, Julia and Python, with sources |
 
@@ -31,6 +32,8 @@ You need Python 3.10 or later; for native programs also gcc or clang (the own x8
 ./ember.sh run program.em                      run (native if there is a C compiler)
 ./ember.sh build program.em -o program         make a program (--backend=c, x86 or wasm)
 ./ember.sh test | fmt | check | doc | profile | repl | lsp
+./ember.sh run program.bloch                   run a program in Bloch, the language for physics
+./ember.sh add ADDRESS[#TAG]                   get a package (any git repository); ember get fetches all of packages.txt
 python3 bench/run.py --rounds=3                the benchmarks, with the languages that you have
 python3 tests/fuzz.py 100 1                    random programs through all engines
 ```
@@ -38,10 +41,11 @@ python3 tests/fuzz.py 100 1                    random programs through all engin
 | Folder | Contents |
 |---|---|
 | `ember/` | the compiler (Python), the runtime and the fast virtual machine (C), the library (Ember) |
-| `bench/` | eight programs in eight languages, and the measured results |
+| `ember/bloch/` | the additions that make Bloch out of Ember |
+| `bench/` | eight programs in eight languages, four physics problems in four, and the measured results |
 | `tests/` | the language in examples, and the fuzzer |
 | `content/`, `assets/`, `tools/` | the course; `python3 tools/build.py` makes the website in `docs/` |
 
-**What Ember is not:** a production language. It has no threads, no classes and no packages; the WebAssembly version never frees memory; integers are always 64 bits. It is meant for learning, and as a start for a language of your own.
+**What Ember is not:** a production language. It has no classes, no central place for packages and no debugger for native code; tasks take turns in every version except the native ones; integers are always 64 bits. It is meant for learning, and as a start for a language of your own.
 
 Code: MIT. Text: CC BY 4.0.

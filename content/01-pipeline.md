@@ -24,7 +24,7 @@ fn fib(n: int) -> int { if n < 2 { n } else { fib(n - 1) + fib(n - 2) } }
 for i in 0..10 { print("fib({i}) =", fib(i)) }
 ```
 
-The whole compiler has under 4000 lines, and you'll have understood every one of them. In the last module you use it as the starting point for *your own* language. If you're impatient: the [Language Designer](../designer.html) lets you choose other words, even in Hindi or Arabic, and download the result.
+The whole compiler has about 4500 lines, and you'll have understood every one of them. In the last module you use it as the starting point for *your own* language. If you're impatient: the [Language Designer](../designer.html) lets you choose other words, even in Hindi or Arabic, and download the result.
 
 ## 1.2 The way of a program
 

@@ -1,7 +1,7 @@
 """Step 3 of Ember: names and types. Finds out what every name means and which type every expression has; infers what isn't written. MIT License."""
 from __future__ import annotations
 
-from .lexer import EmberError
+from .lexer import EmberError, place
 from .parser import Node
 
 INT, FLOAT, BOOL, STR, UNIT, NEVER = "int", "float", "bool", "str", "unit", "never"
@@ -11,8 +11,10 @@ BUILTINS = {
     "push": ((("list", T), T), UNIT), "pop": ((("list", T),), T), "byte": ((STR, INT), INT), "slice": ((STR, INT, INT), STR), "chr": ((INT,), STR), "chars": ((STR,), ("list", STR)),
     "sqrt": ((FLOAT,), FLOAT), "sin": ((FLOAT,), FLOAT), "cos": ((FLOAT,), FLOAT), "exp": ((FLOAT,), FLOAT), "log": ((FLOAT,), FLOAT), "floor": ((FLOAT,), FLOAT), "pow": ((FLOAT, FLOAT), FLOAT),
     "has": ((("map", K, V), K), BOOL), "remove": ((("map", K, V), K), UNIT), "keys": ((("map", K, V),), ("list", K)), "clock": ((), FLOAT), "read_line": ((), STR), "read_file": ((STR,), STR), "panic": ((STR,), NEVER),
-    "assert": ((BOOL, STR), UNIT),
+    "assert": ((BOOL, STR), UNIT), "cores": ((), INT), "atan2": ((FLOAT, FLOAT), FLOAT), "_thread_start": ((("fn", (), UNIT),), INT), "_thread_join": ((INT,), UNIT),
+    "_mon_new": ((), INT), "_mon_enter": ((INT,), UNIT), "_mon_leave": ((INT,), UNIT), "_mon_wait": ((INT,), BOOL), "_mon_wake": ((INT,), UNIT),
 }
+QUANTITY = str                                                             # how a type with a physical unit is called (see ember/bloch)
 SPECIAL = ("print", "len", "str", "int", "float")
 
 
@@ -52,7 +54,7 @@ def resolve(t, sub=None):
 def show(t) -> str:
     t = prune(t)
     if isinstance(t, Var): return "?"
-    if isinstance(t, str): return t
+    if isinstance(t, str): return QUANTITY(t) if t[0] == "#" else t
     if t[0] == "list": return f"[{show(t[1])}]"
     if t[0] == "map": return f"[{show(t[1])}: {show(t[2])}]"
     if t[0] == "param": return t[1]
@@ -80,6 +82,7 @@ class Checker:
         self.ctx: list[Context] = []
         self.todo: list = []                                              # bounds to look at when all types are known
         self.warnings: list[EmberError] = []
+        self.changed: set = set()                                         # types of records of which some field is assigned somewhere
         self.lib = {id(n) for n in prelude}
         self.items = list(prelude) + list(items)
         self.run()
@@ -90,7 +93,7 @@ class Checker:
             if n.kind in ("Struct", "Enum", "Fn"):
                 table = {"Struct": self.structs, "Enum": self.enums, "Fn": self.fns}[n.kind]
                 for t in ((self.structs, self.enums) if n.kind != "Fn" else (self.fns,)):
-                    if n.name in t and id(t[n.name]) not in self.lib: self.fail(f"'{n.name}' is defined twice", n, f"the first one is in line {t[n.name].line}")
+                    if n.name in t and id(t[n.name]) not in self.lib: self.fail(f"'{n.name}' is defined twice", n, f"the first one is in line {place(t[n.name].line)}")
                 if n.kind == "Fn" and n.name in SPECIAL + tuple(BUILTINS): self.fail(f"'{n.name}' is a built-in function", n, "choose another name")
                 table[n.name] = n
         for n in self.items:
@@ -116,6 +119,7 @@ class Checker:
             n.locals = [self.declare(p, t, False, n, used=True) for (p, _), t in zip(n.params, n.pty)]
             self.body(n.body, n.rty, n); self.ctx.pop(); self.scopes.pop()
         if "main" in self.fns and (self.fns["main"].params or self.fns["main"].generics): self.fail("main takes no parameters", self.fns["main"])
+        self.warnings = [w for w in self.warnings if w.line < 1 << 20]    # those of modules are the business of their authors
         for ty, bound, node in self.todo: self.bound(ty, bound, node)
         if "main" not in self.fns and not any(n.kind != "Let" for n in script): self.fail("nothing to run: there's no main", Node("x", type("t", (), {"line": 0, "col": 0})), "write fn main() { … }, or statements at the top level")
 
@@ -277,14 +281,19 @@ class Checker:
             if t.ref[0] == "local":
                 l = t.ref[1]
                 if l.depth != len(self.ctx): self.fail(f"'{t.name}' belongs to the surrounding function; a lambda has only a copy of it", t, "return the new value, or keep the state in a list")
-                if not l.mutable: self.fail(f"'{t.name}' can't be changed", t, f"declare it with 'var {t.name}' instead of 'let' (line {l.line})")
+                if not l.mutable: self.fail(f"'{t.name}' can't be changed", t, f"declare it with 'var {t.name}' instead of 'let' (line {place(l.line)})")
             elif t.ref[0] == "global":
                 if not self.globals[t.name].mutable: self.fail(f"'{t.name}' can't be changed", t, "declare it with 'var'")
             else: self.fail(f"'{t.name}' is a function", t)
         else:
             tt = self.expr(t)
+            if t.kind == "Field": self.changed.add(prune(t.a.ty)[1])                      # records of all other types never change: lower.py uses that
             if t.kind == "Index" and prune(t.a.ty) == STR: self.fail("texts can't be changed", t, "build a new one with slice and +")
         v = self.expr(n.value, tt, True)
+        if n.op and self.overloaded(n.op, tt, v):                         # x += y with an own operator: x = x + y
+            def simple(x): return x.kind in ("Name", "Int") or x.kind == "Field" and simple(x.a) or x.kind == "Index" and simple(x.a) and simple(x.i)
+            if not simple(t): self.fail(f"'{n.op}=' would calculate this place twice", n, "store the index in a variable first")
+            n.value = Node("Bin", n, op=n.op, a=t, b=n.value); n.op = None; v = self.expr(n.value)
         if n.op: self.unify(tt, self.binop(n.op, tt, v, n), n.value)
         else: self.unify(tt, v, n.value)
 
@@ -322,6 +331,7 @@ class Checker:
 
     def x_Un(self, n, e, w):
         t = prune(self.expr(n.a))
+        if n.op == "-" and self.overloaded("-", t): return self.expr(self.operator(n, self.overloaded("-", t), [n.a]))
         if n.op == "not": self.unify(BOOL, t, n.a, "'not' needs"); return BOOL
         if n.op == "~": self.unify(INT, t, n.a, "'~' needs"); return INT
         if t not in (INT, FLOAT) and not self.param(t, "Num"): self.fail(f"'-' needs a number, found {show(t)}", n)
@@ -345,10 +355,23 @@ class Checker:
             if a not in (INT, FLOAT, STR) and not self.param(a, "Ord"): self.fail(f"values of type {show(a)} have no order", n, "write the parameter as [T: Ord]" if isinstance(a, tuple) and a[0] == "param" else "")
             return BOOL
         ok = (INT,) if op in ("%", "&", "|", "^", "<<", ">>") else (INT, FLOAT, STR) if op == "+" else (INT, FLOAT)
-        if a not in ok and not (self.param(a, "Num") and op in "+-*/"): self.fail(f"'{op}' isn't defined for {show(a)}", n, "write the parameter as [T: Num]" if isinstance(a, tuple) and a[0] == "param" else "")
+        if a not in ok and not (self.param(a, "Num") and op in "+-*/"): self.fail(f"'{op}' isn't defined for {show(a)}", n, "write the parameter as [T: Num]" if isinstance(a, tuple) and a[0] == "param" else f"define it: fn {op}(a: {show(a)}, b: {show(a)}) -> {show(a)} {{ … }}" if op in "+-*/" and isinstance(a, tuple) else "")
         return a
 
-    def x_Bin(self, n, e, w): a = self.expr(n.a); return self.binop(n.op, a, self.expr(n.b, a), n)
+    def x_Bin(self, n, e, w):
+        a = self.expr(n.a); b = self.expr(n.b, a); f = self.overloaded(n.op, a, b)
+        if not f: return self.binop(n.op, a, b, n)
+        return self.expr(self.operator(n, f, [n.a, n.b]))
+
+    def operator(self, n, f, args):
+        """a + b with an own meaning is a call of the function '+ A B'."""
+        n.callop = Node("Call", n, f=Node("Name", n, name=f), args=args); return n.callop
+
+    def overloaded(self, op, *ts):
+        def head(t):
+            t = prune(t)
+            return t if isinstance(t, str) else "?" if isinstance(t, Var) else f"[{head(t[1])}]" if t[0] == "list" else t[1] if t[0] == "data" else "?"
+        f = " ".join([op, *map(head, ts)]); return f if f in self.fns else None
 
     def x_Logic(self, n, e, w):
         for x in (n.a, n.b): self.unify(BOOL, self.expr(x), x, f"'{n.op}' needs")

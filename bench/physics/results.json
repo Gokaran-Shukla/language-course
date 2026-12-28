@@ -1,33 +1,33 @@
 {
  "haldane": {
-  "Bloch": 0.27,
-  "C": 0.164,
-  "Julia": 0.688,
-  "Python + NumPy": 0.433,
-  "Julia, warm": 0.156,
-  "NumPy, warm": 0.297,
-  "Python": 2.344
+  "Bloch": 0.288,
+  "C": 0.172,
+  "Julia": 0.692,
+  "Python + NumPy": 0.439,
+  "Julia, warm": 0.157,
+  "NumPy, warm": 0.31,
+  "Python": 2.485
  },
  "kpm": {
-  "Bloch": 0.071,
-  "C": 0.043,
-  "Julia": 0.415,
-  "Python + NumPy": 0.184,
-  "Julia, warm": 0.09,
-  "NumPy, warm": 0.102
+  "Bloch": 0.055,
+  "C": 0.036,
+  "Julia": 0.377,
+  "Python + NumPy": 0.175,
+  "Julia, warm": 0.106,
+  "NumPy, warm": 0.094
  },
  "bands": {
-  "Bloch": 0.135,
-  "Julia": 0.799,
-  "Python + NumPy": 0.119,
-  "Julia, warm": 0.092,
+  "Bloch": 0.126,
+  "Julia": 0.864,
+  "Python + NumPy": 0.126,
+  "Julia, warm": 0.101,
   "NumPy, warm": 0.036
  },
  "green": {
-  "Bloch": 0.206,
-  "Julia": 2.613,
-  "Python + NumPy": 0.127,
-  "Julia, warm": 0.065,
-  "NumPy, warm": 0.035
+  "Bloch": 0.169,
+  "Julia": 2.487,
+  "Python + NumPy": 0.124,
+  "Julia, warm": 0.068,
+  "NumPy, warm": 0.032
  }
 }

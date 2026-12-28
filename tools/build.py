@@ -55,7 +55,7 @@ NODE = shutil.which("node") or "/opt/node22/bin/node"
 
 def _asset_version() -> str:
     h = hashlib.sha1()
-    for f in sorted(list(ASSETS.glob("*")) + list((ROOT / "ember").glob("*")) + list(CONTENT.glob("*.md"))):
+    for f in sorted(list(ASSETS.glob("*")) + [p for p in (ROOT / "ember").rglob("*") if p.is_file() and p.suffix != ".pyc"] + list(CONTENT.glob("*.md"))):
         if f.is_file():
             h.update(f.read_bytes())
     return h.hexdigest()[:10]
@@ -242,7 +242,7 @@ class Renderer:
 
     def code_block(self, code: str, lang: str, mode: str) -> str:
         self.code_count += 1
-        lex = {"python": "python", "text": "text", "bash": "bash", "qasm": "text", "json": "json", "c": "c", "cpp": "cpp", "julia": "julia", "ember": "rust", "asm": "nasm"}.get(lang, lang)
+        lex = {"python": "python", "text": "text", "bash": "bash", "qasm": "text", "json": "json", "c": "c", "cpp": "cpp", "julia": "julia", "ember": "rust", "bloch": "rust", "asm": "nasm"}.get(lang, lang)
         try:
             lexer = get_lexer_by_name(lex)
         except Exception:
@@ -250,7 +250,7 @@ class Renderer:
         hl = highlight(code, lexer, HtmlFormatter(nowrap=True)).replace('<span class="err">', "<span>")
         body = "".join(f'<span class="ln">{l}\n</span>' for l in hl.rstrip("\n").split("\n"))
         runnable = lang == "python" and mode in ("", "error")
-        label = {"python": "Python", "text": "Text", "bash": "Shell", "qasm": "OpenQASM 2.0", "json": "JSON", "c": "C", "cpp": "C++", "ember": "Ember", "asm": "Assembly", "nasm": "Assembly", "javascript": "JavaScript"}.get(lang, lang)
+        label = {"python": "Python", "text": "Text", "bash": "Shell", "qasm": "OpenQASM 2.0", "json": "JSON", "c": "C", "cpp": "C++", "ember": "Ember", "bloch": "Bloch", "asm": "Assembly", "nasm": "Assembly", "javascript": "JavaScript"}.get(lang, lang)
         if lang == "python" and mode == "norun":
             label += " · display only" if "qiskit" not in code and "cirq" not in code and "pennylane" not in code else " · run it on your own computer"
         if mode == "error":
@@ -467,6 +467,7 @@ def page(title: str, body: str, nav: str, depth: str = "", extra_head: str = "",
     <a href="{depth}book-map.html">Books</a>
     <a href="{depth}glossary.html">Glossary</a>
     <a href="{depth}studio.html">Studio</a>
+    <a href="{depth}bloch.html">Bloch</a>
     <a href="{depth}designer.html">Designer</a>
     <a href="{depth}benchmarks.html">Benchmarks</a>
     <a href="{depth}arena.html">Arena</a>
@@ -481,6 +482,7 @@ def page(title: str, body: str, nav: str, depth: str = "", extra_head: str = "",
 <div id="toast" class="toast" hidden></div>
 <script src="{depth}assets/search-index.js?v={v}" defer></script>
 <script src="{depth}assets/ember-host.js?v={v}" defer></script>
+<script src="{depth}assets/bloch-draw.js?v={v}" defer></script>
 <script src="{depth}assets/ember-studio.js?v={v}" defer></script>
 <script src="{depth}assets/app.js?v={v}" defer></script>
 <script src="{depth}assets/glossary.js?v={v}" defer></script>
@@ -561,12 +563,44 @@ STUDIOS = {
 <tr><th>Lists, maps</th><td><code>[1, 2]</code>, <code>[0; 10]</code>, <code>push, pop, map, filter, fold, sort, sort_by, reverse, sum, contains, range</code>; <code>["a": 1]</code>, <code>[:]</code>, <code>has, get, keys, remove</code></td></tr>
 <tr><th>Library</th><td><code>print, sqrt, sin, cos, exp, log, pow, floor, abs, min, max, clock, assert, panic</code>; <code>Option[T]</code> with <code>Some(x)</code>, <code>None</code>; <code>Result[T, E]</code> with <code>Ok(x)</code>, <code>Err(e)</code></td></tr></table>
 <p>On your own computer: download the repository and run <code>./ember.sh program.em</code>. It needs Python 3.10 or later; with a C compiler the programs become machine code.</p></details>"""),
+    "bloch": ("Bloch: a language for physics", """<h1>Bloch</h1>
+<p class="lede">A language for physics, built on Ember in this course: units that the compiler checks, complex numbers and matrices with ordinary operators, eigenvalues, and pictures. It runs here in the page, and as machine code on your computer.</p>
+<div class="ember-studio" data-dialect="bloch"></div>
+<details class="st-help" open><summary>Bloch on half a page</summary>
+<table><tr><th>Everything of Ember</th><td>variables, functions, lambdas, lists, records, <code>match</code> … (<a href="studio.html">Ember on half a page</a>)</td></tr>
+<tr><th>Units</th><td><code>2.7 eV</code>, <code>1.42 angstrom</code>, <code>300 K</code>, <code>9 T</code>, <code>5.0 m/s^2</code>: written behind a number, compound ones without spaces. Different kinds can't be added; <code>*</code>, <code>/</code> and <code>sqrt</code> calculate with the units. They cost nothing while the program runs</td></tr>
+<tr><th></th><td><code>E as meV</code>: the plain number of meV. Functions such as <code>sin</code> and <code>exp</code> want plain numbers: <code>exp(-E / (kB * T))</code></td></tr>
+<tr><th>Types with units</th><td><code>Length Energy Time Charge Temperature Mass Speed Force Field Voltage Current Resistance Conductance Frequency Area Volume Wavenumber …</code></td></tr>
+<tr><th>Known units</th><td><small>UNITS</small></td></tr>
+<tr><th>Constants</th><td><code>pi hbar kB m_e mu_B G0</code></td></tr>
+<tr><th>Complex numbers</th><td><code>2.0 + 3.0i</code>, <code>Complex(a, b)</code>, <code>z.re</code>, <code>z.im</code>, <code>conj mag abs2 arg cis cexp csqrt</code>; <code>cis(x)</code> is e<sup>ix</sup></td></tr>
+<tr><th>Vectors</th><td>lists of numbers: <code>a + b</code>, <code>2.0 * a</code>, <code>dot norm cross linspace</code></td></tr>
+<tr><th>Matrices</th><td><code>zeros(n, m) identity(n) matrix([[…]]) real_matrix([[…]]) diagonal([…])</code>, <code>A[i, j]</code>, <code>A * B</code>, <code>dagger transpose trace det inverse solve kron commutator expm sigma_x() sigma_y() sigma_z()</code></td></tr>
+<tr><th>Eigenvalues</th><td><code>let e = eigh(H)</code> for Hermitian matrices: <code>e.values</code> in ascending order, <code>e.vectors</code> with one vector in each column; <code>column(e.vectors, 0)</code>, <code>inner(a, b)</code></td></tr>
+<tr><th>Pictures</th><td><code>plot("title", x, [y1, y2])</code>, <code>heatmap("title", rows)</code></td></tr></table>
+<p>On your own computer: save the program as <code>name.bloch</code> and run <code>./ember.sh run name.bloch</code>. Pictures become SVG files beside it.</p></details>
+PHYSICS
+<h2>What it is, and what it isn't</h2>
+<p>Bloch shows how far a small language for one field can get: its compiler adds fewer than 200 lines of Python to Ember's, and its library is 200 lines of Bloch. Inside, all quantities are plain numbers in the units nm, eV, fs, e and K. It has dense matrices only, one kind of floating-point number, no sparse solvers and no access to LAPACK: for large matrices Julia and NumPy are faster, as the table shows. <a href="modules/30-physics-language.html">Module 30</a> builds the language step by step.</p>"""),
     "designer": ("Language Designer", """<h1>Language Designer</h1>
 <p class="lede">Make a language of your own: choose its name and every one of its words, in any script. Try it here, then download it as a complete compiler in one file.</p>
 <div class="language-designer"></div>
 <details class="st-help"><summary>And if I want more than other words?</summary>
-<p>Then change the parts. The downloaded file unpacks itself into a folder with the lexer, the parser, the checker and all backends: 15 short files of Python and three of C. Good first changes: a new operator (<a href="modules/04-parser.html">Module 4</a>), an <code>unless</code> or a <code>repeat</code> (Module 4), another rule for types (<a href="modules/09-type-checker.html">Module 9</a>), a new library function (<a href="modules/11-modules-errors-library.html">Module 11</a>). <a href="modules/25-your-language.html">Module 25</a> leads you through the whole project.</p></details>"""),
+<p>Then change the parts. The downloaded file unpacks itself into a folder with the lexer, the parser, the checker and all backends: short files of Python, and three of C. Good first changes: a new operator (<a href="modules/04-parser.html">Module 4</a>), an <code>unless</code> or a <code>repeat</code> (Module 4), another rule for types (<a href="modules/09-type-checker.html">Module 9</a>), a new library function (<a href="modules/11-modules-errors-library.html">Module 11</a>). <a href="modules/25-your-language.html">Module 25</a> leads you through the whole project.</p></details>"""),
 }
+
+
+def physics() -> str:
+    """Bloch against C, Julia and Python: bench/physics/results.json is written by bench/physics/run.py."""
+    d = json.loads((ROOT / "bench" / "physics" / "results.json").read_text()); o = []
+    what = {"haldane": "Chern number of the Haldane model, 1000 × 1000 k-points: complex numbers in loops", "kpm": "Density of states of a disordered lattice with 40 000 sites, 512 Chebyshev moments: large lists of numbers",
+            "bands": "Bands of a graphene ribbon: 100 Hermitian matrices of 64 × 64, all eigenvalues and eigenvectors", "green": "Surface Green's function by decimation: 780 inversions and 4300 products of complex 24 × 24 matrices"}
+    for n, t in d.items():
+        ts = sorted(t.items(), key=lambda x: x[1]); m = ts[-1][1]
+        o.append(f'<h3>{esc(what[n])}</h3><table class="bench">' + "".join(f'<tr{" class=\"own\"" if l == "Bloch" else ""}><th>{esc(l)}</th><td><div class="bbar"><i style="width:{max(0.4, 100 * v / m):.1f}%"></i></div></td><td>{v:.2f} s</td></tr>' for l, v in ts) + "</table>")
+    return f"""<h2>Against C, Julia and Python</h2>
+<p>Four tight-binding problems, each with the same result in all languages, best of three runs, one core. The time is that of the whole program with its start. Julia translates while it runs, and Python has to load NumPy; <b>warm</b> is a second run in the same process, without either. In the first two problems all languages do the same calculation in loops (NumPy with whole arrays). In the last two, Julia and NumPy use the professional library LAPACK, Bloch its own solver from this course.</p>
+{"".join(o)}<p class="small muted">Sources: <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/bench/physics">bench/physics</a>. Run them yourself: <code>python3 bench/physics/run.py</code></p>"""
 
 
 def benchmarks() -> str:
@@ -590,6 +624,7 @@ def benchmarks() -> str:
 <h2>What do these numbers mean?</h2>
 <p><b>Why is a small compiler so close to the large ones?</b> These programs are small, and their hot loops contain what our optimiser does well: inlining, moving things out of loops, dropping superfluous checks. Large compilers win where they can calculate several numbers at once (vector instructions: look at the matrix product in C), and in large programs.</p>
 <p><b>Be careful with such tables.</b> Short programs favour languages that start quickly: Java and Julia spend a part of their time with starting and translating. A different style of writing can change a result by a factor of two. And no benchmark measures how long the programmer needed. <a href="modules/23-benchmarks.html">Module 23</a> shows how to measure honestly.</p>
+<p><b>Physics?</b> The language <a href="bloch.html">Bloch</a> has a comparison of its own, with Julia and NumPy.</p>
 <h2>Measure it here</h2>
 <p>Three small programs in Ember on this device: two engines written in Python, the WebAssembly compiler, and the same written in JavaScript by hand.</p>
 <div class="live-bench"></div>"""
@@ -608,7 +643,8 @@ def build() -> None:
         shutil.rmtree(OUT)
     (OUT / "modules").mkdir(parents=True)
     shutil.copytree(ASSETS, OUT / "assets", ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copytree(ROOT / "ember", OUT / "assets" / "ember", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(ROOT / "ember", OUT / "assets" / "ember", ignore=shutil.ignore_patterns("__pycache__")); lang = OUT / "assets" / "ember"
+    (lang / "files.json").write_text(json.dumps(sorted(str(p.relative_to(lang)) for p in lang.rglob("*") if p.is_file())))
     kd = TOOLS / "node_modules" / "katex" / "dist"
     (OUT / "assets" / "katex" / "fonts").mkdir(parents=True)
     shutil.copy(kd / "katex.min.css", OUT / "assets" / "katex" / "katex.min.css")
@@ -725,7 +761,8 @@ def build() -> None:
   <a href="studio.html"><b>🔥 Ember Studio</b><span>Write a program and look into every stage of its compiler, with a debugger that also steps backwards.</span></a>
   <a href="designer.html"><b>🎨 Language Designer</b><span>Choose the words of your language, in any script, and download it as a compiler in one file.</span></a>
   <a href="benchmarks.html"><b>🏁 Benchmarks</b><span>Ember against C, Rust, Go, Java, JavaScript, Julia and Python: measured, not claimed.</span></a>
-  <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/ember"><b>📦 The source</b><span>The whole language: about 3400 lines of Python and 400 of C. Free to use and to change.</span></a>
+  <a href="bloch.html"><b>⚛️ Bloch</b><span>A language for physics on top of Ember: units, complex matrices, eigenvalues, pictures. Measured against Julia and NumPy.</span></a>
+  <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/ember"><b>📦 The source</b><span>The whole language: about 4000 lines of Python and 500 of C. Free to use and to change.</span></a>
 </section>
 {LAYER.home()}
 <h2 class="section-title">The modules</h2>
@@ -737,7 +774,9 @@ def build() -> None:
     lab = LAB_BODY.replace("CODEBLOCK", Renderer("lab").code_block(LAB_PY, "python", ""))
     (OUT / "lab.html").write_text(page("Python Lab", lab, nav, "", page_id="lab"))
     (OUT / "benchmarks.html").write_text(page("Benchmarks", f'<div class="studio-page">{benchmarks()}</div>', nav, "", page_id="studio"))
+    sys.path.insert(0, str(ROOT)); from ember.bloch import UNITS
     for key, (title, body) in STUDIOS.items():
+        if key == "bloch": body = body.replace("UNITS", " ".join(f"<code>{u}</code>" for u in UNITS)).replace("PHYSICS", physics())
         (OUT / f"{key}.html").write_text(page(title, f'<div class="studio-page">{body}</div>', nav, "", page_id="studio"))
     arena = """
 <h1>Practice Arena</h1>

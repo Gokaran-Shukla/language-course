@@ -57,8 +57,8 @@ def run_tests(src: str, out=print, folder=None) -> tuple[int, int]:
     out(f"{good} passed, {bad} failed"); return good, bad
 
 
-def profile(src: str, out=print):
-    c = check(src); i = Interpreter(c, lambda s: None); i.profile = {}; i.run(); total = max(1, i.steps)
+def profile(src: str, out=print, dialect="ember"):
+    c = check(src, dialect=dialect); i = Interpreter(c, lambda s: None); i.profile = {}; i.run(); total = max(1, i.steps)
     out(f"{'steps':>10} {'share':>6} {'calls':>8}  function (without the functions that it calls)")
     for name, (calls, steps) in sorted(i.profile.items(), key=lambda x: -x[1][1])[:15]: out(f"{steps:10d} {100 * steps / total:5.1f}% {calls:8d}  {name}")
 
@@ -68,9 +68,9 @@ class Stop(Exception): pass
 
 class Debugger:
     """Records the run: for every statement the line, the call stack and the variables. So one can step backwards too."""
-    def __init__(self, src: str, limit=5000):
+    def __init__(self, src: str, limit=5000, dialect="ember"):
         self.frames, self.output, self.error = [], [], ""
-        c = check(src); names = {}
+        c = check(src, dialect=dialect); names = {}
         def visit(n):
             if isinstance(n, Node):
                 for l in getattr(n, "locals", []): names[l.id] = l.name

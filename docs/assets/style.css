@@ -468,3 +468,5 @@ figure.custom svg { max-width: 100%; height: auto; display: block; margin: 0 aut
 .bench { width: 100%; } .bench th { font-weight: 500; text-align: left; width: 34%; } .bench td:last-child { white-space: nowrap; text-align: right; width: 80px; } .bench .own th { font-weight: 700; color: var(--accent); } .bbar { background: var(--line); border-radius: 4px; height: 13px; min-width: 60px; } .bbar i { display: block; height: 13px; border-radius: 4px; background: var(--muted); } .own .bbar i { background: var(--accent); }
 .em-block { margin: 14px 0; } .em-block .em-res { margin-top: 6px; }
 @media (max-width: 800px) { .em-two { grid-template-columns: minmax(0, 1fr); } .em-src { min-height: 280px; } .de-src { min-height: 300px; } .bench th { width: 40%; font-size: 13px; } }
+
+.bl-pic{width:100%;max-width:680px;height:auto;display:block;margin:10px 0;border:1px solid var(--line);border-radius:8px}

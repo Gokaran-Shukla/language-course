@@ -40,6 +40,12 @@ def f2i(x):
     return 0 if x != x else HI if x >= 9.223372036854775807e18 else LO if x <= -9.223372036854775808e18 else int(x)
 
 
+def atan2(a, b): import math; return math.atan2(a, b)
+
+
+CUSTOM: dict = {}                                                         # type -> function that shows it, set by the interpreter
+
+
 class Data:
     """A struct or a variant of an enum."""
     __slots__ = ("name", "tag", "vals")
@@ -59,7 +65,8 @@ def show(v, inside=False) -> str:
     if isinstance(v, int): return str(v)
     if isinstance(v, list): return "[" + ", ".join(show(x, True) for x in v) + "]"
     if isinstance(v, dict): return "[" + (", ".join(f"{show(k, True)}: {show(x, True)}" for k, x in v.items()) or ":") + "]"
-    if isinstance(v, Data): return v.name + ("(" + ", ".join(show(x, True) for x in v.vals) + ")" if v.vals else "")
+    if isinstance(v, Data) and v.name in CUSTOM: return CUSTOM[v.name](v)
+    if isinstance(v, Data): return v.name.rsplit(".", 1)[-1] + ("(" + ", ".join(show(x, True) for x in v.vals) + ")" if v.vals else "")
     return "<fn>"
 
 

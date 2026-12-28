@@ -1,0 +1,199 @@
+// The library of Bloch: constants, complex numbers, vectors, matrices, plots.
+let pi = 3.141592653589793
+let hbar = 0.6582119569509066 eV*fs
+let kB = 8.617333262145179e-5 eV/K
+let m_e = 9.1093837139e-31 kg
+let mu_B = 5.7883817982e-5 eV/T
+let G0 = 7.748091729e-5 S
+
+fn tan(x: float) -> float { sin(x) / cos(x) }
+fn sinh(x: float) -> float { (exp(x) - exp(-x)) / 2.0 }
+fn cosh(x: float) -> float { (exp(x) + exp(-x)) / 2.0 }
+fn tanh(x: float) -> float { if x > 20.0 { 1.0 } else if x < -20.0 { -1.0 } else { let a = exp(2.0 * x); (a - 1.0) / (a + 1.0) } }
+fn fermi(x: float) -> float { if x > 700.0 { 0.0 } else { 1.0 / (exp(x) + 1.0) } }
+fn linspace(a: float, b: float, n: int) -> [float] { let out: [float] = []; for i in 0..n { push(out, a + (b - a) * float(i) / float(n - 1)) }; out }
+
+// ---- complex numbers
+struct Complex { re: float, im: float }
+let one = Complex(1.0, 0.0)
+let zero = Complex(0.0, 0.0)
+fn +(a: Complex, b: Complex) -> Complex { Complex(a.re + b.re, a.im + b.im) }
+fn -(a: Complex, b: Complex) -> Complex { Complex(a.re - b.re, a.im - b.im) }
+fn *(a: Complex, b: Complex) -> Complex { Complex(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re) }
+fn /(a: Complex, b: Complex) -> Complex { let d = b.re * b.re + b.im * b.im; Complex((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d) }
+fn -(a: Complex) -> Complex { Complex(-a.re, -a.im) }
+fn +(a: float, b: Complex) -> Complex { Complex(a + b.re, b.im) }
+fn +(a: Complex, b: float) -> Complex { Complex(a.re + b, a.im) }
+fn -(a: float, b: Complex) -> Complex { Complex(a - b.re, -b.im) }
+fn -(a: Complex, b: float) -> Complex { Complex(a.re - b, a.im) }
+fn *(a: float, b: Complex) -> Complex { Complex(a * b.re, a * b.im) }
+fn *(a: Complex, b: float) -> Complex { Complex(a.re * b, a.im * b) }
+fn /(a: Complex, b: float) -> Complex { Complex(a.re / b, a.im / b) }
+fn /(a: float, b: Complex) -> Complex { let d = b.re * b.re + b.im * b.im; Complex(a * b.re / d, -a * b.im / d) }
+fn str(z: Complex) -> str { if z.im < 0.0 { "{z.re} - {-z.im}i" } else { "{z.re} + {z.im}i" } }
+fn conj(z: Complex) -> Complex { Complex(z.re, -z.im) }
+fn abs2(z: Complex) -> float { z.re * z.re + z.im * z.im }
+fn mag(z: Complex) -> float { sqrt(z.re * z.re + z.im * z.im) }
+fn arg(z: Complex) -> float { atan2(z.im, z.re) }
+fn cis(x: float) -> Complex { Complex(cos(x), sin(x)) }                    // e^(ix)
+fn cexp(z: Complex) -> Complex { exp(z.re) * cis(z.im) }
+fn csqrt(z: Complex) -> Complex { sqrt(mag(z)) * cis(arg(z) / 2.0) }
+
+// ---- vectors are lists of numbers
+fn +(a: [float], b: [float]) -> [float] { let o: [float] = []; for i in 0..len(a) { push(o, a[i] + b[i]) }; o }
+fn -(a: [float], b: [float]) -> [float] { let o: [float] = []; for i in 0..len(a) { push(o, a[i] - b[i]) }; o }
+fn *(s: float, a: [float]) -> [float] { let o: [float] = []; for x in a { push(o, s * x) }; o }
+fn dot(a: [float], b: [float]) -> float { var s = 0.0; for i in 0..len(a) { s += a[i] * b[i] }; s }
+fn norm(a: [float]) -> float { sqrt(dot(a, a)) }
+fn cross(a: [float], b: [float]) -> [float] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
+
+// ---- matrices of complex numbers, n rows and m columns, stored row by row
+struct Matrix { n: int, m: int, re: [float], im: [float] }
+fn zeros(n: int, m: int) -> Matrix { Matrix(n, m, [0.0; n * m], [0.0; n * m]) }
+fn identity(n: int) -> Matrix { let a = zeros(n, n); for i in 0..n { a.re[i * n + i] = 1.0 }; a }
+fn entry(a: Matrix, i: int, j: int) -> Complex { if j < 0 or j >= a.m { panic("column {j} is outside of a matrix with {a.m} columns") }; let k = i * a.m + j; Complex(a.re[k], a.im[k]) }
+fn set_entry(a: Matrix, i: int, j: int, z: Complex) { if j < 0 or j >= a.m { panic("column {j} is outside of a matrix with {a.m} columns") }; let k = i * a.m + j; a.re[k] = z.re; a.im[k] = z.im }
+fn matrix(rows: [[Complex]]) -> Matrix { let a = zeros(len(rows), len(rows[0])); for i in 0..a.n { for j in 0..a.m { set_entry(a, i, j, rows[i][j]) } }; a }
+fn real_matrix(rows: [[float]]) -> Matrix { let a = zeros(len(rows), len(rows[0])); for i in 0..a.n { for j in 0..a.m { a.re[i * a.m + j] = rows[i][j] } }; a }
+fn diagonal(xs: [float]) -> Matrix { let a = zeros(len(xs), len(xs)); for i in 0..a.n { a.re[i * a.n + i] = xs[i] }; a }
+fn alike(a: Matrix, b: Matrix) { if a.n != b.n or a.m != b.m { panic("matrices of different size: {a.n} x {a.m} and {b.n} x {b.m}") } }
+fn +(a: Matrix, b: Matrix) -> Matrix { alike(a, b); Matrix(a.n, a.m, a.re + b.re, a.im + b.im) }
+fn -(a: Matrix, b: Matrix) -> Matrix { alike(a, b); Matrix(a.n, a.m, a.re - b.re, a.im - b.im) }
+fn -(a: Matrix) -> Matrix { -1.0 * a }
+fn *(s: float, a: Matrix) -> Matrix { Matrix(a.n, a.m, s * a.re, s * a.im) }
+fn *(z: Complex, a: Matrix) -> Matrix { Matrix(a.n, a.m, z.re * a.re - z.im * a.im, z.re * a.im + z.im * a.re) }
+fn /(a: Matrix, s: float) -> Matrix { (1.0 / s) * a }
+fn *(a: Matrix, b: Matrix) -> Matrix {
+  if a.m != b.n { panic("can't multiply {a.n} x {a.m} by {b.n} x {b.m}") }
+  let c = zeros(a.n, b.m); let cr = c.re; let ci = c.im; let br = b.re; let bi = b.im; let m = b.m
+  for i in 0..a.n { for k in 0..a.m {
+    let x = a.re[i * a.m + k]; let y = a.im[i * a.m + k]
+    if x != 0.0 or y != 0.0 { for j in 0..m {
+      let u = br[k * m + j]; let v = bi[k * m + j]
+      cr[i * m + j] += x * u - y * v
+      ci[i * m + j] += x * v + y * u
+    } }
+  } }
+  c
+}
+fn *(a: Matrix, v: [Complex]) -> [Complex] { let o: [Complex] = []; for i in 0..a.n { var s = zero; for j in 0..a.m { s += a[i, j] * v[j] }; push(o, s) }; o }
+fn str(a: Matrix) -> str {
+  let round = |x: float| floor(x * 10000.0 + 0.5) / 10000.0 + 0.0
+  join(map(range(0, a.n), |i| "[" + join(map(range(0, a.m), |j| { let z = a[i, j]; if abs(z.im) < 0.00005 { str(round(z.re)) } else { str(Complex(round(z.re), round(z.im))) } }), ", ") + "]"), "\n")
+}
+fn dagger(a: Matrix) -> Matrix { let o = zeros(a.m, a.n); for i in 0..a.n { for j in 0..a.m { o[j, i] = conj(a[i, j]) } }; o }
+fn transpose(a: Matrix) -> Matrix { let o = zeros(a.m, a.n); for i in 0..a.n { for j in 0..a.m { o[j, i] = a[i, j] } }; o }
+fn trace(a: Matrix) -> Complex { var s = zero; for i in 0..a.n { s += a[i, i] }; s }
+fn kron(a: Matrix, b: Matrix) -> Matrix { let o = zeros(a.n * b.n, a.m * b.m); for i in 0..a.n { for j in 0..a.m { for k in 0..b.n { for l in 0..b.m { o[i * b.n + k, j * b.m + l] = a[i, j] * b[k, l] } } } }; o }
+fn commutator(a: Matrix, b: Matrix) -> Matrix { a * b - b * a }
+fn size_of(a: Matrix) -> float { norm([norm(a.re), norm(a.im)]) }          // the Frobenius norm
+fn column(a: Matrix, j: int) -> [Complex] { map(range(0, a.n), |i| a[i, j]) }
+fn inner(a: [Complex], b: [Complex]) -> Complex { var s = zero; for i in 0..len(a) { s += conj(a[i]) * b[i] }; s }
+fn sigma_x() -> Matrix { real_matrix([[0.0, 1.0], [1.0, 0.0]]) }
+fn sigma_y() -> Matrix { matrix([[zero, -1.0i], [1.0i, zero]]) }
+fn sigma_z() -> Matrix { real_matrix([[1.0, 0.0], [0.0, -1.0]]) }
+
+// Gauss-Jordan with the largest pivot: X with A X = B, and the determinant
+fn eliminate(a0: Matrix, b0: Matrix) -> Solution {
+  if a0.n != a0.m or a0.n != b0.n { panic("this needs a square matrix and a right side with as many rows") }
+  let n = a0.n; let a = 1.0 * a0; let b = 1.0 * b0; var det = one
+  for c in 0..n {
+    var p = c
+    for r in c + 1..n { if abs2(a[r, c]) > abs2(a[p, c]) { p = r } }
+    if abs2(a[p, c]) == 0.0 { return Solution(b, zero) }
+    if p != c {
+      det = -det
+      for j in 0..n { let t = a[c, j]; a[c, j] = a[p, j]; a[p, j] = t }
+      for j in 0..b.m { let t = b[c, j]; b[c, j] = b[p, j]; b[p, j] = t }
+    }
+    let d = a[c, c]; det = det * d; let q = one / d
+    for j in c..n { a[c, j] = a[c, j] * q }
+    for j in 0..b.m { b[c, j] = b[c, j] * q }
+    for r in 0..n { if r != c {
+      let f = a[r, c]
+      if f.re != 0.0 or f.im != 0.0 {
+        for j in c..n { a[r, j] -= f * a[c, j] }
+        for j in 0..b.m { b[r, j] -= f * b[c, j] }
+      }
+    } }
+  }
+  Solution(b, det)
+}
+struct Solution { x: Matrix, det: Complex }
+fn det(a: Matrix) -> Complex { eliminate(a, zeros(a.n, 0)).det }
+fn solve(a: Matrix, b: Matrix) -> Matrix { let s = eliminate(a, b); if abs2(s.det) == 0.0 { panic("this matrix is singular") }; s.x }
+fn inverse(a: Matrix) -> Matrix { solve(a, identity(a.n)) }
+
+// ---- eigenvalues of a Hermitian matrix: Householder reflections make it tridiagonal, then implicit QL steps make it diagonal
+struct Eigen { values: [float], vectors: Matrix }
+fn eigh(h: Matrix) -> Eigen {
+  let n = h.n; if n != h.m { panic("eigh needs a square matrix") }
+  let ar = 1.0 * h.re; let ai = 1.0 * h.im; let q = identity(n); let qr = q.re; let qi = q.im
+  let vr = [0.0; n]; let vi = [0.0; n]; let pr = [0.0; n]; let pi_ = [0.0; n]
+  for k in 0..n - 2 {
+    var s = 0.0
+    for i in k + 1..n { vr[i] = ar[i * n + k]; vi[i] = ai[i * n + k]; if i > k + 1 { s += vr[i] * vr[i] + vi[i] * vi[i] } }
+    if s > 0.0 {
+      let x0 = Complex(vr[k + 1], vi[k + 1]); let m0 = mag(x0); let len_ = sqrt(s + m0 * m0)
+      let phase = if m0 == 0.0 { one } else { x0 / m0 }
+      vr[k + 1] += phase.re * len_; vi[k + 1] += phase.im * len_
+      let w = 1.0 / sqrt(s + (m0 + len_) * (m0 + len_))
+      for i in k + 1..n { vr[i] *= w; vi[i] *= w }
+      var kk = 0.0                                                         // A becomes (1 - 2 v v+) A (1 - 2 v v+)
+      for i in k..n { var x = 0.0; var y = 0.0; for j in k + 1..n { let a = ar[i * n + j]; let b = ai[i * n + j]; x += a * vr[j] - b * vi[j]; y += a * vi[j] + b * vr[j] }; pr[i] = x; pi_[i] = y }
+      for i in k + 1..n { kk += vr[i] * pr[i] + vi[i] * pi_[i] }
+      vr[k] = 0.0; vi[k] = 0.0
+      for i in k..n { pr[i] = 2.0 * (pr[i] - kk * vr[i]); pi_[i] = 2.0 * (pi_[i] - kk * vi[i]) }
+      for i in k..n { let a = vr[i]; let b = vi[i]; let c = pr[i]; let d = pi_[i]; for j in k..n {
+        ar[i * n + j] -= a * pr[j] + b * pi_[j] + c * vr[j] + d * vi[j]
+        ai[i * n + j] -= b * pr[j] - a * pi_[j] + d * vr[j] - c * vi[j]
+      } }
+      for i in 0..n { var x = 0.0; var y = 0.0; for j in k + 1..n { let a = qr[i * n + j]; let b = qi[i * n + j]; x += a * vr[j] - b * vi[j]; y += a * vi[j] + b * vr[j] }
+        x *= 2.0; y *= 2.0; for j in k + 1..n { qr[i * n + j] -= x * vr[j] + y * vi[j]; qi[i * n + j] -= y * vr[j] - x * vi[j] } }
+    }
+  }
+  let d = [0.0; n]; let e = [0.0; n]; var ph = one                         // the phases of the side diagonal go into the vectors
+  for i in 0..n {
+    d[i] = ar[i * n + i]
+    if i > 0 { let z = Complex(ar[i * n + i - 1], ai[i * n + i - 1]); let m = mag(z); e[i - 1] = m; if m > 0.0 { ph = ph * (z / m) }
+      for r in 0..n { let u = Complex(qr[r * n + i], qi[r * n + i]) * ph; qr[r * n + i] = u.re; qi[r * n + i] = u.im } }
+  }
+  let zr = transpose(q).re; let zi = transpose(q).im                       // row by row, so that the rotations run along the memory
+  for l in 0..n {
+    var steps = 0
+    while true {
+      var m = l
+      while m < n - 1 { let dd = abs(d[m]) + abs(d[m + 1]); if abs(e[m]) <= 2.3e-16 * dd { break }; m += 1 }
+      if m == l { break }
+      steps += 1; if steps > 60 { panic("eigh didn't converge") }
+      var g = (d[l + 1] - d[l]) / (2.0 * e[l]); var r = sqrt(g * g + 1.0)
+      g = d[m] - d[l] + e[l] / (g + (if g < 0.0 { -r } else { r }))
+      var s = 1.0; var c = 1.0; var p = 0.0; var i = m - 1; var early = false
+      while i >= l {
+        let f = s * e[i]; let b = c * e[i]
+        r = sqrt(f * f + g * g); e[i + 1] = r
+        if r == 0.0 { d[i + 1] -= p; e[m] = 0.0; early = true; break }
+        s = f / r; c = g / r; g = d[i + 1] - p; r = (d[i] - g) * s + 2.0 * c * b; p = s * r; d[i + 1] = g + p; g = c * r - b
+        let a0 = i * n; let a1 = a0 + n
+        for k in 0..n { let u = zr[a1 + k]; let w = zr[a0 + k]; zr[a1 + k] = s * w + c * u; zr[a0 + k] = c * w - s * u }
+        for k in 0..n { let u = zi[a1 + k]; let w = zi[a0 + k]; zi[a1 + k] = s * w + c * u; zi[a0 + k] = c * w - s * u }
+        i -= 1
+      }
+      if not early { d[l] -= p; e[l] = g; e[m] = 0.0 }
+    }
+  }
+  let order = sort_by(range(0, n), |i, j| d[i] < d[j]); let v = zeros(n, n)
+  for j in 0..n { for i in 0..n { v.re[i * n + j] = zr[order[j] * n + i]; v.im[i * n + j] = zi[order[j] * n + i] } }
+  Eigen(map(order, |i| d[i]), v)
+}
+fn expm(a: Matrix) -> Matrix {                                             // e^A: scaled Taylor series
+  var k = 0; var s = size_of(a); while s > 0.25 { s /= 2.0; k += 1 }
+  let x = pow(0.5, float(k)) * a; var t = identity(a.n); var r = identity(a.n)
+  for i in 1..14 { t = (1.0 / float(i)) * (t * x); r = r + t }
+  for _i in 0..k { r = r * r }
+  r
+}
+
+// ---- pictures: one line of text that the page, or 'ember run', turns into a drawing
+fn plot(title: str, x: [float], ys: [[float]]) { print("@plot {title}\t" + join(map(x, |v| str(v)), " ") + "\t" + join(map(ys, |y| join(map(y, |v| str(v)), " ")), "\t")) }
+fn heatmap(title: str, rows: [[float]]) { print("@map {title}\t" + join(map(rows, |y| join(map(y, |v| str(v)), " ")), "\t")) }

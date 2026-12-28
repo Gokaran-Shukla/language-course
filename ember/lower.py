@@ -48,7 +48,7 @@ class Core:
 class Lower:
     def __init__(self, c: Checker):
         self.c, self.core, self.queue = c, Core(), []
-        self.gslots = {}
+        self.gslots, self.fixed = {}, {}
         for n in c.script:
             if n.kind == "Let": self.gslots[n.name] = len(self.core.globals); self.core.globals.append(self.k(resolve(n.gty)))
         f = self.begin("main$", 0, UNIT, {})
@@ -127,7 +127,9 @@ class Lower:
         k = n.kind
         if k == "Let":
             v = self.expr(n.value)
-            if hasattr(n, "is_global"): self.emit("gset", self.gslots[n.name], v)
+            if hasattr(n, "is_global"):
+                self.emit("gset", self.gslots[n.name], v); s = getattr(n.value, "struct", None)
+                if s and not n.mutable and self.ty(n.value.ty)[1] not in self.c.changed and all(a[0] in ("int", "float") for a in v[1]): self.fixed[n.name] = v          # a constant record: make it anew where it's used, the optimiser dissolves it
             else: s = self.new_slot(self.k(self.ty(n.local.ty)), n.name); self.slot[n.local.id] = s; self.emit("set", s, v)
         elif k == "Assign": self.assign(n)
         elif k == "While":
@@ -214,6 +216,7 @@ class Lower:
     def x_Name(self, n):
         r = n.ref
         if r[0] == "local": return ("get", self.slot[r[1].id])
+        if r[0] == "global" and r[1] in self.fixed: return self.fixed[r[1]]
         if r[0] == "global": return ("gget", self.gslots[r[1]], self.core.globals[self.gslots[r[1]]])
         if r[0] == "variant": return ("int", r[2]) if self.plain(("data", r[1])) else ("new", (("int", r[2]),))
         return self.fn_value(r[1], tuple(self.ty(t) for t in n.targs))

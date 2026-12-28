@@ -82,6 +82,7 @@ class Checker:
         self.ctx: list[Context] = []
         self.todo: list = []                                              # bounds to look at when all types are known
         self.warnings: list[EmberError] = []
+        self.changed: set = set()                                         # types of records of which some field is assigned somewhere
         self.lib = {id(n) for n in prelude}
         self.items = list(prelude) + list(items)
         self.run()
@@ -286,6 +287,7 @@ class Checker:
             else: self.fail(f"'{t.name}' is a function", t)
         else:
             tt = self.expr(t)
+            if t.kind == "Field": self.changed.add(prune(t.a.ty)[1])                      # records of all other types never change: lower.py uses that
             if t.kind == "Index" and prune(t.a.ty) == STR: self.fail("texts can't be changed", t, "build a new one with slice and +")
         v = self.expr(n.value, tt, True)
         if n.op and self.overloaded(n.op, tt, v):                         # x += y with an own operator: x = x + y
