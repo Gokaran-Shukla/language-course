@@ -36,7 +36,8 @@ def fdiv(a, b):
 
 
 def f2i(x):
-    return LO if x != x or not -9.3e18 < x < 9.3e18 else max(LO, min(HI, int(x)))
+    """Cuts off the fraction; what doesn't fit becomes the nearest number that does, and nan becomes 0."""
+    return 0 if x != x else HI if x >= 9.223372036854775807e18 else LO if x <= -9.223372036854775808e18 else int(x)
 
 
 class Data:

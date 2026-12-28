@@ -4,6 +4,10 @@ from __future__ import annotations
 from .lexer import EmberError, Token, lex
 
 
+# what the checker writes into the tree later; not part of the syntax
+NOTES = {"kind", "line", "col", "ty", "ref", "targs", "locals", "local", "captures", "fty", "vty", "pty", "rty", "gty", "special", "builtin", "variant", "struct", "indirect", "valued", "is_global", "index", "method"}
+
+
 class Node:
     """One node of the tree: a kind, a place, and named children."""
     def __init__(self, kind: str, tok, **kw):
@@ -11,7 +15,7 @@ class Node:
         self.ty = None
         self.__dict__.update(kw)
 
-    def fields(self): return {k: v for k, v in self.__dict__.items() if k not in ("kind", "line", "col", "ty") and v is not None}
+    def fields(self): return {k: v for k, v in self.__dict__.items() if k not in NOTES and v is not None}
 
     def __repr__(self): return self.kind + "(" + ", ".join(f"{v!r}" for v in self.fields().values()) + ")"
 

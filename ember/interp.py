@@ -19,6 +19,8 @@ class Function:
 class Interpreter:
     def __init__(self, c: Checker, out=None):
         self.c, self.globals, self.out, self.steps, self.depth = c, {}, out or sys.stdout.write, 0, 0
+        self.hook = None                                                  # a debugger may look at every statement before it runs
+        self.stack, self.profile, self.inside = ["main$"], None, 0
         self.value = None                                                 # the value of the last return
         self.table = {k[2:]: getattr(self, k) for k in dir(self) if k.startswith(("x_", "s_"))}
 
@@ -33,7 +35,13 @@ class Interpreter:
         for l, a in zip(n.locals, args): env[l.id] = a
         self.depth += 1
         if self.depth > 1500: raise Panic("too many nested calls", n.line)
+        if self.hook or self.profile is not None:
+            self.stack.append(getattr(n, "name", None) or f"lambda in line {n.line}")
+            if self.profile is not None: p = self.profile.setdefault(self.stack[-1], [0, 0]); p[0] += 1; before, outer, self.inside = self.steps, self.inside, 0
         s = self.block(n.body, env); self.depth -= 1
+        if self.hook or self.profile is not None:
+            self.stack.pop()
+            if self.profile is not None: spent = self.steps - before; p[1] += spent - self.inside; self.inside = outer + spent
         v, self.value = self.value, None
         return v if s == RET or n.body.valued else None
 
@@ -46,6 +54,7 @@ class Interpreter:
 
     def stmt(self, n, env):
         self.steps += 1
+        if self.hook: self.hook(self, n, env)
         return self.table[n.kind](n, env)
 
     def s_Block(self, n, env): return self.block(n, env)
@@ -170,6 +179,7 @@ class Interpreter:
         return v
 
     def x_Call(self, n, env):
+        if getattr(n, "special", "") == "print": self.out(" ".join([V.show(self.expr(a, env)) for a in n.args]) + "\n"); return None
         args = [self.expr(a, env) for a in n.args]
         if hasattr(n, "special"): return self.special(n.special, args, n.line)
         if hasattr(n, "builtin"): return self.builtin(n.builtin, args, n.line)
@@ -178,7 +188,6 @@ class Interpreter:
         return self.call(self.expr(n.f, env), args)
 
     def special(self, name, a, line):
-        if name == "print": self.out(" ".join(map(V.show, a)) + "\n"); return None
         v = a[0]
         if name == "len": return V.slen(v) if isinstance(v, str) else len(v)
         if name == "str": return V.show(v)

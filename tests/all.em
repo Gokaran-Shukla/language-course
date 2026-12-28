@@ -59,7 +59,7 @@ fn main() {
   print(7 / 2, -7 / 2, -7 % 3, 7 % -3, 1 << 10, -16 >> 2, 6 & 3, 6 | 3, 6 ^ 3, ~5)
   print(9223372036854775807 + 1, 0xff, 1_000_000)
   print(1.0 / 3.0, 1e100, 1e16, 123456789.125, 1e-7, 100000.0, 0.1 + 0.2, 1.0 / 0.0, -0.0, 1e15, 5e-324)
-  print(int(3.99), int(-3.99), float(3), sqrt(2.0), floor(-1.5), pow(2.0, 0.5), exp(1.0), log(10.0), sin(1.0), cos(1.0))
+  print(int(3.99), int(-3.99), int(1e300), int(-1e300), int(0.0 / 0.0), float(3), sqrt(2.0), floor(-1.5), pow(2.0, 0.5), exp(1.0), log(10.0), sin(1.0), cos(1.0))
   let s = "héllo, wörld"
   print(len(s), slice(s, 0, 3), chars("aé€"), byte("A", 0), chr(8364), s[0], "abc" < "abd", "b" > "abc", ["q\"\n"])
   print(split("a,b,,c", ","), join(["x", "y", "z"], "-"), repeat("ab", 3), parse_int("-42"), parse_int("4x"), or_else(parse_int("7"), 0))
