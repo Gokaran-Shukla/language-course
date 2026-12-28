@@ -1,0 +1,71 @@
+@ Full names | 1 | scott 3, harper, levine 5
+In `shop.em`: `import tax`, `pub fn price(x: float) -> float { rate() * tax.add(x) }`, `fn rate() -> float { 1.1 }`. In `main.em`: `import shop`, `fn rate() -> float { 9.0 }`, `print(shop.price(rate()))`. Write down the full names of all calls after the renaming pass.
+? Each file has its prefix; main has none.
+> in shop: `shop.rate()`, `tax.add(x)`; the function itself is called `shop.price`.
+> in main: `shop.price(rate())` :: `rate` stays as it is: it belongs to main.
+> two functions `rate`, no collision.
+> `shop.rate()` from main: "'rate' is private to the module shop".
+@ Who hides whom? | 2 | scott 3, nystrom 11
+In a module with `fn size() -> int { 3 }` stands: `fn f(size: int) -> int { let g = |x: int| x + size; g(1) }  fn h() -> int { let r = size(); let size = 5; r + size }`. Which `size` are the global one?
+? Walk with a stack of scopes. When does a `let` become visible?
+= 1 | number of uses of the global size | 0
+> in `f`: the parameter :: also inside the lambda, whose scope lies in that of f.
+> in `h`: `size()` stands *before* the `let`: the global one.
+> `r + size`: the local one.
+> so one use :: the pass must add a name only *after* its line, otherwise the first one would be resolved wrongly.
+~ eq(em("fn size() -> int { 3 }\nfn f(size: int) -> int { let g = |x: int| x + size; g(1) }\nfn h() -> int { let r = size(); let size = 5; r + size }\nprint(f(10), h())"),"11 8")
+@ The line behind the line | 2 | nystrom 4, csapp 2
+Ember stores a line as `file · 2²⁰ + line`. What is the number for line 67 of file 3? How long may a file be at most, and how many files fit into 64 bits? Why not store pairs?
+? Multiply out.
+= 3145795 | the number | 0
+> $3\cdot1\,048\,576+67 = 3\,145\,795$.
+> at most 1 048 575 lines per file.
+> $2^{44}$ files.
+> why one number: all stages already pass on *one* line number, down to the machine code :: only the place that prints messages had to learn to take it apart.
+~ eq(3*2**20+67,3145795)
+@ Same name, other content | 1 | levine 9, scott 15
+A lock file contains `text v1.2 sha256:ab12…`. The author has deleted v1.2 and uploaded another v1.2. What happens at `get` with and without the checksum? What if the author does it before *your* first `add`?
+? The first contact is a matter of trust.
+> with: the content gives another number → stop, with a message.
+> without: you silently get another program.
+> before the first `add`: nothing is noticed :: *trust on first use*.
+> against this: a public log of all versions and their hashes, which nobody can change afterwards :: Go's `sum.golang.org`; everybody sees the same.
+@ Smallest that fits | 2 | levine 9, scott 15
+app: A ≥ 1.1, B ≥ 1.0. A 1.1: C ≥ 1.2. B 1.0: C ≥ 1.4. C 1.4: B ≥ 1.1. B 1.1: C ≥ 1.3. Available: A 1.1–1.5, B 1.0–1.3, C 1.0–1.9. What does Go's method take?
+? Follow all demands; keep the largest for each name.
+= 1.4 | version of C | 0
+> A 1.1 (nobody demands more).
+> C: demanded 1.2 (A 1.1), 1.4 (B 1.0), 1.3 (B 1.1) → 1.4.
+> B: 1.0, and 1.1 from C 1.4 → 1.1.
+> result: A 1.1, B 1.1, C 1.4 :: "newest" would take A 1.5, B 1.3, C 1.9: versions that perhaps nobody has ever tested together.
+~ need={('A',1.1):{'C':1.2},('B',1.0):{'C':1.4},('C',1.4):{'B':1.1},('B',1.1):{'C':1.3},('C',1.2):{},('C',1.3):{}}; best={}; t=[('A',1.1),('B',1.0)]; seen=set()
+~ while t:
+~     p=t.pop()
+~     if p in seen: continue
+~     seen.add(p); best[p[0]]=max(p[1],best.get(p[0],0)); t+=need[p].items()
+~ eq(best,dict(A=1.1,B=1.1,C=1.4))
+@ Compile only what's necessary | 2 | scott 15, cooper 1, levine 5
+100 modules, 0.2 s each. You change (a) a comment in `text` (b) the body of a function in `text` (c) the type of a `pub` function in `text`. 40 modules import text directly, 25 others import those. How many modules must be compiled in each case, if the interface is compared by its hash, and nothing is inlined across modules?
+? Does the interface of the importing modules change too?
+= 41 | modules in (c) | 0
+> (a) 1 (or 0, if the tree without comments is compared).
+> (b) 1 :: the interface is the same.
+> (c) 1 + 40 = 41 :: the 25 others only if one of the 40 changes its own interface thereby.
+> 41 · 0.2 s = 8.2 s, on 8 cores about 1 s.
+> with inlining: (b) becomes 41 as well.
+@ An evil address | 3 | levine 10, scott 16
+A tool runs `git clone $address` with an address from a file. Which addresses are dangerous: `https://x.org/a`, `--upload-pack=touch /tmp/evil`, `/home/me/a; rm -rf ~`, `ext::sh -c evil`? How does one protect oneself against each?
+? Who interprets the text: a shell, git, or nobody?
+> number 1 is harmless (as an address).
+> number 2: git reads it as an *option* :: put `--` in front: "from here on no options".
+> number 3: dangerous only if a *shell* reads it :: never build a command as a text; pass a list of arguments.
+> number 4: git knows "transports" that start programs :: allow only `https://`.
+> principle: list what's *allowed*, not what's forbidden :: one always forgets something.
+@ Interfaces that grow | 2 | harper, scott 3
+Your package has `pub struct Point { x: float, y: float }`. You add a field `z`. Which programs break? How could you have designed the module so that this never happens?
+? Who writes `Point(1.0, 2.0)`?
+> all that create a point: a value is missing; all that take it apart in a pattern.
+> programs that only read `p.x` don't.
+> better: hide the fields, and offer functions :: `pub fn point(x, y) -> Point`, `pub fn x(p) -> float`: an *abstract type*. Then you may store what you like.
+> price: more to write, and slower without inlining.
+> middle way: fields readable from outside, but creation only inside the module.

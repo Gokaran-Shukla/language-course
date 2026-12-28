@@ -1,0 +1,71 @@
+@ Find the roots | 1 | gcbook 11, siek, sletten
+`fn f(a: str) -> str { let b = a + "x"; let c = b + g(b) + a; c }`. At which moments must a, b and intermediate results lie on the shadow stack, if `+` and `g` can collect?
+? What's still needed after each call?
+> during `a + "x"`: a (needed later).
+> during `g(b)`: a, b, and nothing else :: `b` is waiting as the left operand of `+`.
+> during `b + result`: a.
+> during `… + a`: nothing of ours is needed afterwards :: the operands are the business of `+`.
+> the result of `b + g(b)` lives only in passing: it must be stored only if something can collect *before* it's used.
+@ The size of a cell | 1 | gcbook 7, csapp 9
+Which cells do objects of 1, 24, 40, 100 and 2000 bytes get if the sizes are multiples of 16? What share is wasted if all five occur equally often?
+? Round up.
+= 1.95 | per cent wasted | 0.03
+> 16, 32, 48, 112, 2000 :: 2000 = 125 · 16: fits exactly.
+> waste: 15 + 8 + 8 + 12 + 0 = 43 of 2208 bytes: 1.95 %.
+> with powers of two: 16, 32, 64, 128, 2048: 123 of 2288: 5.4 %.
+> with many tiny objects it looks different :: 24 bytes in 32: a quarter is wasted.
+~ L=[1,24,40,100,2000]; c=[-(-n//16)*16 for n in L]; near(100*(sum(c)-sum(L))/sum(c),1.95,3e-3)
+@ From a pointer to its object | 2 | gcbook 11, csapp 9
+The heap begins at 2 MB (2 097 152); blocks have 64 KB. Block 3 has cells of 48 bytes. To which object does the address 2 294 030 belong (its beginning)?
+? Subtract the beginning, then divide twice.
+= 2294000 | address of the cell | 0
+> 2 294 030 − 2 097 152 = 196 878 :: distance from the beginning of the heap.
+> 196 878 / 65 536 = 3, rest 270 :: block 3; the table says: cells of 48 bytes.
+> 270 / 48 = 5, rest 30 :: cell 5, and the pointer leads 30 bytes into it.
+> 2 294 030 − 30 = 2 294 000 :: the beginning of the object.
+> two divisions per pointer :: the first one is a shift by 16; the second one can be replaced by a multiplication with a stored reciprocal.
+~ o=2294030-2097152; eq((o//65536,o%65536//48,2294030-o%65536%48),(3,5,2294000))
+@ Pause and throughput | 2 | gcbook 1, gregg 2
+Living data 32 MB, marking 1 GB/s; a collection after every 64 MB of allocations; the program allocates 500 MB/s. How long is a pause? How many are there per second, and what share of the time is lost? What does a game with 60 pictures per second say?
+? Pause = living / speed.
+= 0.25 | share of the time (relative to the program's own time) | 0.02
+> pause 32 ms.
+> 500/64 = 7.8 per second of program time → 0.25 s.
+> 60 pictures/s: 16.7 ms per picture: every pause costs two pictures.
+> ways out: fewer objects; marking in small portions between the pictures (*incremental*); generations.
+~ near(500/64*.032,.25)
+@ Lazy sweeping | 2 | gcbook 2, gcbook 7
+After marking, 1600 blocks of 64 KB are partly alive. Sweeping one costs 20 µs. Compare the pause with immediate and with lazy sweeping. What happens if the next collection begins before all blocks have been swept?
+? Lazy: a block is swept when somebody needs cells.
+= 32 | milliseconds of pause saved | 0
+> 1600 · 20 µs = 32 ms at once, or 20 µs now and then.
+> the total work is the same or less :: blocks of sizes that nobody asks for are never swept.
+> next collection: unswept blocks still have the marks of last time :: they're marked anew; a dead cell that hasn't been chained up simply stays dead. Nothing is lost.
+> second advantage: the cells just swept are in the cache when they're handed out.
+~ near(1600*.02,32)
+@ Stress in numbers | 2 | gcbook 11, gregg 2
+A program passes 200 000 safe points; a normal run collects 5 times. An error shows only if a collection happens at one of 3 particular safe points. How probable is it in a normal run? And in stress mode?
+? The 5 collections are at random places.
+= 7.5e-5 | probability in a normal run | 0.02
+> $5\cdot3/200\,000 = 7.5\cdot10^{-5}$ :: one run in 13 000.
+> stress: 1 :: every safe point collects.
+> price: 200 000 collections · 0.1 ms = 20 s for a tiny program :: so small programs, and many of them.
+> without poison even stress mode may see nothing :: a freed cell keeps its old content until it's used again.
+~ near(15/200000,7.5e-5)
+@ Moving objects | 3 | gcbook 4, gcbook 11, smith 6
+You want to replace mark-and-sweep by a copying collector in the WebAssembly version. What must change in the code generator? Which values on the shadow stack would be fatal if they're wrong?
+? After a collection every object has another address.
+> after each call that can collect: read every pointer *back* from the frame :: the copies in local variables are out of date.
+> the frame must contain *only* pointers :: a number that looks like an address would be "corrected".
+> the host's maps contain addresses too: adapt them.
+> the hash of an object mustn't be its address.
+> gain: `new` is only an addition, no crumbs, and work only for the living.
+> price: about twice the memory during copying.
+@ Or let the browser do it | 2 | sletten, gcbook 11
+With WasmGC one declares record types (`struct`), and the browser's collector does the rest. What becomes superfluous in Ember, what gets harder? For which kinds of languages does it hardly fit?
+? Objects no longer lie in the linear memory.
+> superfluous: shadow stack, allocator, collector, safe points :: some hundred lines less, smaller files, and no pause of our own.
+> one memory for JavaScript and Ember :: circles across the border are freed, too.
+> harder: texts and lists must be built from the given types; casts are checked at run time.
+> doesn't fit: C, C++, Rust :: pointers into the middle of objects, unions, own layouts.
+> and one can no longer look into it :: a course that explains collectors would lose its most beautiful chapter.

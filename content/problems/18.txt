@@ -1,0 +1,81 @@
+@ Read the bytes | 1 | sletten, csapp 2
+The body of a function is `20 00 20 01 6A 0B` (`20` = local.get, `6A` = i32.add, `0B` = end). What does it do? Write the body for `(a + b) * a` (`6C` = i32.mul).
+? A stack machine: values first, then the operation.
+= 9 | bytes of the second body | 0
+> get place 0, get place 1, add :: returns a + b.
+> `20 00 20 01 6A 20 00 6C 0B` :: 9 bytes.
+> `local.tee` (22) stores and keeps the value :: useful if a result is needed twice.
+@ Without goto | 2 | sletten, dragon 8
+Write `while i < n { i = i + 2 }` with `block`, `loop`, `br_if` and `br`. To which place does `br 0` jump in a `loop`, to which in a `block`?
+? Two frames: the outer one for leaving, the inner one for repeating.
+> `block` … `end`: a jump goes *behind* it; `loop` … `end`: a jump goes to its *beginning*.
+```text
+block
+  loop
+    local.get i  local.get n  i64.lt_s  i32.eqz
+    br_if 1            ;; leave: out of the block
+    local.get i  i64.const 2  i64.add  local.set i
+    br 0               ;; again: to the start of the loop
+  end
+end
+```
+> the number counts the frames from the inside to the outside :: 0 = loop, 1 = block.
+> why so? :: every jump stays inside of known frames; the checker needs *one* pass, and wild control flow can't come up.
+@ Signed LEB128 | 2 | sletten, csapp 2
+How are −1, 63, 64 and −65 written as *signed* LEB128? Why does 64 need two bytes although it's less than 128?
+? Bit 6 (value 64) of the last byte is the sign.
+= 2 | bytes for 64 | 0
+> −1 → `7F` :: seven ones.
+> 63 → `3F` · 64 → `C0 00` :: as a single byte `40` its bit 6 would say "negative": it would mean −64.
+> −65 → `BF 7F`.
+> The classic error of beginners' compilers: constants encoded without a sign :: everything works up to 63.
+~ def sleb(n):
+~     o=[]
+~     while True:
+~         b=n&127; n>>=7
+~         if (n==0 and not b&64) or (n==-1 and b&64): return bytes(o+[b]).hex()
+~         o.append(b|128)
+~ eq([sleb(x) for x in (-1,63,64,-65)],['7f','3f','c000','bf7f'])
+@ How large is a module? | 2 | sletten, levine 3
+The module has 1 type (function i32,i32 → i32), 1 function with the body of problem 18.1 (6 bytes, no locals), exported as "add". Add up: header 8; sections with 2 bytes of head each: type 7, function 2, export 7, code 9 bytes of content. How long is the file?
+? There are four sections.
+= 41 | bytes | 0
+> 8 + 4 · 2 = 16 :: header, and number + length for each section.
+> type 7: `01 60 02 7F 7F 01 7F` :: one type: function, two parameters, one result.
+> function 2: `01 00` · export 7: `01 03 61 64 64 00 00` :: the name with its length, the kind, the number.
+> code 9: `01 07 00` + 6 bytes :: one body of 7 bytes, no locals.
+> 16 + 7 + 2 + 7 + 9 = 41 :: a complete program that a browser loads. The smallest executable file of an operating system has some hundred bytes.
+~ eq(8+8+7+2+7+9,41)
+@ What the border costs | 2 | sletten, gregg 2, csapp 5
+A call from WebAssembly to JavaScript costs 15 ns. A program joins a text of 10 000 pieces with one host call each, every time copying what exists so far (10 bytes per piece, copying 10 GB/s). What dominates?
+? Copied bytes: 10 + 20 + 30 + …
+= 0.05 | seconds for copying | 0.02
+> calls: 10 000 · 15 ns = 0.15 ms.
+> copies: $10\cdot\frac{10^8}{2} = 5\cdot10^8$ bytes: 50 ms :: 300 times as much.
+> The *method* is at fault, not the border :: collect the pieces in a list and join once: 0.1 MB instead of 500 MB.
+> For many tiny operations (one character) the border would dominate :: then the operation belongs inside.
+~ near(10*1e8/2/1e10,0.05)
+@ Is it safe? | 2 | sletten, scott 16
+A WebAssembly program has an error: it writes outside of a list. What can it destroy, what not? Compare with a C program without WebAssembly.
+? What lies in the linear memory, what elsewhere?
+> can: its own data in the linear memory :: there are no borders between objects.
+> can't: return addresses, local variables, the code, other pages, the file system :: they don't lie in the linear memory, no instruction reaches them.
+> outside of the linear memory: the program is stopped :: "out of bounds memory access".
+> C: could overwrite the return address, and thereby run foreign code :: the origin of most security holes.
+> Remaining danger :: wrong *data* that the program passes on to the page. Ember's own bounds checks prevent that.
+@ Grow | 1 | sletten, csapp 9
+The memory begins with 2 pages of 64 KB. A program needs 1 000 000 bytes. By how many pages must it grow? Why does every JavaScript view of the memory have to be created anew afterwards?
+? Round up.
+= 14 | additional pages | 0
+> $\lceil1\,000\,000/65\,536\rceil = 16$ pages :: 16 − 2 = 14.
+> growing may move the memory :: the old `ArrayBuffer` gets length 0 ("detached").
+> Ember's host therefore asks before each access whether `memory.buffer` is still the same object.
+~ eq(math.ceil(1e6/65536)-2,14)
+@ Function values | 3 | sletten, harper
+WebAssembly has no addresses of functions. How does one call `f(x)` if `f` is a value? What is checked at `call_indirect`, and why must it be?
+? There's a table.
+> all functions that are used as values are put into a *table* :: the value is the index, a normal number.
+> `call_indirect type t`: takes the index from the stack, and calls the function at this place.
+> checked: index inside the table; the entry isn't empty; its type equals `t` :: otherwise a wrong number could call a function with wrong arguments and confuse the machine.
+> cost: a few instructions :: about 1 ns. A direct call is cheaper and can be inlined.
+> a closure in Ember: [index, captured values] :: exactly as in the native version, only with an index instead of an address.

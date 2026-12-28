@@ -1,0 +1,95 @@
+@ Count the tokens | 1 | nystrom 2, dragon 1, cooper 1
+How many tokens does a lexer deliver for this line, if spaces and the comment don't count, and `+=` and `<=` are single tokens?
+```ember norun
+if a1 <= 10 { sum += a1 * 2 } // twice
+```
+? Write a small stroke behind each word or sign.
+= 12 | number of tokens | 0
+> `if` · `a1` · `<=` · `10` · `{` :: five so far. `a1` is one word: a digit may follow a letter.
+> `sum` · `+=` · `a1` · `*` · `2` · `}` :: six more, which makes eleven.
+> end of line :: Ember also needs the end of the line as a token (`NL`), because it ends a statement. That's the twelfth. The comment disappears.
+~ from ember.lexer import lex; eq(len([t for t in lex("if a1 <= 10 { sum += a1 * 2 } // twice\n") if t.kind != "EOF"]), 12)
+@ Draw the tree | 1 | nystrom 5, dragon 2, thain 2
+Draw the syntax tree of `8 - 3 - 2 * 2`. How deep is it (a single number has depth 1), and what's its value?
+? Multiplication binds more tightly; subtraction goes from left to right.
+= 1 | value | 0
+> `2 * 2` becomes a subtree first :: because `*` binds more tightly than `-`.
+> `(8 - 3) - (2 * 2)` :: subtraction is *left-associative*: the left minus belongs together.
+```text
+        -
+      /   \
+     -     *
+    / \   / \
+   8   3 2   2
+```
+> depth 3 :: the root, the two operations, the four numbers.
+> $5-4=1$ :: with the wrong grouping `8 - (3 - 4)` it would be 9.
+~ eq(em("print(8 - 3 - 2 * 2)"), "1")
+@ From tree to stack code | 1 | nystrom 15, ballcomp 2, csapp 3
+Write stack instructions (`push n`, `add`, `mul`) for `(1 + 2) * (3 + 4)`. How many are there, and how many values lie on the stack at most?
+? Walk through the tree: left, right, then the operation itself.
+= 3 | largest number of values on the stack | 0
+> `push 1, push 2, add` :: the left subtree; one value is left.
+> `push 3, push 4, add` :: the right subtree. While `4` is pushed, 3 · 3 · 4 lie there: three values.
+> `mul` :: takes two, puts one. Together 7 instructions: one for each node of the tree.
+> **Rule**: number of instructions = number of nodes :: true for all expressions without shortcuts.
+~ code=[1,2,'+',3,4,'+','*']; s=[];m=0
+~ for c in code: s.append(c) if isinstance(c,int) else s.append((lambda b,a: a+b if c=='+' else a*b)(s.pop(),s.pop())); m=max(m,len(s))
+~ eq((m,s[0],len(code)),(3,21,7))
+@ Which stage finds it? | 1 | dragon 1, cooper 1, scott 1
+In which stage of a compiler does each of these errors show up? (a) `let x = 3 $ 4` (b) `print((1 + 2)` (c) `let n: int = "three"` (d) `xs[10]` in a list with three elements (e) `x = x + 1` where `x` was never defined
+? Words, structure, meaning, or only at run time?
+> (a) lexer :: `$` belongs to no token of the language.
+> (b) parser :: all tokens are fine, but the bracket is never closed.
+> (c) type checker :: the structure is right: name, type, expression. Only the *types* don't fit.
+> (d) at run time :: in general nobody knows the length before. In Ember a check in front of the access reports it.
+> (e) name resolution :: part of the checker. Python finds it only when the line runs, because it has no such stage before.
+~ em_error('let x = 3 $ 4'); em_error('print((1 + 2)'); em_error('let n: int = "three"'); em_error('x = x + 1')
+@ Compile once, run often | 2 | cooper 1, smith 1, gregg 2
+An interpreter needs 200 ns for each round of a loop. A compiler needs 0.3 s for the translation; then each round takes 2 ns. From how many rounds on is the compiler faster in total?
+? Set both total times equal.
+= 1515152 | rounds | 0.001
+> $200\,\text{ns}\cdot n = 0.3\,\text{s}+2\,\text{ns}\cdot n$ :: the break-even point.
+> $n = \dfrac{0.3\,\text{s}}{198\,\text{ns}}\approx 1.5\cdot10^6$ :: a million and a half rounds, which take 0.3 s in the interpreter.
+> **Meaning** :: short scripts are better interpreted, long calculations compiled. A JIT compiler (Module 19) measures while running and translates only what is used often.
+~ near(0.3/198e-9,1515152,1e-3)
+@ N languages, M machines | 2 | dragon 1, cooper 5, muchnick 4
+You want to translate 6 languages for 5 kinds of processors. How many compilers do you write without a common intermediate form, and how many *parts* (front ends and back ends) with one?
+? With an intermediate form each language needs one half, each machine the other.
+= 11 | parts with an intermediate form | 0
+> $6\cdot5 = 30$ :: complete compilers, one for each pair.
+> $6+5 = 11$ :: six front ends into the intermediate form, five back ends out of it.
+> a seventh language: 5 more compilers, or 1 more front end :: that's the success of LLVM: Rust, Swift, Julia and Clang share its back ends.
+~ eq(6+5,11)
+@ An interpreter for sums | 2 | nystrom 7, sicp 4, plai
+Trees are numbers or tuples `("+", a, b)` and `("*", a, b)`. Write `value(t)` in Python, and next to it `text(t)`, which writes the expression with as many brackets as needed, not more.
+? Brackets are needed only for a sum inside a product.
+> Two cases: a number, or an operation :: every function on trees looks like this: one case per kind of node.
+```python norun
+def value(t):
+    if not isinstance(t, tuple): return t
+    a, b = value(t[1]), value(t[2])
+    return a + b if t[0] == "+" else a * b
+```
+> The same skeleton with another result :: `text` returns a string; brackets depend on who's above.
+```python norun
+def text(t, inside="+"):
+    if not isinstance(t, tuple): return str(t)
+    s = f"{text(t[1], t[0])} {t[0]} {text(t[2], t[0])}"
+    return f"({s})" if t[0] == "+" and inside == "*" else s
+```
+> `text(("*", ("+", 1, 2), 3))` gives `(1 + 2) * 3` :: and `("+", ("*", 1, 2), 3)` gives `1 * 2 + 3` without brackets.
+~ def text(t, inside="+"):
+~     if not isinstance(t, tuple): return str(t)
+~     s = f"{text(t[1], t[0])} {t[0]} {text(t[2], t[0])}"
+~     return f"({s})" if t[0] == "+" and inside == "*" else s
+~ eq(text(("*",("+",1,2),3)),"(1 + 2) * 3"); eq(text(("+",("*",1,2),3)),"1 * 2 + 3")
+@ Where does the time go? | 3 | cooper 1, csapp 5, scott 1
+A tree-walking interpreter in Python needs 900 ns for `a + b`; the processor's addition takes 0.3 ns. Name five things that happen in the other 899.7 ns. Which of them disappear in a bytecode machine, which only in a compiler with types?
+? Follow one evaluation: which function is called, what does it look up, what does it create?
+> 1. Look at the kind of the node, and choose the case :: a bytecode machine has this too, but as a jump by a number instead of a comparison of names.
+> 2. Call `eval` for `a` and for `b` :: each call costs a frame. The bytecode is flat: no calls.
+> 3. Look up the names `a` and `b` in dictionaries :: the compiler of the bytecode machine replaces names by numbers of places.
+> 4. Ask: are both ints, or texts, or floats? :: this disappears only if the types are known before the start.
+> 5. Create a new object for the result (in Python), and count references :: disappears if numbers lie bare in registers: again a question of types.
+> **Result** :: 1–3 is what Modules 12–13 remove (factor 30 to 50), 4–5 is what types and machine code remove (another factor of 10 to 50).

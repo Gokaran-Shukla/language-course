@@ -30,4 +30,4 @@ The course takes about **186 hours**, from the first word to a language with its
 
 **Before you start** you should know a little Python: loops, functions, lists and dictionaries.
 
-**Beside the modules**: [Ember Studio](studio.html) shows what every stage of the compiler does with your program; the [Language Designer](designer.html) gives Ember other words and lets you download your language as one file; the [benchmarks](benchmarks.html) compare Ember with C, Rust, Go, Java, JavaScript, Julia and Python.
+**Beside the modules**: every module has a second tab with [problems](problems.html), 241 in all, whose solutions open line by line; [Ember Studio](studio.html) shows what every stage of the compiler does with your program; the [Language Designer](designer.html) gives Ember other words and lets you download your language as one file; the [benchmarks](benchmarks.html) compare Ember with C, Rust, Go, Java, JavaScript, Julia and Python.

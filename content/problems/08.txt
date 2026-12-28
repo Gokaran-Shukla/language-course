@@ -1,0 +1,85 @@
+@ And or or? | 1 | scott 8, tapl 11, siek
+How many different values have these types? (a) `struct A { x: bool, y: bool, z: bool }` (b) `enum B { P, Q(bool), R(bool, bool) }` (c) `Option[Option[bool]]`
+? Records multiply, enums add.
+= 7 | values of B | 0
+> (a) $2\cdot2\cdot2 = 8$ :: "and": product type.
+> (b) $1+2+4 = 7$ :: "or": sum type.
+> (c) `None`, `Some(None)`, `Some(Some(true))`, `Some(Some(false))`: 4 :: a language where "missing" is just `null` can't tell the first two apart.
+~ eq(1+2+4,7)
+@ Impossible states | 2 | tapl 11, scott 8
+A download is stored as `struct D { running: bool, done: bool, percent: int, file: str, error: str }`. Name three states that make no sense. Design an enum in which they can't be written.
+? Which fields belong to which state?
+> running and done at the same time; done, but no file; an error text and a file :: the compiler accepts all of these.
+```ember
+enum Download { Waiting, Running(int), Done(str), Failed(str) }
+fn show(d: Download) -> str {
+    match d { Waiting => "waiting", Running(p) => "{p} %", Done(f) => "saved as {f}", Failed(e) => "problem: {e}" }
+}
+print(show(Running(40)), "|", show(Done("a.txt")))
+```
+> each case carries just what belongs to it :: "make illegal states impossible to write".
+> `match` forces you to treat every state :: a new state `Paused(int)` makes the compiler show all places that must be adapted.
+@ Is it complete? | 2 | siek, appel 5
+Which patterns are missing in this `match` on a pair (Option[bool], bool)? `(Some(true), _)`, `(None, false)`, `(_, true)`. Which one of the listed ones overlaps with another?
+? Make a table with 3 × 2 fields.
+= 1 | number of uncovered combinations | 0
+> table: None/Some(true)/Some(false) × true/false :: six fields.
+> `(Some(true), _)` covers two, `(None, false)` one, `(_, true)` three (one of them twice) :: five different ones.
+> missing: `(Some(false), false)` :: this is what the message should show, not only "not complete".
+> overlap at `(Some(true), true)` :: allowed: the first fitting one wins. Only a *completely* covered pattern deserves a warning.
+~ a=[(x,y) for x in ('N','T','F') for y in (1,0)]; f=lambda x,y: x=='T' or (x=='N' and not y) or y; eq([p for p in a if not f(*p)],[('F',0)])
+@ How large is it? | 2 | csapp 3, thain 9, scott 8
+On a 64-bit machine every field has 8 bytes, and enums have one word for the variant. How many bytes do these need: `struct P { x: float, y: float }`; a list of 1000 `P`, if the list holds pointers and each object has a header of 8 bytes; the same as a flat array?
+? Pointer + header + contents per point.
+= 32000 | bytes with pointers | 0
+> `P`: 16 bytes contents :: 24 with a header.
+> list: $1000\cdot(8+24) = 32\,000$ :: plus the list itself.
+> flat: $1000\cdot16 = 16\,000$ :: half, and neighbouring points lie side by side.
+> Speed: a cache line of 64 bytes holds 4 flat points :: with pointers each point may cost its own trip to the memory. The difference in time is often larger than the one in size.
+~ eq(1000*(8+24),32000)
+@ Compile a match | 2 | appel 5, spa, siek
+`match n { 0 => a, 1 => b, 2 => c, 3 => d, 7 => e, _ => f }`. Compare: a chain of comparisons, a binary search, a jump table. How many comparisons does each need for `n = 7` in the worst case?
+? The table needs a check whether n lies in 0..7.
+= 5 | comparisons in the chain for n = 7 | 0
+> chain: 5 :: 0, 1, 2, 3, then 7. Good if the first cases are frequent.
+> binary search over 5 values: at most 3 :: $\lceil\log_2 6\rceil$.
+> table with 8 entries: 1 check + 1 jump :: entries 4, 5, 6 lead to `f`.
+> Rule of thumb: a table if at least 40 % of its entries are used :: here 5 of 8: yes. For 0, 1000, 5000: no.
+~ eq(math.ceil(math.log2(6)),3)
+@ How lists grow | 2 | nystrom 20, sicp 3, csapp 9
+A list starts with capacity 4 and doubles when it's full. How many elements are *copied* in total while 1000 elements are pushed? What if it grew by 4 places each time?
+? Copies happen at the sizes 4, 8, 16 …
+= 1020 | copied elements with doubling | 0
+> $4+8+16+\dots+512 = 1020$ :: the capacity 1024 is enough at last. About one copy per element.
+> by 4: $4+8+12+\dots+996 = 4\cdot\frac{249\cdot250}2 = 124\,500$ :: quadratic: for a million elements 125 billion.
+> doubling: *amortised* constant :: single pushes are expensive, on average they're cheap.
+> Factor 1.5 instead of 2 :: copies a little more, wastes less memory; many libraries choose it.
+~ def cop(f):
+~     c,n=4,0
+~     for i in range(1000):
+~         if i==c: n+=c; c=f(c)
+~     return n
+~ eq((cop(lambda c:2*c),cop(lambda c:c+4)),(1020,124500))
+@ A map by hand | 3 | nystrom 20, gcbook 7
+A map with open addressing has 8 places. Keys with the hashes 3, 11, 19, 4 are inserted in this order (place = hash mod 8, if taken the next one). Where does each one lie? How many places must be looked at to find 4? What goes wrong if one deletes 11 by simply emptying its place?
+? 3, 11 and 19 all want place 3.
+= 3 | places looked at to find 4 | 0
+> 3 → place 3; 11 → 4; 19 → 5; 4 wants 4 → 6 :: places 4 and 5 are taken.
+> finding 4: places 4, 5, 6 :: three looks: a *cluster* has formed.
+> emptying place 4: the search for 19 begins at 3, sees 4 empty, and says "not there" :: wrong.
+> Remedy: a *tombstone*: "was taken, go on searching" :: or move the following ones back.
+> And: enlarge at 75 % full at the latest :: with 90 % the clusters become long.
+~ T=[None]*8
+~ for h in (3,11,19,4):
+~     i=h%8
+~     while T[i] is not None: i=(i+1)%8
+~     T[i]=h
+~ eq((T.index(3),T.index(11),T.index(19),T.index(4)),(3,4,5,6))
+@ The expression problem | 3 | plai, scott 8, harper
+A program knows the shapes circle and square and the operations area and perimeter. Compare enum + match with classes + methods: how many existing places must be changed for (a) a new shape, (b) a new operation?
+? Draw a table: rows shapes, columns operations. Who holds which part of the table together?
+= 2 | existing functions to change for a new shape, with enum + match | 0
+> enum + match: each *operation* is one function with all shapes :: (a) new shape: change all 2 functions. (b) new operation: write one function, change nothing.
+> classes: each *shape* has all operations :: (a) new shape: write one class, change nothing. (b) new operation: change all classes.
+> Neither is better :: choose by what grows. A compiler has few kinds of nodes and many passes: enum. A window system has many kinds of widgets and few operations: classes.
+> Both at the same time :: type classes, multimethods (Julia), "final tagless": the famous *expression problem* (Wadler, 1998).

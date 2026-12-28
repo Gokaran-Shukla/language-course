@@ -1,0 +1,77 @@
+@ How many cores pay? | 1 | herlihy, csapp 12, gregg 12
+`parallel_map` starts one thread per core; a start costs 30 µs. The work is 2 ms in total. How long does it take with 1 (no thread), 2, 8 and 64 cores, if the starts happen one after the other and the parts are equal?
+? Time ≈ n · 30 µs + 2 ms/n.
+= 0.49 | milliseconds with 8 cores | 0.01
+> 1: 2 ms · 2: 0.06 + 1 = 1.06 ms · 8: 0.24 + 0.25 = 0.49 ms · 64: 1.92 + 0.03 = 1.95 ms.
+> optimum at $n=\sqrt{2000/30}\approx8$ :: derivative zero: both parts are equal.
+> for small tasks: keep threads that wait for work (*thread pool*) :: then a task costs about 1 µs instead of 30.
+~ near(8*.03+2/8,.49); near((2000/30)**.5,8.16,1e-3)
+@ If or while? | 2 | herlihy, csapp 12, scott 13
+A channel with this `recv`: `enter; if empty { wait }; take the first; leave`. Two receivers R1, R2 wait, one sender sends one value and wakes *all*. Describe the course of events until the error.
+? After waking up each one needs the lock again.
+> R1 and R2 are woken; R1 gets the lock first.
+> R1 takes the value and leaves.
+> R2 gets the lock, *doesn't* ask again, and takes from an empty list: panic.
+> with `while`: R2 looks again and lies down again.
+> even if only one is woken `while` is needed :: a third one may come from outside and grab the value before; and systems are allowed to wake without reason (*spurious wake-ups*).
+@ A cache for each thread | 2 | gcbook 7, herlihy
+Taking a cell from the thread's own chain costs 2 ns; fetching a block of 64 KB from the common store costs 400 ns including the lock. What does an object of 32 bytes cost on average? Up to which share of the time do 8 threads have to wait for each other if they do nothing but allocate?
+? One block gives 2048 cells.
+= 2.195 | ns per object | 0.01
+> 65 536/32 = 2048 cells per block.
+> $2+400/2048 = 2.2$ ns.
+> each thread holds the lock $0.195/2.195 = 9\,\%$ of its time; with 8 threads 71 % of the time somebody holds it :: noticeable, but no standstill. With real work in between it vanishes.
+> with one lock *per object* 8 threads would be slower than one.
+~ near(2+400/2048,2.195,1e-3)
+@ The delicate moment | 2 | gcbook 11, csapp 12, smith 6
+The allocator does: (1) p = head (2) head = next(p) (3) return p. A stop signal arrives between (1) and (2), and the collector rebuilds all chains. What happens then without the flag `busy`? Why is it enough to *postpone* the stop?
+? The register still has the old p.
+> the collector doesn't know that p is about to be used :: p is free, so it goes into a new chain.
+> the thread goes on: head = next(p), returns p :: p is now in use *and* perhaps in the chain of another thread: two objects in one cell.
+> with the flag: the signal handler sees `busy`, notes the wish, and returns; the allocator finishes; *then* the thread parks.
+> it's enough, because the section is short (some ns) and always ends.
+> alternative: make the section repeatable :: "restartable sequences" of Linux.
+@ Count the runs | 2 | gregg 2, spa
+An error appears in 1 of 300 runs. How many runs without an error do you need to say with 95 % certainty that a repair has worked?
+? The probability of n good runs in spite of the error: $(299/300)^n$.
+= 898 | runs | 0.01
+> $(1-1/300)^n<0.05$ → $n>\ln0.05/\ln(1-1/300) = 897.2$.
+> rule of thumb: three times the reciprocal of the frequency.
+> it's better to make the error more frequent :: with a collection every 4 KB it came in 1 of 40 runs: 120 runs are enough.
+> and best: understand the cause :: then one can build a test that hits the gap every time.
+~ near(math.ceil(math.log(.05)/math.log(299/300)),898,2e-3)
+@ Who is a root? | 2 | gcbook 11, herlihy
+The world stands still. Which of these must the collector search? (a) registers of parked threads (b) stacks of threads sleeping in `recv` (c) memory from `malloc` in the runtime (d) stacks of finished threads (e) the closure of a thread that hasn't begun yet
+? Where may the only pointer to an object lie?
+> (a) yes: they're saved on the stack before parking.
+> (b) yes: their local variables are needed when they wake up.
+> (c) in general no :: so each pointer there must be announced separately (Ember: the list of threads).
+> (d) no :: only the results, which lie in lists of the program.
+> (e) yes :: exactly here was the gap of three instructions in section 26.5.
+@ Parallel sum, wrong and right | 2 | csapp 12, herlihy
+```ember norun
+let box = [0]
+let ts = map(range(0, 4), |k| spawn(|| { for i in 0..100000 { box[0] += 1 }; k }))
+for t in ts { wait(t) }
+print(box[0])
+```
+What can come out on 4 cores? Give two repairs, and compare their speed.
+? `+=` is read, add, write.
+= 400000 | the intended result | 0
+> anything between 100 000 (or even less) and 400 000 :: updates get lost.
+> repair 1: `locked(l, || { box[0] += 1; 0 })` :: right, but 400 000 times a lock: slower than *one* thread.
+> repair 2: each task counts in a variable of its own and returns it; at the end add up :: no common writing at all, nearly 4 times as fast.
+```ember
+let ts = map(range(0, 4), |k| spawn(|| { var n = 0; for i in 0..1000 { n += 1 }; n }))
+print(sum(map(ts, |t| wait(t))))
+```
+> the pattern has a name: *map – reduce*.
+~ eq(em("let ts = map(range(0, 4), |k| spawn(|| { var n = 0; for i in 0..1000 { n += 1 }; n }))\nprint(sum(map(ts, |t| wait(t))))"),"4000")
+@ All asleep? | 3 | herlihy, scott 13
+The runtime counts `alive` and `asleep` and reports a deadlock if both are equal. Three threads: A waits for B, B waits for A, C calculates in an endless loop. What does the runtime say? Design a better detection.
+? Who waits for whom?
+> alive = 3, asleep = 2: no report :: although A and B will never go on.
+> graph: an arrow from each waiting thread to the owner of what it waits for :: a circle = deadlock.
+> for locks that's easy: each lock has *one* owner.
+> for channels it isn't :: *anybody* who knows the channel could send. One would have to ask who can still reach it: a question for the garbage collector! Go's test for goroutine leaks works like this.
+> a circle test at each `wait` costs time :: databases run it once a second.

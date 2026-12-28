@@ -2,11 +2,12 @@
 
 **Website:** https://gokaran-shukla.github.io/language-course/
 
-An interactive course by Gokaran Shukla: everything that a programming language consists of, built from scratch. 30 modules with tutorials, 61 quizzes, 60 auto-graded exercises, 60 questions with answers and 30 projects with full solutions explained line by line. Everything runs in the browser.
+An interactive course by Gokaran Shukla: everything that a programming language consists of, built from scratch. 30 modules with tutorials, 61 quizzes, 60 auto-graded exercises, 60 questions with answers, 30 projects with full solutions, and 241 problems whose solutions open line by line. Everything runs in the browser.
 
 | Page | What it does |
 |---|---|
 | [Modules](https://gokaran-shukla.github.io/language-course/) | design, lexer, parser, error messages, interpreter, types and inference, bytecode, a fast machine in C, garbage collection, SSA, optimisation, x86-64, WebAssembly, JIT, linking, concurrency, tools, benchmarks, bootstrapping, threads, packages, garbage collection in WebAssembly, a language for physics |
+| [Problems](https://gokaran-shukla.github.io/language-course/problems.html) | 241 problems by topic or by book, with hints, an answer check, and hidden solutions line by line |
 | [Ember Studio](https://gokaran-shukla.github.io/language-course/studio.html) | write a program and look into every stage of the compiler, with a debugger that also steps backwards |
 | [Bloch](https://gokaran-shukla.github.io/language-course/bloch.html) | a language for physics on top of Ember: units, complex numbers, matrices, eigenvalues, pictures; measured against Julia and NumPy |
 | [Language Designer](https://gokaran-shukla.github.io/language-course/designer.html) | give the language your own words in any script, and download it as a complete compiler in one file |

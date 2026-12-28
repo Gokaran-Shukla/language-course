@@ -1,0 +1,84 @@
+@ Expand by hand | 1 | sicp 4, scott 3, plai
+Macro: `square(e)` → `(e) * (e)`. Expand `square(x + 1)` and `square(next())`. What goes wrong in the second case? And what if the brackets are missing in the first one (as in C with `#define square(e) e*e`)?
+? A macro receives source code, not a value.
+= 2 | how often next() is called | 0
+> `(x + 1) * (x + 1)`: right.
+> `(next()) * (next())`: two calls: two different values.
+> without brackets: `x + 1*x + 1` = 2x + 1 :: text replacement knows no tree. Macros on *trees* can't have this error.
+> repair: `{ let t = e; t * t }` :: then the name `t` mustn't collide: hygiene.
+> for this task a function is right :: macros only where a function can't do it: new control flow, code from types.
+@ Hygiene | 2 | plai, sicp 4, scott 3
+`swap(a, b)` → `{ let t = a; a = b; b = t }`. Expand `swap(t, y)`. What happens? How does a hygienic expander solve it?
+? There are now two variables called t.
+> `{ let t = t; t = y; y = t }` :: the inner t hides the user's t: the user's t doesn't change at all, and y gets back its own value.
+> solution: rename everything that the *macro* introduces: `t#1` :: `{ let t#1 = t; t = y; y = t#1 }`.
+> the other direction exists as well: the macro uses `print`, the user has a variable `print` :: names of the macro must be resolved where the macro was *written*.
+> it's lexical scoping again :: this time for the source code itself.
+@ Three stages | 2 | appel 4, dragon 1, nystrom 2
+You have a compiler for your language in Python (slow). You write one in the language itself. Describe the stages 0, 1, 2, 3. Which two results must be equal byte for byte, and what does equality *not* prove?
+? Who compiles whom?
+> stage 0: the compiler in Python.
+> stage 1 = the new source, compiled by stage 0 :: right, but perhaps slow or different code, because stage 0 generates other code.
+> stage 2 = the new source, compiled by stage 1 · stage 3 = compiled by stage 2.
+> stage 2 = stage 3 :: both come from the same source by compilers with the same behaviour.
+> not proven: that the compiler is right :: an error that reproduces itself gives equality too.
+> practical use: the hardest test program that you have, and it's free.
+@ A quine | 2 | sicp 4, harper
+Explain why `s = 's = %r; print(s %% s)'; print(s % s)` prints itself. What are the two parts of every quine?
+? `%r` inserts the text with quotation marks, `%%` becomes `%`.
+> part 1: data: a description of part 2 :: the text `s`.
+> part 2: a program that prints the data *twice*: once as data (in quotation marks), once as program.
+> `s % s` puts s into the place `%r` :: that gives the first half; the rest of the template is the second half.
+> exactly like cells :: DNA is copied (data) and read (program). Von Neumann described this principle in 1948, before the structure of DNA was known.
+~ s='s = %r; print(s %% s)'; o=io.StringIO()
+~ with contextlib.redirect_stdout(o): exec(s%s)
+~ eq(o.getvalue().strip(),s%s)
+@ Futamura's first projection | 3 | sicp 4, spa, smith 1
+An interpreter `run(program, input)` is given. A *specialiser* `spec(f, x)` returns a program that behaves like `f(x, ·)`. What is `spec(run, program)`? And `spec(spec, run)`?
+? Fix the first argument, and simplify everything that depends only on it.
+> `spec(run, program)` = a program that maps input to output like `program`, but no longer interprets :: *compiled* code!
+> `spec(spec, run)` = a program that gets `program` and returns compiled code :: a *compiler*.
+> `spec(spec, spec)` = turns interpreters into compilers :: a compiler generator.
+> no game: PyPy and GraalVM (Truffle) work by this idea :: one writes an interpreter and gets a JIT.
+> the difficulty: the specialiser must recognise which loops of the interpreter depend only on the program :: they need hints from the author.
+@ Trusting trust | 3 | harper, scott 1
+Thompson's compiler inserts a back door into `login`, and its own insertion routine into every compiler. The source is clean. Why does "compile everything anew from the clean source" not help? How does *diverse double-compiling* find it?
+? You compile the clean source with … the infected compiler.
+> the infected binary recognises the source of the compiler and infects the new one :: for ever.
+> diverse double-compiling: take a second, independent compiler T :: even a slow one.
+> compile the source S with T → X; compile S with X → Y.
+> compile S with the suspected compiler A → Z.
+> if A is honest: Y = Z byte for byte :: Y and Z come from the same source with compilers of the same behaviour.
+> needed: *reproducible* builds :: no date in the file, no random order. Therefore Debian and others work on it.
+@ Is self-hosting worthwhile? | 2 | gregg 2, scott 1
+Your compiler has 4000 lines of Python and needs 0.9 s for a program of 4000 lines. In your own language it would be 40 times as fast. Rewriting takes 6 weeks, and afterwards two versions must be kept alike during the change. You compile 200 times a day. When do the weeks pay off?
+? Saved per day: 200 · (0.9 − 0.0225) s.
+= 175.5 | seconds saved per day | 0.01
+> 3 minutes a day: in time alone it never pays off for *you*.
+> 6 weeks ≈ 240 h = 864 000 s / 175 s ≈ 4900 days :: 13 years.
+> with 1000 users it pays off after 5 days :: the number of users decides.
+> other reasons: the best test of your own language; no dependence on Python; credibility.
+> reasons against: a language for data analysis doesn't get better by being good at writing compilers.
+~ near(200*(.9-.9/40),175.5)
+@ Code that writes code | 2 | sicp 4, plai
+Write in Python a function `power(n)` that *generates* a function for $x^n$ with as few multiplications as possible by repeated squaring, as source text. How many multiplications does n = 13 need?
+? 13 = 1101 in binary: square, and multiply where there's a 1.
+= 5 | multiplications for n = 13 | 0
+> $x\to x^2\cdot x = x^3\to(x^3)^2 = x^6\to(x^6)^2 = x^{12}\to x^{12}\cdot x = x^{13}$ :: 3 squarings + 2 products.
+```python norun
+def power(n):
+    lines, r = [], "x"
+    for bit in bin(n)[3:]:
+        lines.append(f"    r = {r} * {r}"); r = "r"
+        if bit == "1": lines.append("    r = r * x")
+    return f"def p(x):\n" + "\n".join(lines) + f"\n    return {r}"
+```
+> `exec(power(13))` defines `p` :: the loop over the bits ran at *generation* time; the result contains no loop any more.
+> that's specialisation by hand :: Futamura's idea on a small scale.
+~ def power(n):
+~     lines, r = [], "x"
+~     for bit in bin(n)[3:]:
+~         lines.append(f"    r = {r} * {r}"); r = "r"
+~         if bit == "1": lines.append("    r = r * x")
+~     return f"def p(x):\n" + "\n".join(lines) + f"\n    return {r}"
+~ ns={}; exec(power(13),ns); eq(ns['p'](3),3**13); eq(power(13).count('*'),5); exec(power(1),ns); eq(ns['p'](3),3)

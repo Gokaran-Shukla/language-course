@@ -1,0 +1,62 @@
+@ Unify | 1 | tapl 22, dragon 6, appel 16
+Find the most general solution, or say why there's none: (a) $a\to\text{int} = \text{bool}\to b$ (b) $[a] = [[b]]$ (c) $a\to a = \text{int}\to\text{bool}$ (d) $a = [a]$
+? Compare from the outside to the inside; note each finding at once.
+> (a) $a=\text{bool},\ b=\text{int}$ :: parts one by one.
+> (b) $a=[b]$ :: `b` stays free: this is the *most general* solution; `a = [int]` would be a special case.
+> (c) none :: first $a=\text{int}$, then int = bool: contradiction.
+> (d) none :: `a` would be an endless list type. The *occurs check* finds it; without it the program would run for ever.
+@ Infer by hand | 2 | tapl 22, appel 16, sicp 4
+Which type has `|f, g, x| f(g(x))`? How many type variables remain in the most general type?
+? Give each parameter a new variable, and note what every call demands.
+= 3 | free type variables | 0
+> $f:a,\ g:b,\ x:c$ :: new variables.
+> `g(x)`: $b = c\to d$ :: `g` is a function that takes the type of `x`.
+> `f(g(x))`: $a = d\to e$ :: result `e`.
+> $(d\to e,\ c\to d,\ c)\to e$ :: three free variables c, d, e: composition works for all types.
+@ Generalise, or not | 2 | tapl 22, appel 16, siek
+Under Hindley–Milner: `let id = |x| x; (id(1), id("a"))` is fine, `(|id| (id(1), id("a")))(|x| x)` isn't. Why?
+? At which place does a type get its "for all"?
+> `let`: the type $a\to a$ is closed :: `a` occurs nowhere outside, so it becomes $\forall a.\,a\to a$; each use gets a fresh copy.
+> parameter: one *single* type for the whole body :: from `id(1)` follows int → …, then `id("a")` contradicts.
+> Why not generalise parameters too? :: then inference becomes undecidable (System F, Wells 1994).
+> So one writes such types down :: `fn g(id: forall a. fn(a) -> a)`: "higher rank", possible in Haskell with an annotation.
+@ The dangerous reference | 3 | tapl 22, harper, appel 16
+With generalisation at every `let`: `let r = [ ]` (an empty changeable list) gets $\forall a.\,[a]$. Show how a crash follows. What's the usual repair?
+? Use r once as a list of ints and once as a list of functions.
+> `push(r, 1)` uses the copy [int] :: accepted.
+> `r[0](2)` uses the copy [fn(int) → int] :: accepted, and at run time the number 1 is *called*.
+> Repair: the *value restriction* :: only what is surely a finished value (a lambda, a constant) is generalised, not the result of a creation or a call.
+> `let r = []` then has the type $[a]$ with *one* unknown `a` :: which becomes int at the first `push`.
+~ em_error('let r = []\npush(r, 1)\npush(r, "a")')
+@ How many copies? | 2 | siek, scott 7, tapl 23
+`fn pair[A, B](a: A, b: B) -> P[A, B]` is used with (int, int), (int, str), (str, int), (int, int), (float, float). How many copies does monomorphisation make? How many if all pointers share one copy and int, float each have their own?
+? The same types mean the same copy.
+= 4 | copies | 0
+> (int, int), (int, str), (str, int), (float, float) :: four different ones.
+> with sharing also 4 here :: but `(int, str)`, `(int, [int])`, `(int, Shape)` would be *one*, because all are pointers in the second place.
+> C#, Go: sharing by the *shape* in memory :: less code, but operations such as `==` must be passed along as a table.
+> Java: one copy for all (*erasure*) :: every int has to be packed into an object.
+@ Bounds | 2 | tapl 23, scott 7, siek
+`fn biggest[T](xs: [T]) -> T` compares with `>`. Why must it be written `[T: Ord]`? What would happen in C++ (before 2020) without it?
+? When is the error found, and in whose code?
+> without the bound the body isn't right for *all* T :: functions, for example, can't be compared. The checker looks at the body once and says so.
+> with `Ord` the promise lies in the signature :: the body may use `<`, and whoever calls must fulfil it: the message appears at the *call*.
+> C++ templates are checked only when they're used :: the message comes from the inside of the library, over many lines.
+> C++20 *concepts* bring what `[T: Ord]` does here.
+~ em_error("fn biggest[T](xs: [T]) -> T { var b = xs[0]; for x in xs { if x > b { b = x } }; b }\nprint(biggest([1, 2]))"); eq(em("fn biggest[T: Ord](xs: [T]) -> T { var b = xs[0]; for x in xs { if x > b { b = x } }; b }\nprint(biggest([1, 2]))"),"2")
+@ Free theorems | 3 | tapl 23, harper
+What can a function of type $\forall a.\,[a]\to[a]$ do, if it has no other operations and always ends? How many different functions of type $\forall a.\,a\to a\to a$ are there?
+? It knows nothing about the elements. What can it depend on?
+= 2 | functions of type a → a → a | 0
+> $a\to a\to a$: return the first or the second :: it can neither compare nor create anything: exactly 2.
+> $[a]\to[a]$: choose, repeat, leave out and reorder places, only depending on the *length* :: `reverse`, `tail`, "every second one".
+> Theorem: `map(f, g(xs)) == g(map(f, xs))` for each such g :: follows from the *type alone* (Wadler, "Theorems for free").
+> The compiler may use it :: move a `map` behind or before `g`, or join two maps.
+@ Inference with a direction | 2 | tapl 22, plai
+Why does Ember know the type of `x` in `map([1, 2], |x| x * 2)`, but not in `let f = |x| x * 2`? Describe *bidirectional* checking in two sentences.
+? What does the checker know at the moment at which it reaches the lambda?
+> `map`: after the first argument A = int is known :: the expected type `fn(int) -> B` is passed *down* to the lambda.
+> `let f = |x| …`: nothing is expected :: `x * 2` could be int; but for other bodies it stays open.
+> Two functions: `infer(e)` finds a type from the inside, `check(e, t)` hands an expected type to the inside :: at lambdas, empty lists and `None` the second one helps.
+> Order matters :: `map(|x| x * 2, [1, 2])` would be harder: that's why libraries put the function last.
+~ eq(em("print(map([1, 2], |x| x * 2))"),"[2, 4]")

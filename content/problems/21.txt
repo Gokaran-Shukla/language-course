@@ -1,0 +1,91 @@
+@ Lost updates | 1 | herlihy, csapp 12, scott 13
+Two threads execute `n = n + 1` once each; n begins at 0. Each addition consists of read, add, write. Which final values are possible? In how many of the possible orders does 2 come out?
+? Only reading and writing the common variable matter: R1 W1, R2 W2.
+= 2 | orders with the result 2 | 0
+> orders of R1 < W1 and R2 < W2: $\binom42 = 6$.
+> R1 W1 R2 W2 and R2 W2 R1 W1: result 2.
+> the other four: both read 0: result 1 :: an update is lost.
+> repair: a lock around all three steps, or *one* atomic instruction (`lock add`).
+~ r=[]
+~ for p in itertools.permutations(['R1','W1','R2','W2']):
+~     if p.index('R1')<p.index('W1') and p.index('R2')<p.index('W2'):
+~         n=0;t={}
+~         for s in p:
+~             if s[0]=='R': t[s[1]]=n
+~             else: n=t[s[1]]+1
+~         r.append(n)
+~ eq((len(r),r.count(2)),(6,2))
+@ Amdahl and Gustafson | 1 | herlihy, csapp 12, gregg 12
+A program has 10 % that can't be parallelised. What speed-up do 4, 16 and infinitely many cores give? How large is it with 16 cores if the problem grows so that the parallel part takes the same time as before on one core?
+? $S=1/(s+(1-s)/n)$; Gustafson: $S=s+(1-s)n$.
+= 6.4 | speed-up with 16 cores | 0.01
+> $n=4$: 3.08 · $n=16$: 6.4 · $n\to\infty$: 10.
+> Gustafson: $0.1+0.9\cdot16 = 14.5$.
+> no contradiction :: Amdahl: the same problem faster. Gustafson: a larger problem in the same time.
+~ S=lambda n:1/(.1+.9/n); near(S(16),6.4); near(S(4),3.077,1e-3); near(.1+.9*16,14.5)
+@ A generator as a machine | 2 | sicp 3, scott 9
+```python norun
+def g(n):
+    i = 0
+    while i < n:
+        yield i * i
+        i += 1
+    yield -1
+```
+Rewrite it as a class with `next()`. Which variables must be stored, and how many states are there?
+? Where can it wait? Before the start, at each yield, after the end.
+= 4 | states | 0
+> stored: `n`, `i`, and the state :: everything that's still needed after the pause.
+> states: 0 start, 1 after the first yield, 2 after the second, 3 finished.
+```python norun
+def next(self):
+    if self.state == 0: self.i = 0
+    elif self.state == 1: self.i += 1
+    else: self.state = 3; raise StopIteration
+    if self.i < self.n: self.state = 1; return self.i * self.i
+    self.state = 2; return -1
+```
+> the loop has disappeared :: each call executes one round and jumps to the right place.
+> compilers for `async` do exactly this :: the frame becomes an object in the heap, as large as the variables that live over a pause.
+@ A channel with room | 2 | herlihy, scott 13
+A producer needs 3 ms per item, a consumer alternately 1 ms and 5 ms. How long do 100 items take in the long run (a) with an unlimited channel, (b) without room (hand over directly)?
+? (b) Whoever is faster waits for the other each time.
+= 0.4 | seconds in (b), roughly | 0.06
+> both need 3 ms per item on average.
+> (a) 300 ms + a little :: the buffer evens out the fluctuations.
+> (b) each round lasts as long as the slower one: max(3, 1) = 3 and max(3, 5) = 5: average 4 ms → 400 ms.
+> room for one or two items is already enough here :: large buffers bring little speed, but much delay and memory.
+~ near((3+5)/2*100/1000,0.4)
+@ Philosophers | 2 | herlihy, csapp 12, scott 13
+Five philosophers each take the left fork first, then the right one. Name the four conditions of a deadlock, and say which one each remedy removes: (a) always take the fork with the smaller number first (b) at most four sit down (c) put the first one back if the second isn't free.
+? Coffman 1971: exclusive use, hold and wait, no taking away, a circle.
+> all four hold here: a fork belongs to one; one is held while waiting for the other; nobody takes it away; a circle of five.
+> (a) removes the circle :: along each chain the numbers rise; a circle would have to go down somewhere.
+> (b) removes the circle, too :: one place remains free, so someone gets both forks.
+> (c) removes "hold and wait" :: but beware of *livelock*: all five put back and take again in step for ever. Remedy: wait for a random time.
+> in practice (a): a fixed order for all locks of a program.
+@ Coloured functions | 2 | scott 13, plai
+In JavaScript only an `async` function may use `await`. A small function deep inside a program must now ask the network. What must be changed? What do Go and Erlang do differently, and what does it cost them?
+? Who must know that a function can pause?
+> all functions on the way up become `async` :: "red" functions can only be called by red ones.
+> reason: the caller has no frame that could be put aside :: `async` functions are translated into state machines, normal ones aren't.
+> Go: *every* function can pause :: each light thread has its own stack, which begins with 2 kB and grows.
+> cost: a check for the size of the stack at each call; and calls into C need a normal, large stack.
+> Zig, OCaml 5 and others look for a third way :: effects with handlers.
+@ Is this safe? | 3 | herlihy, csapp 12
+Thread 1: `data = 42; ready = true`. Thread 2: `while !ready { }; print(data)`. No locks. Name two reasons why 0 may be printed, or why the program may never end.
+? Who may change the order of instructions?
+> the compiler may exchange the two assignments :: within one thread nobody notices.
+> the processor (ARM, not x86) may make the writes visible in another order.
+> the compiler may read `ready` only once and keep it in a register :: then `while` runs for ever.
+> repair: `ready` as an *atomic* variable with release (write) and acquire (read) :: "whoever sees `ready` also sees everything written before".
+> locks contain this automatically :: therefore: use locks or channels, unless you've measured that they're too slow.
+@ Work stealing | 2 | herlihy, scott 13
+Two cores each have a queue of tasks: A has 8 with 1 ms each, B has none. (a) A common queue costs 0.2 ms of waiting per task. (b) Own queues; whoever is empty steals half of the other's queue once for 0.3 ms. How long does each take?
+? In (b) B steals 4 at the beginning.
+= 4.3 | milliseconds in (b) | 0.02
+> (a) 8 tasks · 1.2 ms / 2 = 4.8 ms.
+> (b) B: 0.3 + 4 = 4.3; A: 4: finished after 4.3 ms.
+> own queues need nearly no locks :: the owner takes from one end, thieves from the other.
+> steal *half*, and the *oldest* tasks :: those are the largest ones in divide-and-conquer programs: so one steals rarely.
+~ near(8*1.2/2,4.8); near(.3+4,4.3)

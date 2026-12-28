@@ -1,0 +1,74 @@
+@ Pack it into 64 bits | 1 | nystrom 18, csapp 2, smith 6
+Small whole numbers are stored as `2n + 1`, pointers as they are (they're even). What are the stored values of 5 and −3? Which range fits into 64 bits? How do you add two such numbers without unpacking them?
+? $(2a+1)+(2b+1)=2(a+b)+2$.
+= 11 | stored value of 5 | 0
+> $5\to11$, $-3\to-5$ :: the lowest bit says "number".
+> range $-2^{62}\dots2^{62}-1$ :: one bit is lost.
+> add: `a + b - 1` :: $2(a+b)+2-1$: right again. One additional instruction.
+> multiply: `(a - 1) * (b >> 1) + 1` :: unpack one completely, take the mark off the other.
+> The test "both are numbers?": `a & b & 1` :: one instruction for both.
+~ p=lambda n:2*n+1; eq((p(5),p(-3)),(11,-5)); eq(p(5)+p(-3)-1,p(2)); eq((p(5)-1)*(p(-3)>>1)+1,p(-15))
+@ NaN boxing | 2 | nystrom 30, csapp 2, smith 6
+A double is "not a number" if its 11 exponent bits are all 1 and the fraction isn't 0. How many bits are free to hide a pointer in? Do pointers of 48 bits fit, together with three bits for the kind?
+? 64 = 1 sign + 11 exponent + 52 fraction. The highest bit of the fraction must be 1 ("quiet").
+= 51 | free bits, apart from the sign | 0
+> 52 − 1 = 51 bits :: plus the sign as a 52nd.
+> 48 + 3 = 51 :: fits exactly.
+> Gain: floating-point numbers need no packing at all :: ideal for JavaScript and Lua, where every number is a double.
+> Price: each pointer must be cleaned before use, and whole numbers have only 32 (or 51) bits.
+@ The jump that can be foretold | 2 | smith 2, csapp 5, nystrom 30
+A `switch` in a loop has *one* indirect jump for all instructions. Why does "computed goto" (a jump at the end of each instruction) help the branch prediction? A wrong guess costs 15 cycles. Before, 40 % of 10⁹ dispatches were guessed wrong, afterwards 5 %. How many seconds are saved at 3 GHz?
+? Saved guesses · 15 cycles.
+= 1.75 | seconds | 0.01
+> one jump: the processor sees one place with 40 different targets :: "what came last time" is seldom right.
+> own jumps: after `less` nearly always `jz` comes :: each place learns its own habits.
+> $(0.40-0.05)\cdot10^9\cdot15/(3\cdot10^9) = 1.75$ s :: half of the running time of many programs.
+> Since about 2015 processors look at the *history* of jumps :: the gap has become much smaller. Measure on your machine.
+~ near(.35*15/3,1.75)
+@ Keep the top in a register | 2 | smith 2, ballint 3, appel 9
+Operands lie on a stack in memory. Count the memory accesses for `get a; get b; add; set c` (a) with everything in memory, (b) with the top value kept in a register. (The variables are in memory too.)
+? In (b), `get b` must first write the old top away.
+= 9 | accesses in (a) | 0
+> (a) `get`: read the variable, write to the stack: 2, twice: 4 :: `add`: 2 reads, 1 write: 3. `set`: 1 read, 1 write: 2. Together 9.
+> (b) `get a`: save the old top (1), read a (1) :: `get b`: the same, 2. `add`: read one operand (1); the result stays in the register.
+> (b) `set c`: write c (1), fetch the new top (1) :: together 2 + 2 + 1 + 2 = 7.
+> And if the stack was empty before, two of these are useless :: with two variants of each instruction (register empty or full) they disappear too. This is called *stack caching*.
+~ eq((2+2+3+2, 2+2+1+2),(9,7))
+@ Count the cost of a call | 2 | nystrom 24, appel 6, csapp 3
+A C interpreter needs 34 ns for a call and return in Ember code, 3 ns for simple instructions. `fib(35)` makes 29 860 703 calls with about 9 simple instructions each. Estimate the time. What share goes to the calls?
+? Calls · (34 + 9 · 3) ns.
+= 1.82 | seconds | 0.01
+> $29.86\cdot10^6\cdot61\,\text{ns} = 1.82$ s.
+> $34/61 = 56\,\%$ :: more than half is administration of frames.
+> Ways out :: frames in one continuous array instead of `malloc`; pass arguments by letting the frames overlap (the caller's stack top is the callee's places); inline small functions before generating code.
+~ near(29860703*61e-9,1.82,3e-3)
+@ Bytes on disk | 1 | nystrom 14, csapp 2, levine 3
+Numbers in the program file are written as LEB128: 7 bits per byte, the highest bit says "more follows". How many bytes do 100, 300 and 1 000 000 need? Write the bytes of 300.
+? $300 = 2\cdot128+44$.
+= 3 | bytes for 1 000 000 | 0
+> 100 < 128: 1 byte.
+> 300: 44 + 128 = 172 (AC), then 2 (02): `AC 02` :: the low part comes first.
+> 1 000 000 < 2²¹ = 2 097 152: 3 bytes.
+> Fixed 8 bytes each would make the file three to six times as large :: most numbers in programs are small.
+~ def leb(n):
+~     o=[]
+~     while n>127: o.append(n&127|128); n>>=7
+~     return bytes(o+[n])
+~ eq(leb(300).hex(),'ac02'); eq(len(leb(1000000)),3); eq(len(leb(100)),1)
+@ Quickening | 3 | smith 6, nystrom 30
+The first time `add` sees two ints, it overwrites itself in the bytecode by `add_int`. `add_int` checks the kinds; if they don't fit, it turns back into `add`. When does this pay? What must be considered with several threads, or if the code lies in read-only memory?
+? How often do the types change at *one* place of the program?
+> pays if a place nearly always sees the same types :: over 90 % of the places in real programs do.
+> gain: no search through the cases int, float, text … :: only one check that's nearly always right.
+> trap: a place that alternates between int and float would rewrite itself each time :: so give up after a few changes, and stay with the general form.
+> threads: writing one byte is atomic, but another thread may see the old one :: harmless as long as *both* versions are right.
+> read-only: keep the changed copy in ordinary memory :: Python has worked in this way since 3.11 ("adaptive interpreter").
+@ Direct threading | 3 | smith 2, appel 9, ballint 3
+Instead of numbers 0…40, the bytecode contains directly the *addresses* of the pieces of code. What disappears, and what gets larger? Calculate the size of a program with 10 000 instructions with 1 byte, 2 bytes and 8 bytes per code.
+? The table from number to address is no longer needed.
+= 80000 | bytes with addresses | 0
+> disappears: one table access per instruction :: `goto *table[*ip++]` becomes `goto **ip++`.
+> 10 kB, 20 kB, 80 kB :: the level-1 cache of the processor has 32 to 48 kB: suddenly the program no longer fits.
+> compromise: differences of 32 bits to a base address :: 40 kB, one addition instead of a table access.
+> The file on disk must keep the numbers :: addresses change with every start and every version.
+~ eq(10000*8,80000)

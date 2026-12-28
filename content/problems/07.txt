@@ -1,0 +1,80 @@
+@ Follow the scopes | 1 | nystrom 8, scott 3, plai
+What does the program print?
+```ember norun
+var x = 1
+fn f() -> int { x = x + 1; x }
+let a = f()
+if true { let x = 10; print(x + a) }
+print(x + f())
+```
+? The inner `x` is another variable. In the last line the left side is evaluated first.
+= 5 | the last number printed | 0
+> `let a = f()`: x becomes 2, a = 2 :: `f` sees the outer `x`.
+> inside the block: `10 + 2 = 12` :: the inner `x` hides the outer one only there.
+> last line: left `x` = 2, then `f()` makes it 3 and returns 3 :: 2 + 3 = 5.
+> With the evaluation order right to left it would be 3 + 3 = 6 :: C leaves the order open. A language should fix it.
+~ eq(em("var x = 1\nfn f() -> int { x = x + 1; x }\nlet a = f()\nif true { let x = 10; print(x + a) }\nprint(x + f())"),"12\n5")
+@ Three functions, one variable? | 2 | nystrom 11, sicp 3, scott 9
+In JavaScript: `var fs = []; for (var i = 0; i < 3; i++) fs.push(() => i);` What do the three functions return? What with `let` instead of `var`? And in Ember (`push(fs, || i)`)?
+? How many variables called `i` are there?
+= 3 | result of the first function with var | 0
+> `var`: one single `i` for the whole function :: all three see it, and after the loop it's 3: results 3, 3, 3.
+> `let`: a new `i` for each round :: 0, 1, 2. JavaScript copies the value at the end of each round.
+> Ember: a lambda *copies* the values of captured variables when it's created :: 0, 1, 2 as well.
+> The question behind it :: is a captured variable a *value* or a *place*? Copying is simpler and free of surprises, but such a lambda can't count something up outside.
+~ eq(em("let fs: [fn() -> int] = []; for i in 0..3 { push(fs, || i) }; print(fs[0](), fs[1](), fs[2]())"),"0 1 2")
+@ Draw the environments | 2 | sicp 3, nystrom 11, plai
+`fn counter() { let n = [0]; || { n[0] += 1; n[0] } }  let a = counter(); let b = counter()`. How many lists `[0]` exist? What do `a(), a(), b(), a()` return?
+? Each call of `counter` creates a new environment.
+= 3 | result of the last call | 0
+> two lists :: one for each call of `counter`.
+> `a` → 1, `a` → 2 :: the same closure, the same list.
+> `b` → 1 :: its own list.
+> `a` → 3 :: closures are "objects with one method", objects are "closures with several entrances".
+~ eq(em("fn counter() -> fn() -> int { let n = [0]; || { n[0] += 1; n[0] } }\nlet a = counter(); let b = counter()\nprint(a(), a(), b(), a())"),"1 2 1 3")
+@ Return through three loops | 2 | nystrom 10, scott 6, appel 7
+An interpreter written in Python runs `return` by raising an exception. Compare with the alternative: `execute` returns a signal (`None`, `"break"`, `"return"`). Which one is faster if functions are short and return at their end?
+? An exception costs perhaps 500 ns, a comparison 30 ns.
+> Exception: free while nothing happens, dear when it happens :: with short functions it happens at *every* call.
+> Signal: each statement in a block costs one comparison :: ten statements: 300 ns; three statements: 90 ns.
+> So: signals for short functions; or treat the frequent case separately :: if `return` is the last statement of the function, simply evaluate its value.
+> The real solution: compile :: a jump instruction costs nothing of the kind (Module 12).
+@ How deep does it go? | 2 | appel 6, scott 9, csapp 3
+A tree-walking interpreter needs three Python calls per Ember call, each with 500 bytes on the C stack plus the Python frame. The stack has 8 MB. An Ember program calls itself recursively. Estimate the possible depth if each Python call needs 0.5 KB of C stack.
+? Total divided by the need per Ember call.
+= 5333 | depth (rounded down) | 0.03
+> 3 · 0.5 KB = 1.5 KB per call :: evaluate the call, execute the body, evaluate the expression.
+> 8 MB / 1.5 KB ≈ 5300–5500 :: then the whole interpreter crashes, not only the program.
+> So count the depth yourself and stop at a limit with a good message :: "too many nested calls", with the line.
+> Better: keep the frames in a list of your own :: a bytecode machine has the depth limited only by memory (Module 12).
+~ near(8*1000/1.5,5333,1e-3)
+@ Lazy or eager? | 2 | sicp 4, scott 6, plai
+`fn first(a, b) { a }`, called as `first(3, 1 / 0)`. What happens with eager, by-name and lazy evaluation? How often is `b` calculated in `fn twice(b) { b + b }` in each case?
+? By name: the *expression* is passed. Lazy: the same, but the result is remembered.
+= 2 | how often in twice, by name | 0
+> eager: error :: arguments are calculated before the call.
+> by name, lazy: 3 :: `b` is never needed.
+> `twice`: eager once, by name twice, lazy once :: lazy = by name + memory.
+> With side effects lazy evaluation becomes hard to follow :: when is something printed? So lazy languages (Haskell) are pure. In others you write a lambda: `|| 1 / 0`.
+~ eq(em("fn first(a: int, b: fn() -> int) -> int { a }\nprint(first(3, || 1 / 0))"),"3")
+@ Tail calls | 3 | sicp 1, appel 15, scott 9
+`fn sum(n, acc) { if n == 0 { acc } else { sum(n - 1, acc + n) } }`. Why does this need no growing stack in principle? Turn it by hand into a loop. Does it also work for `n + sum(n - 1)`?
+? What is still to be done after the inner call has returned?
+> nothing is left to do after the inner call :: its result *is* the result. So its frame may replace the current one.
+```text
+while n != 0 { let m = n - 1; let b = acc + n; n = m; acc = b }
+acc
+```
+> the new values are calculated completely before the assignment :: otherwise `acc + n` would already use the new `n`.
+> `n + sum(n - 1)`: no :: the addition is still waiting. With an accumulator it becomes a tail call, because addition is associative.
+> Scheme guarantees this, Python refuses it on purpose :: because the lines vanish from the error history.
+~ eq(em("fn sum2(n: int, acc: int) -> int { if n == 0 { acc } else { sum2(n - 1, acc + n) } }\nprint(sum2(100, 0))"),"5050")
+@ Names become numbers | 2 | nystrom 11, csapp 5, plai
+A loop reads a local variable a million times. With a chain of three dictionaries each read costs 3 look-ups at 40 ns; with a resolved pair (distance, index) 2 steps at 10 ns plus one list access at 15 ns; in a flat list of slots 15 ns. Calculate the times. Why may the number be calculated before the start?
+? Lexical scoping: the place is visible in the source.
+= 0.12 | seconds with dictionaries | 0
+> $3\cdot40\cdot10^6\,\text{ns} = 0.12$ s :: dictionaries.
+> $(2\cdot10+15)\cdot10^6\,\text{ns} = 0.035$ s :: distance and index.
+> $0.015$ s :: slots: a factor of 8.
+> Allowed, because nobody can add a variable to a scope while the program runs :: with `eval` in the local scope (old JavaScript) this wasn't true, and engines had to give up the optimisation.
+~ near(3*40e-9*1e6,0.12)

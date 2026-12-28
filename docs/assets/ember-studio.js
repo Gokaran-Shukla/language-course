@@ -81,7 +81,9 @@ import time
 t0 = time.perf_counter(); r = work(); r["ms"] = (time.perf_counter() - t0) * 1000; r["out"] = "".join(buf)[:200000]
 print("@@" + json.dumps(r))
 `;
-  async function ask(src, what, o) {
+  let queue = Promise.resolve();                                                                      // one question after the other
+  const ask = (...a) => (queue = queue.catch(() => {}).then(() => question(...a)));
+  async function question(src, what, o) {
     o = o || {}; const q = (s) => JSON.stringify(s), code = `SRC = ${q(src)}\nDIA = ${q(o.dialect || "ember")}\nWHAT = ${q(what)}\nLEVEL = ${o.level === undefined ? 2 : o.level}\nRAW = ${o.raw ? "True" : "False"}\nKW = ${q(JSON.stringify(o.kw || null))}\n` + PY;
     const r = await window.PyRun.run(code, null, o.status); const i = (r.out || "").lastIndexOf("@@"); if (i < 0) throw new Error(r.error || r.out || "no answer"); return JSON.parse(r.out.slice(i + 2));
   }

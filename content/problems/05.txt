@@ -1,0 +1,83 @@
+@ How far apart? | 1 | cooper 2, nystrom 4
+Calculate the edit distance (insert, delete, replace one letter) between `lenght` and `length`, and between `pritn` and `print`. What changes if swapping two neighbours counts as one step?
+? Fill the table with the lengths of the beginnings.
+= 2 | distance lenght – length without swapping | 0
+> `lenght` → `length`: replace `h` by `t`, `t` by `h` :: two replacements, distance 2.
+> `pritn` → `print`: also 2 :: the same kind of typing error.
+> With swaps (Damerau's version) both have distance 1 :: swapped letters are the most frequent typing error, so it's worthwhile.
+> A good limit for suggestions: distance ≤ a third of the length :: otherwise `x` would be "similar" to `y`.
+~ from ember.checker import distance
+~ def d(a,b):
+~     D=list(range(len(b)+1))
+~     for i,x in enumerate(a,1):
+~         p,D[0]=D[0],i
+~         for j,y in enumerate(b,1): p,D[j]=D[j],min(D[j]+1,D[j-1]+1,p+(x!=y))
+~     return D[-1]
+~ eq((d("lenght","length"),d("pritn","print")),(2,2))
+@ Improve the message | 1 | thain 7, nystrom 4, scott 1
+A compiler says: `Error: type mismatch (17)`. The program contains `let total: int = price * 1.2` with `price: int`. Write a message that answers the three questions *where, what, what now*.
+? Quote the line. Name both types. Suggest a repair that really works.
+> Where :: file, line, column, and the line itself with a mark under the exact place.
+> What :: in words of the user: "`*` needs two values of the same type, found int and float".
+> What now :: "write `float(price) * 1.2`", and then the next step: the result is a float, so `int(…)` around it, if a whole number is wanted.
+```text
+error: '*' needs two values of the same type, found int and float
+ --> shop.em:2:24
+2 | let total: int = price * 1.2
+  |                        ^
+hint: convert one of them: float(price) * 1.2
+```
+> No numbers of internal errors, no "mismatch" :: whoever reads it doesn't know your source code.
+~ assert "int and float" in em_error("let price = 3\nlet total: int = price * 1.2")
+@ Blame the right place | 2 | tapl 22, appel 5
+```text
+1  fn half(x) { x / 2 }
+2  print(half(3.0))
+```
+Inference (Module 10) finds that `half` needs an int because of `/ 2`, and then sees 3.0. Which line should the message show? What would help the user most?
+? Neither place is wrong by itself: they don't fit together.
+> Line 2 alone: "expected int, found float" :: the user asks: *who* expects int? I've never written it.
+> Line 1 alone :: is perfectly right for ints.
+> Both :: "3.0 is a float, but `half` takes an int, because in line 1 `x` is divided by the int 2". So each type variable remembers *why* it got its type.
+> Many languages avoid the problem :: function parameters must have written types (Rust, Swift, Ember). Then the contract is visible and the blame is clear.
+@ How many messages? | 2 | dragon 4, nystrom 6
+A program uses the undefined name `cont` 25 times. How many errors should appear? How does the checker do that?
+? What did the user do wrong, and how often?
+= 1 | messages | 0
+> One :: it's *one* mistake: a missing definition or a typing error in it.
+> After the first report, enter the name with a special type "error" :: this type fits everything, so no further messages arise from it.
+> The same type for expressions that contain an error :: `cont + 1` is "error" too, silently.
+> If the 25 places have different columns :: note in the message: "and 24 further places".
+@ Warnings with a budget | 2 | spa, cooper 9, scott 3
+Which of these deserve a warning, which an error, which nothing? (a) a variable that's never read (b) code after `return` (c) `if x = 3` in C (d) a comparison of floats with `==` (e) a name that hides one of the library
+? Ask: how often is it really a mistake? And can the user silence it?
+> (a) warning, silenced by `_` in front :: nearly always a forgotten rest or a mix-up.
+> (b) warning :: legal, but surely not intended.
+> (c) in a new language: an error by design :: an assignment isn't an expression there. In C a warning, silenced by double brackets.
+> (d) nothing, or only in a separate "lint" tool :: often it's right (comparing with exactly 0.0); too many false alarms.
+> (e) depends: for frequent words like `max` a gentle note :: users don't know all names of the library, and a new version may add some. So never an error.
+> **Budget** :: if more than one in ten warnings is wrong, people stop reading all of them.
+@ The place of a tab | 2 | nystrom 4, csapp 2
+The line is `⇥let ü = "…"` with a tab in front and an error at `=`. The compiler prints the mark `^` below. At which column does it have to stand if the tab is 4 wide? Why does counting *bytes* go wrong?
+? Letters, bytes and cells on the screen are three different things.
+= 11 | screen column of = (from 1) | 0
+> the tab fills 4 cells, `let` + space 4, `ü` + space 2 :: together 10; `=` stands at 11.
+> In bytes of UTF-8 `ü` has two :: whoever counts bytes is one too far to the right.
+> Trick: copy the beginning of the line, and replace everything except tabs by spaces :: then the mark is right for *every* tab width.
+> Chinese signs and emojis are two cells wide :: for those one needs a table of widths (Unicode, "East Asian Width").
+~ s="\tlet ü = "; eq(len(s.expandtabs(4)[:-2])+1,11); eq(len("ü".encode()),2)
+@ A panic with a history | 2 | nystrom 24, appel 6
+A program stops with `index 7 is outside of a list with length 5`. What must the compiler have prepared so that the message can name the line and the chain of calls? What does it cost in a program that runs without errors?
+? Between machine code and source there must be a table.
+> The line: each check gets its line number as an argument, or a table says which address belongs to which line :: Ember passes the number to the function that reports the error: one instruction on the *cold* path.
+> The chain: the return addresses on the stack lead to the callers; the table turns them into names and lines :: this is what debug information (DWARF) contains.
+> Cost while running: practically nothing :: the check itself is needed anyway; the texts and tables only make the file bigger.
+> With inlining the chain becomes invisible :: so the table must also say "this piece came from function f in line 12".
+@ Measure your messages | 3 | gregg 2, plai
+How could you find out whether the new error messages are better than the old ones, without relying on your own taste? Plan an experiment with 20 beginners.
+? What can be measured? What must be the same for both groups?
+> Measured: the time from the error to the next successful run :: or the share of those who repair it at the first attempt.
+> The same programs with built-in errors, the order at random :: otherwise you'd measure how much they've learned in between.
+> Each person gets half of the errors with old and half with new messages, exchanged between two groups :: so differences between persons cancel (*within-subject design*).
+> 20 persons × 10 errors = 200 repairs :: differences of 20–30 % become visible, 5 % don't. Say so beforehand.
+> The most valuable result :: listen while they read. You'll hear at which word they stumble.

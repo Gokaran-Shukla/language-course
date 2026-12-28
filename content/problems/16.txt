@@ -1,0 +1,77 @@
+@ Fold and share | 1 | dragon 9, cooper 8, muchnick 12
+`a = 4 * 2; b = x + a; c = x + 8; d = b * c; e = b * b; print(d - e)`. What remains after constant folding, sharing and simplifying?
+? First replace a by its value.
+= 0 | the printed value | 0
+> `a = 8` :: calculated while compiling.
+> `b = x + 8`, `c = x + 8` → `c = b` :: common subexpression.
+> `d = b * b`, `e = b * b` → `e = d`.
+> `d - d = 0` :: `print(0)`: the whole rest is dead.
+> With *floating-point* numbers the last step is forbidden :: if `d` is infinite or NaN, `d - d` is NaN.
+~ for x in (1,-5,77): eq((x+8)*(x+8)-(x+8)**2,0)
+@ Out of the loop | 1 | dragon 9, appel 18, cooper 10
+`for i in 0..n { y[i] = a * b + x[i] / len }`. What may be moved in front of the loop? Watch out for n = 0 and len = 0 (whole numbers).
+? A calculation that can fail must not happen if it wouldn't have happened otherwise.
+> `a * b`: yes :: loop-invariant and can't fail.
+> `x[i] / len`: no :: depends on i.
+> the check `len == 0`: is invariant :: but for n = 0 the program must *not* stop with "division by zero". So only behind the test "is there a first round?".
+> *Loop rotation* helps: `if n > 0 { prepare; do … while }` :: between the test and the loop there's a place that's reached only if the loop really runs.
+@ Is it allowed? | 2 | muchnick 12, csapp 5, scott 17
+Which replacements are right for *all* 64-bit whole numbers (wrap-around, division towards 0)? (a) `x * 2` → `x << 1` (b) `x / 2` → `x >> 1` (c) `(x + y) - y` → `x` (d) `x < y` → `x - y < 0` (e) `x * 0` → `0`
+? Test with −1, and with the largest number.
+= 3 | how many are right | 0
+> (a) yes :: also when it wraps around.
+> (b) no :: $-1/2=0$, but `-1 >> 1 = -1`. Right: add the sign bit first: `(x + (x >>> 63)) >> 1`.
+> (c) yes :: wrap-around cancels exactly. With floats: no.
+> (d) no :: `x - y` can wrap around: x = −2⁶³, y = 1.
+> (e) yes :: if x has no side effects. With floats: no (NaN, −0).
+~ w=lambda n:(n+2**63)%2**64-2**63; V=[0,1,-1,2,-7,2**63-1,-2**63]
+~ assert all(w(x*2)==w(x<<1) and w(w(x+y)-y)==x for x in V for y in V); assert int(-1/2)!=(-1>>1); assert (-2**63<1)!=(w(-2**63-1)<0)
+@ Unroll | 2 | csapp 5, cooper 8, muchnick 14
+A loop needs 5 cycles of calculation and 2 of administration (count, jump) per round. How many cycles does it take for 1000 rounds, unrolled 1, 4 and 8 times? What is the gain from 4 to 8, and what the price?
+? Administration only once per unrolled round.
+= 5500 | cycles, unrolled 4 times | 0
+> 1×: 7000 · 4×: $5000+2\cdot250 = 5500$ · 8×: $5000+2\cdot125 = 5250$.
+> 1 → 4: 21 % less; 4 → 8: 4.5 % :: diminishing returns.
+> price: longer code, more registers, a rest loop for n that isn't divisible.
+> the real gain often comes afterwards :: neighbouring rounds can be calculated at the same time (vector instructions), and sums can be split into four partial sums.
+~ eq([5000+2*1000//k for k in (1,4,8)],[7000,5500,5250])
+@ When to inline? | 2 | muchnick 15, cooper 8, appel 15
+A call costs 6 ns, the body of `f` 4 ns and 40 bytes; the call itself takes 10 bytes. `f` is called at 3 places, 10⁶, 10⁴ and 2 times. How much time is saved by inlining at each place, and how does the size change if all three are inlined and `f` is removed?
+? Per inlined place: −10 bytes + 40 bytes.
+= 50 | bytes more | 0
+> 6 ms · 0.06 ms · 12 ns :: only the first one matters.
+> size: $3\cdot(40-10)-40 = +50$ bytes.
+> a function with *one* place of call: always inline :: it gets smaller.
+> the true gain is invisible here: constants flow into the body :: `f(x, 2)` may lose half of its branches.
+> limit: a budget for growth :: otherwise the instruction cache overflows and everything gets slower.
+~ eq(3*(40-10)-40,50)
+@ Superfluous checks | 2 | cooper 8, muchnick 13, spa
+`while i < len(xs) { s += xs[i]; i += 1 }` with `i` starting at 0. Prove that the check `0 <= i < len(xs)` can go. Which change in the loop body would destroy the proof?
+? Show what holds at the head of each round.
+> `i < len(xs)`: stands in the condition, and nothing between the condition and the access changes i or the list.
+> `i >= 0`: at the start 0; each round only adds 1 :: *induction*. Overflow is impossible, because i < len.
+> destroyed by: `pop(xs)` before the access, a call of an unknown function with `xs` (it could shorten the list), `i -= 2`.
+> `push` does no harm: the list only gets longer.
+> Without the check the loop is about 30 % faster, and vector instructions become possible.
+@ Dead or not? | 2 | dragon 9, appel 19, cooper 10
+```text
+a = f(1)       b = new P(2)     c = 1 / n      d = xs[k]
+```
+None of the results is used. Which lines may be removed in Ember, if `f` prints something?
+? What can happen besides the result?
+= 1 | removable lines | 0
+> `a`: only the *assignment*; the call stays :: it prints.
+> `b`: yes :: creating an object has no visible effect (except that it needs memory).
+> `c`: no :: for n = 0 the program must stop with a message.
+> `d`: no :: for the same reason; unless the check is proven superfluous.
+> In C the last two may go, because the error is "undefined behaviour" there :: the program then runs on. Whether that's an advantage is a matter of taste.
+@ Test the optimiser | 3 | spa, gregg 2, muchnick 12
+You have written a new rule: `(x / a) / b → x / (a * b)` for positive constants. Is it right for whole numbers? What if `a * b` becomes too large? Describe a test that finds such errors by itself.
+? Try the extreme values: a = b = 2³².
+> for $a,b>0$ without overflow: right :: rounding towards zero twice equals rounding once.
+> $2^{32}\cdot2^{32} = 2^{64}$ wraps around to 0 :: the new program divides by zero, the old one gives 0.
+> repaired rule: only if the product is less than $2^{63}$; otherwise the result is 0.
+> test: random expressions with *nasty* constants (0, ±1, 2³¹, 2⁶³−1, powers of 2), run optimised and unoptimised, compare :: Ember's fuzzer did exactly this.
+> or a proof by machine :: ask an SMT solver whether there's an x with different results (LLVM's tool Alive).
+~ q=lambda a,b: abs(a)//b*(1 if a>=0 else -1)
+~ assert all(q(q(x,a),b)==q(x,a*b) for x in range(-200,200) for a in range(1,9) for b in range(1,9))

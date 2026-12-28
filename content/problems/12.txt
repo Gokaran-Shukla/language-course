@@ -1,0 +1,75 @@
+@ Be the machine | 1 | nystrom 15, ballcomp 2, dragon 8
+```text
+0 const 5 · 1 set 0 · 2 const 1 · 3 set 1 · 4 get 0 · 5 jz 15 · 6 get 1 · 7 get 0 · 8 mul
+9 set 1 · 10 get 0 · 11 const 1 · 12 sub · 13 set 0 · 14 jmp 4 · 15 get 1 · 16 print
+```
+What does the program print, and what does it calculate? (`jz`: take a value, jump if it's 0.)
+? Keep a table with the places 0 and 1.
+= 120 | output | 0
+> place 0 = 5, place 1 = 1 :: counter n and result r.
+> 4–5: while n isn't 0 :: the head of the loop.
+> 6–9: r = r · n; 10–13: n = n − 1 :: the body.
+> 1 → 5 → 20 → 60 → 120 → 120 :: the factorial of 5.
+~ n,r=5,1
+~ while n: r*=n; n-=1
+~ eq(r,120)
+@ Compile a loop | 1 | nystrom 23, ballcomp 4, dragon 6
+Write bytecode for `while i < 10 { i += 2 }` (i in place 0). How many instructions are executed in total for i = 0, with the check at the top? How many if the check stands at the end?
+? Count: check 4 (get, const, less, jz), body 4 (get, const, add, set), jump 1.
+= 49 | executed instructions with the check at the top | 0
+> top: `L: get 0, const 10, less, jz E, get 0, const 2, add, set 0, jmp L, E:` :: 9 per full round.
+> 5 rounds · 9 + last check 4 = 49 :: i = 0, 2, 4, 6, 8, and then 10.
+> end: `jmp C, L: body, C: get, const, less, jnz L` :: 8 per round.
+> 1 + 5 · 8 + 4 = 45 :: one jump less per round, for one jump at the start. All compilers do it.
+~ eq(5*9+4,49); eq(1+5*8+4,45)
+@ Stack or registers | 2 | nystrom 15, smith 5, appel 9
+Translate `a = b + c * d` for a stack machine and for a register machine (all variables have registers). Compare the number of instructions and the bytes, with 1 byte per operation code and 1 byte per operand.
+? The register machine has instructions with three operands.
+= 8 | bytes of the register version | 0
+> stack: `get b, get c, get d, mul, add, set a` :: 6 instructions, 4 of them with an operand: 10 bytes.
+> registers: `mul t, c, d` and `add a, b, t` :: 2 instructions with 4 bytes each: 8 bytes.
+> A third of the instructions means a third of the *dispatches* :: and the jump to the next instruction is the expensive part of an interpreter (Lua's change to registers in 2003).
+> The price :: the compiler must allocate registers, and `f(1, 2)` needs copies into the right places.
+~ eq(6+4,10); eq(2*4,8)
+@ Patch the jumps | 2 | nystrom 23, dragon 6, ballcomp 4
+`if a { b } else { c }`, code for `a` 2 bytes, for `b` 5, for `c` 3; jump instructions 3 bytes. Where do the two jumps lead (position from 0)? Why must the compiler come back to them?
+? Layout: a, jz else, b, jmp end, c.
+= 16 | target of the second jump | 0
+> a: 0–1; jz: 2–4; b: 5–9; jmp: 10–12; c: 13–15 :: one after the other.
+> `jz` → 13, `jmp` → 16 :: beginning of `c`, and first byte behind everything.
+> While `jz` is being written, the length of `b` isn't known yet :: so write a gap, remember its position, fill it in later: *backpatching*.
+> Relative jumps ("+8", "+3") :: allow moving the code as a whole, and mostly fit into one byte.
+~ eq((2+3+5+3,2+3+5+3+3),(13,16))
+@ How many frames? | 2 | nystrom 24, scott 9, appel 6
+`fib(n)` calls itself twice for n ≥ 2. How many calls does `fib(6)` make in total, and how many frames exist at the same time at most?
+? $c(n)=1+c(n-1)+c(n-2)$.
+= 25 | calls | 0
+> $c(0)=c(1)=1$, $c(2)=3$, $c(3)=5$, $c(4)=9$, $c(5)=15$, $c(6)=25$ :: grows like the Fibonacci numbers themselves.
+> depth: 6 → 5 → 4 → 3 → 2 → 1: 6 frames :: the depth is linear, the work exponential.
+> With 3 values per frame: at most 18 places :: that's why `fib` measures the *speed of calls*, not memory.
+~ c=lambda n: 1 if n<2 else 1+c(n-1)+c(n-2); eq(c(6),25)
+@ Superinstructions | 2 | smith 2, nystrom 30, csapp 5
+In a loop these pairs occur among 100 executed instructions: `get get` 22 times, `const add` 11, `less jz` 9, all other pairs under 3. You may add three combined instructions. How many dispatches are saved? What speaks against adding 200?
+? Each combined pair saves one dispatch.
+= 42 | saved dispatches of 100 | 0
+> 22 + 11 + 9 = 42 (if they don't overlap) :: 58 dispatches remain.
+> `get get` may overlap with itself in `get get get` :: so measure after the change, too.
+> Against 200: the operation code needs more than a byte; the main loop no longer fits into the instruction cache; each instruction must be written and tested.
+> A JIT is the logical end of this road :: *every* sequence becomes "one instruction".
+~ eq(22+11+9,42)
+@ Check foreign bytecode | 3 | smith 5, tapl 8, harper
+Somebody gives you a file with bytecode. Which properties must a *verifier* check before you run it without checks? What does it do at a place that's reached by two jumps?
+? What could an evil file do to your machine?
+> every jump leads to the beginning of an instruction inside the function.
+> the stack never becomes empty while something is taken; its height is known at each place.
+> at places with two ways in: both must have the *same* height and types :: otherwise "taken" would depend on the way.
+> all places and constants that are mentioned exist.
+> method: walk over the code once with a stack of *types* instead of values :: it's a type checker. The JVM and WebAssembly do just this; the latter forbids free jumps so that one pass is enough.
+@ A closure in bytecode | 3 | nystrom 25, ballcomp 9, scott 9
+`fn adder(n) { |x| x + n }`. Write the bytecode of both functions. Where does `n` live after `adder` has returned? What does the closure for `adder(5)` contain?
+? The frame of adder is gone when the inner function runs.
+> `adder`: `fnref lambda1; get 0; new 2; ret` :: creates a record with two fields: the code and the value of n.
+> `lambda1(env, x)`: `get 1; get 0; field 1; add; ret` :: n is read from the environment.
+> `n` lives in the heap, in the closure :: copied when it's created. The frame may go.
+> `adder(5)` = [lambda1, 5] :: a call `f(3)` puts the closure itself in place 0 and 3 in place 1.
+~ eq(em("fn adder(n: int) -> fn(int) -> int { |x| x + n }\nlet f = adder(5); print(f(3))"),"8")

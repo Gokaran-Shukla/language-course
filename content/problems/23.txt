@@ -1,0 +1,70 @@
+@ Which mean? | 1 | gregg 12, csapp 5
+Relative to C, a language is 2 times as fast in test A and 8 times as slow in test B (factors 0.5 and 8). Calculate the arithmetic and the geometric mean. Now take the language as the reference instead of C: factors 2 and 1/8. What do both means say now?
+? A good mean mustn't depend on the choice of the reference.
+= 2 | geometric mean | 0
+> arithmetic: 4.25 · geometric: $\sqrt{0.5\cdot8} = 2$.
+> the other way round: arithmetic (2 + 0.125)/2 = 1.06: now *C* seems to be the slower one! Geometric: $\sqrt{0.25} = 0.5$: consistent.
+> But the geometric mean is no time :: whoever wants to know how long *his* program takes must add up weighted times.
+~ near((0.5*8)**.5,2); near((2*.125)**.5,.5)
+@ Noise | 2 | gregg 12, csapp 5
+Ten runs (ms): 102 101 100 103 101 180 100 102 101 100. Give the mean, the median and the minimum. Which number do you publish, and why isn't the mean a good idea here?
+? Interruptions only ever make a program slower.
+= 101 | median | 0
+> mean 109, median 101, minimum 100.
+> 180 isn't "bad luck to be averaged": another program was running.
+> minimum: "what the program can do undisturbed"; median: "what one typically sees" :: both are honest, if one says which one it is.
+> show the spread :: "101 ms (100–180, 10 runs)".
+> if two groups appear (100 and 180, again and again) :: then look for the cause: often two different ways through the caches, or another clock of the processor.
+~ L=[102,101,100,103,101,180,100,102,101,100]; eq((sum(L)/10,sorted(L)[4]/2+sorted(L)[5]/2,min(L)),(109,101,100))
+@ What was measured? | 2 | gregg 12, csapp 5
+Someone writes: "My language is 1000 times as fast as C!" The C program: `for (i = 0; i < 1000000000; i++) s += i;`, compiled without `-O`; his own program with optimisation, and `s` is never printed. List the errors.
+? What is left of a loop whose result nobody needs?
+> C without optimisation :: `-O2` turns this loop into a formula.
+> the result isn't used :: his compiler has removed the whole loop: he measured an empty program.
+> one program, one number :: sums of whole numbers say nothing about memory, texts, calls.
+> repair: print the result and compare it; both with the best usual settings; several programs; publish the sources.
+> rule of thumb: whoever is faster than C has forgotten something :: or has found a better algorithm; both are worth reporting, if one says so.
+@ With or without the start? | 2 | gregg 12, smith 4
+Julia: 0.25 s start and translation, then 0.10 s calculation. C: 0.001 s and 0.15 s. Which is faster? From which amount of work on (as a multiple of the test) is Julia ahead?
+? Total time = start + k · calculation.
+= 4.98 | multiple | 0.01
+> test: Julia 0.35 s, C 0.151 s.
+> $0.25+0.10k = 0.001+0.15k$ → $k = 4.98$.
+> publish both numbers :: with start: scripts; without: long calculations and work in a running session.
+> best of all: a curve of time over the size of the problem.
+~ near(.249/.05,4.98)
+@ A real difference? | 3 | gregg 12
+Old version: 100 runs, mean 50.0 ms, spread of the single values 2 ms. New version: 100 runs, mean 49.5 ms, the same spread. Is the new one faster? What about 10 runs each?
+? The spread of a mean is $\sigma/\sqrt n$; that of a difference $\sqrt2$ times as large.
+= 1.768 | difference in units of its spread, for 100 runs | 0.01
+> $2/\sqrt{100} = 0.2$ ms for each mean; difference: $0.2\sqrt2 = 0.283$ ms.
+> $0.5/0.283 = 1.77$ :: below 2: not certain (probability of such a value by chance about 8 %).
+> 10 runs: 0.5/0.894 = 0.56: no statement possible.
+> for certainty (3 spreads) one would need about 290 runs :: number ∝ 1/difference².
+> or reduce the noise :: fix the clock rate, bind the program to one core, count instructions instead of time.
+~ near(.5/(.2*2**.5),1.768,1e-3); near(2*(2*3/.5)**2,288)
+@ The clock of the processor | 2 | csapp 5, gregg 2
+A loop with one addition per round runs 10⁹ rounds in 0.33 s. The processor has 3 GHz. How many cycles per round? You change the loop to four additions, and it still takes 0.33 s. Explain.
+? Processors do several things at once.
+= 1 | cycles per round | 0.02
+> $0.33\,\text{s}\cdot3\cdot10^9/10^9 = 1$ cycle.
+> the four additions are independent: they run in the same cycle, on four units.
+> the limit is the *chain* i → i + 1 → i + 2: one addition after the other.
+> consequence: "removing one instruction" often brings nothing :: look for the longest chain, or for the busiest unit.
+~ near(.33*3,1,.02)
+@ Differential testing | 2 | spa, gregg 2
+You run 1000 random programs on 6 engines. In 3 programs one engine disagrees with the five others. In 1 program three disagree with three. What do you conclude? What could cause "false alarms"?
+? Who is right isn't a question of majority.
+> 5 : 1 → *probably* an error in the one :: but the five may share a component (the same front end, the same optimiser).
+> 3 : 3 → look which component the three have in common :: that's where the error is, or where the meaning isn't fixed.
+> false alarms: output of floats with different numbers of digits; the order in a map; time; memory limits.
+> such programs show gaps in the *definition* of the language :: decide, write it down, make all engines alike.
+> agreement of all: no proof :: an error in the parser hits all six in the same way. For this one needs tests with known results.
+@ Fair to everyone | 2 | gregg 12, scott 1
+You want to compare your language with Python and Rust on "count words in a file". Rust programmers would use a borrowed `&str`, Pythonistas `Counter`. Do you write "the same program" or "the best of each language"? Decide, and give reasons.
+? Two different questions.
+> same algorithm, same steps: measures the *implementation* of the language :: loops, calls, maps.
+> best of each: measures what a *user* gets :: `Counter` is written in C, and good libraries belong to a language.
+> both are fair, mixing them isn't :: "my optimised one against the naive one of others" is the usual sin.
+> publish the sources, and let people of the other languages look over them :: they'll find improvements within a day.
+> this course does the first for the eight programs :: and says so.

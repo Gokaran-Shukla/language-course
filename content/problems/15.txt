@@ -1,0 +1,80 @@
+@ Cut into blocks | 1 | dragon 8, cooper 5, appel 8
+```text
+1 i = 0
+2 s = 0
+3 L: if i >= n goto E
+4 s = s + i
+5 i = i + 1
+6 goto L
+7 E: print s
+```
+How many basic blocks are there, and how many arrows between them?
+? A block begins at the first line, at each jump target and after each jump.
+= 4 | blocks | 0
+> leaders: 1 (start), 3 (target), 4 (after a jump), 7 (target) :: four blocks {1,2}, {3}, {4,5,6}, {7}.
+> arrows: {1,2}→{3}, {3}→{4,5,6}, {3}→{7}, {4,5,6}→{3} :: four.
+> the arrow back to {3} closes the *loop* :: its head is {3}, because {3} dominates {4,5,6}.
+@ Write SSA | 1 | appel 19, cooper 5, ssabook
+Bring the program above into SSA form. How many phis are needed, and where?
+? Which variables come to a place with two different values?
+= 2 | phis | 0
+> In block {3} two ways meet: from the start and from the body :: `i` and `s` have been changed on one of them, `n` hasn't.
+> `i1 = φ(0, i2)`, `s1 = φ(0, s2)` :: first argument from the start, second from the body.
+> `if i1 >= n`, `s2 = s1 + i1`, `i2 = i1 + 1`, at the end `print s1` :: not s2: whoever leaves the loop comes from the head.
+> The constants 0 need no names of their own.
+@ Who dominates whom? | 2 | dragon 9, cooper 9, muchnick 7
+Arrows: A→B, A→C, B→D, C→D, D→E, D→F, E→D, F→G. Give the immediate dominator of each block, and the dominance frontier of B and E.
+? X dominates Y if every way from A to Y goes through X.
+> idom: B: A, C: A, D: A, E: D, F: D, G: F :: D can be reached through B *or* C, so only A dominates it.
+> frontier of B = {D} :: there B's rule ends: D has a predecessor (B) that B dominates, but B doesn't dominate D strictly.
+> frontier of E = {D} :: because of the arrow back.
+> D is in its own frontier :: that's typical of loop heads: a value defined in the loop needs a phi there.
+~ P=dict(B='A',C='A',D='BCE',E='D',F='D',G='F'); N='ABCDEFG'; dom={n:set(N) for n in N}; dom['A']={'A'}
+~ for _ in range(9):
+~     for n in P: dom[n]={n}|set.intersection(*[dom[p] for p in P[n]])
+~ eq({n:max(dom[n]-{n},key=lambda d:len(dom[d])) for n in P},dict(B='A',C='A',D='A',E='D',F='D',G='F'))
+@ Live variables | 2 | dragon 9, appel 10, cooper 9
+`1: a = 1 · 2: b = a + c · 3: c = b * 2 · 4: a = c - b · 5: return a`. Which variables are alive *before* line 1 and before line 3? How many registers suffice?
+? Go backwards: remove what's defined, add what's used.
+= 2 | registers | 0
+> before 5: {a} · before 4: {b, c} · before 3: {b} · before 2: {a, c} · before 1: {c} :: from the back to the front.
+> before 1 only `c` :: it's a parameter, or an error: "used before it was defined".
+> never more than two at the same time :: two registers suffice: `c` and `a`, then `b`, …
+~ I=[('a',[]),('b','ac'),('c','b'),('a','cb'),(None,'a')]; l=set(); m=0; L=[]
+~ for d,u in reversed(I): l=(l-{d})|set(u); L.append(l); m=max(m,len(l))
+~ eq(L[-1],{'c'}); eq(L[2],{'b'}); eq(m,2)
+@ Superfluous phis | 2 | ssabook, appel 19, muchnick 8
+`x1 = φ(x0, x1)`, `y1 = φ(x1, x0)`, `z1 = φ(y1, 5)`. Which phis can be removed, and by what?
+? A phi is superfluous if all its arguments are the same value, or itself.
+= 2 | removable phis | 0
+> `x1 = φ(x0, x1)` → `x0` :: "either x0 or what I already am".
+> then `y1 = φ(x0, x0)` → `x0` :: only after the first replacement: so repeat.
+> `z1 = φ(x0, 5)` stays :: two really different values.
+> Two phis that refer only to each other and to one outer value :: `a = φ(x, b)`, `b = φ(a, x)`: also superfluous, but only visible if one looks at them *together*.
+@ The lost copy | 3 | appel 19, ssabook, cooper 9
+At the head of a loop stand `a1 = φ(1, b1)` and `b1 = φ(2, a1)`. What does the loop do with a and b? What goes wrong if at the end of the body one writes simply `a = b; b = a`?
+? All phis of a block happen at the same time.
+= 1 | value of b after one round, done correctly | 0
+> it swaps them: (1, 2) → (2, 1) → (1, 2) …
+> `a = b; b = a`: a = 2, b = 2 :: the old a is lost: the *swap problem*.
+> right: `t = a; a = b; b = t` :: one auxiliary variable per *circle* of copies.
+> without a circle: put them into an order :: first those whose target nobody needs any more. x86 has `xchg` for circles.
+> Ember's back ends do it so: collect parallel copies, find circles, break each one with one register.
+~ a,b=1,2; a,b=b,a; eq((a,b),(2,1))
+@ Where does the phi belong? | 3 | cooper 9, appel 19, dragon 9
+Variable `v` is defined in blocks A and E of the graph in problem 15.3 (A→B, A→C, B→D, C→D, D→E, D→F, E→D, F→G). Where does Cytron's method place phis for v? Which one would be missing if one looked only at places where two ways meet *and* both sides define v?
+? Iterate: a phi is a new definition.
+= 1 | number of phis | 0
+> frontier of A = {} :: A dominates everything.
+> frontier of E = {D}: phi in D.
+> now D defines v too: frontier of D = {D} :: is already there: finished. One phi: `v2 = φ(v1 from B, v1 from C, v3 from E)`.
+> on the arrows from B and C nobody has defined v :: but E has: so a phi is needed as soon as *different* definitions arrive, even if some of them come from far above.
+@ Why not two values? | 2 | ssabook, cooper 5
+In SSA each variable has exactly one definition. Which question of an optimiser becomes trivial by that? Compare the work for a program with 1000 variables and 5000 instructions, if the classic method stores one bit for each definition in each of 800 blocks.
+? "Where does this value come from?"
+= 4000000 | bits of the classic method (5000 definitions) | 0
+> "Which definition reaches this place?" :: in SSA: *the one with this name*. No analysis needed.
+> classic (reaching definitions): 5000 · 800 = 4 million bits, several rounds over all blocks.
+> SSA: one pointer per operand, about 10 000 :: and it stays right while the program is being changed.
+> The price is paid at the beginning (placing phis) and at the end (removing them).
+~ eq(5000*800,4000000)

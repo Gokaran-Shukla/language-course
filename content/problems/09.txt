@@ -1,0 +1,70 @@
+@ Types by hand | 1 | tapl 8, thain 7, appel 5
+Give the type of each expression, or the reason for an error, in Ember: (a) `len("abc") + 1` (b) `[1, 2.0]` (c) `if true { 1 } else { "a" }` (d) `|x: int| x > 0` (e) `["a": [1]]["a"][0]`
+? Work from the inside to the outside.
+> (a) `int` :: `len` returns an int, int + int is int.
+> (b) error :: a list holds values of one type; nothing is converted silently.
+> (c) error :: both branches of an `if` that's used as a value need the same type.
+> (d) `fn(int) -> bool` :: the parameter is int, the body a comparison.
+> (e) `int` :: `[str: [int]]`, then `[int]`, then `int`.
+~ eq(em('print(len("abc") + 1, ["a": [1]]["a"][0])'),"4 1"); em_error('let a = [1, 2.0]'); em_error('let a = if true { 1 } else { "a" }')
+@ A derivation tree | 2 | tapl 9, harper, siek
+Derive the type of `|f: fn(int) -> bool| if f(1) { 2 } else { 3 }`. How many steps (uses of a rule) are there?
+? One rule for each node of the tree: lambda, if, call, name, three numbers.
+= 7 | uses of a rule | 0
+> $\Gamma=\{f:\text{int}\to\text{bool}\}$ :: rule *lambda*: check the body with the parameter in the context.
+> $\Gamma\vdash f:\text{int}\to\text{bool}$ and $\Gamma\vdash1:\text{int}$ :: rules *name* and *number*.
+> $\Gamma\vdash f(1):\text{bool}$ :: rule *call*: the argument fits the parameter.
+> $\Gamma\vdash2:\text{int},\ \Gamma\vdash3:\text{int}$ :: *number* twice.
+> $\Gamma\vdash\text{if}\dots:\text{int}$ :: rule *if*: the condition is bool, both branches equal.
+> $\vdash\dots:(\text{int}\to\text{bool})\to\text{int}$ :: lambda, if, call, name, and three numbers: 7.
+~ eq(em("let g = |f: fn(int) -> bool| if f(1) { 2 } else { 3 }\nprint(g(|x| x > 0))"),"2")
+@ Safe, but too strict | 2 | tapl 8, scott 7
+Write an Ember program that would never go wrong, but that the checker rejects. Why can no checker be both safe and accept *all* harmless programs?
+? Put the error into a place that's never reached.
+> `if 1 > 2 { print("a" + 1) }` :: the faulty line never runs, but the checker looks at it anyway.
+> To decide exactly, one would have to know whether a line is ever reached :: that's the halting problem; no program can answer it for all programs.
+> So every checker chooses a side :: *sound*: rejects some good programs (Ember, Rust, Haskell). *Unsound*: accepts some bad ones (C, TypeScript with `any`, Java's arrays).
+~ em_error('if 1 > 2 { print("a" + 1) }')
+@ Who may stand for whom? | 2 | tapl 11, scott 7, harper
+`Cat` is a subtype of `Animal`. Which are safe? (a) use a `fn(Animal) -> Cat` where a `fn(Cat) -> Animal` is expected (b) the other way round (c) use a changeable list of cats as a list of animals (d) the same if the list can only be read
+? What will the user put in, and what does he expect to get out?
+> (a) safe :: he puts in cats (are accepted, since every cat is an animal) and expects an animal (gets a cat). Parameters are *contravariant*, results *covariant*.
+> (b) unsafe :: he may put in a dog, but the function knows only cats.
+> (c) unsafe :: he may add a dog; the owner of the list then finds a dog among the cats.
+> (d) safe :: taking out only.
+> Java allows (c) for arrays :: and pays with a check at each write (`ArrayStoreException`).
+@ Two passes | 1 | thain 7, nystrom 11, dragon 6
+`fn even(n: int) -> bool { if n == 0 { true } else { odd(n - 1) } }` stands before `fn odd …`. Why does a checker with a single walk fail? What does C do about it, and what Ember?
+? While `even` is checked, what is known about `odd`?
+> single walk: `odd` is unknown at this time :: "undefined function".
+> C: the programmer writes a *prototype* beforehand: `bool odd(int);` :: comfortable for the compiler of 1972, tiresome for people.
+> Ember: first collect the signatures of all functions, then check the bodies :: possible because the types of parameters and results are written down.
+> Without written types :: one must treat functions that call each other as *one* group and infer them together (Module 10).
+~ eq(em("fn even(n: int) -> bool { if n == 0 { true } else { odd(n - 1) } }\nfn odd(n: int) -> bool { if n == 0 { false } else { even(n - 1) } }\nprint(even(10))"),"true")
+@ Does it always return? | 2 | dragon 6, thain 7, cooper 9
+Which of these functions surely return a value on every path? (a) `while true { if a { return 1 } }` (b) `if a { return 1 } else { panic("no") }` (c) `for i in 0..n { return i }` (d) `match o { Some(x) => { return x }, None => {} }`
+? What does the checker know without calculating? What if n = 0?
+= 2 | how many are fine | 0
+> (a) fine :: a loop with the constant condition `true` and without `break` is never left at the end.
+> (b) fine :: `panic` never returns; its type "never" fits everything.
+> (c) no :: with n = 0 the loop doesn't run at all.
+> (d) no :: in the case `None` one falls out at the bottom.
+> The checker calculates for each statement: "can one come out at the end?" :: a simple function on the tree, like `value`.
+@ Narrowing | 3 | plai, scott 7, spa
+In TypeScript or Kotlin, after `if (x != null)` the type of `x` changes from `string | null` to `string`. What information does the checker have to carry along? When does it have to forget it?
+? Which statements can change x?
+> a table variable → current type for each point in the program :: *flow-sensitive*, unlike in simple checkers, where a name has one type.
+> in the then-branch: without null; in the else-branch: only null :: after the `if` the two are joined again.
+> forget at an assignment to `x` :: and if `x` is a field or is captured by a lambda: at every call, because somebody else may change it.
+> `if (x == null) return;` :: after this line the information holds for the whole rest: the null path has ended.
+> Ember goes the other way :: `match x { Some(s) => …, None => … }`: the new value `s` gets a name of its own, and nothing has to be tracked.
+@ How much does a cast cost? | 2 | csapp 2, scott 7, dragon 6
+Which conversions lose information: (a) int (64 bits) → float (64 bits) (b) float → int (c) bool → int? Give the smallest positive whole number that a 64-bit float can't represent.
+? A float has 53 binary digits for the number.
+= 9007199254740993 | smallest whole number that's lost | 0
+> (a) from $2^{53}$ on: yes :: $2^{53}+1$ needs 54 digits.
+> $2^{53}+1 = 9\,007\,199\,254\,740\,993$ :: it becomes the neighbour …992.
+> (b) the digits behind the point, and everything above $2^{63}$ :: and what about "not a number"? A language must decide.
+> (c) no :: 0 and 1.
+> So Ember converts only on request :: `float(n)`, `int(x)`: visible in the source, one instruction in the machine code.
+~ eq(int(float(2**53+1)),2**53); eq(2**53+1,9007199254740993)

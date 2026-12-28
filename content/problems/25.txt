@@ -1,0 +1,67 @@
+@ One sentence | 1 | parr, scott 1
+Write one sentence for each of three invented languages: "X is a language for *whom*, who want *what*, and who today use *Y*, but suffer from *Z*." Which of the three would you begin, and by which criterion?
+? The weakest part is usually "for whom".
+> example: "Score is a language for music teachers who want to write exercises with examples to listen to, who today use Word and an audio program, but must do everything twice."
+> example: "Bloch is a language for physicists who calculate small models, who today use Python, but only notice wrong units after the calculation."
+> example (weak): "Nova is a language for all programmers that is simple and fast" :: nobody recognises himself in it.
+> criterion: can you talk to three such people *next week*? :: a language without a first user stays an exercise (which is fine, if you know it).
+@ How much strangeness? | 2 | scott 1, parr
+You have five "units of strangeness". Your ideas: indentation instead of braces (1), units in types (2), own words in Hindi (1), everything is a table (3), lazy evaluation (3), no null (0). Choose for a language for physics teachers in India. Give reasons.
+? What does the target group gain from each one?
+= 4 | units used by the choice in the solution | 0
+> units in types (2): the core of the matter :: this is what the language is for.
+> own words in Hindi (1): pupils read more easily.
+> indentation (1): looks like Python, which the schools teach: perhaps even 0.
+> no null (0): nobody misses it.
+> not: tables, laziness :: interesting, but no help for the goal. Sum 4; one unit is left as a reserve.
+~ eq(2+1+1,4)
+@ Contextual words | 2 | dragon 3, scott 2, nystrom 4
+Version 2 of your language needs the word `match`. Many programs of version 1 have variables with this name. Give three ways, and their price.
+? Can the parser distinguish the use by its place?
+> *contextual keyword*: `match` is special only where `match expr {` can stand :: price: a more complicated parser, some strange cases (`match (x) { … }`: a call?).
+> *edition*: each module says which version it's written in :: price: the compiler must know all editions for ever (Rust does it).
+> a word that nobody uses, or a sign :: price: ugliness (`co_await` in C++).
+> break programs with version 2.0, and deliver a tool that renames :: price: anger. Python 2 → 3 took more than ten years.
+> beforehand: reserve words that you'll probably need :: costs nothing on the first day.
+@ A new operator, all the way | 2 | siek, nystrom 17, dragon 6
+Add the operator `x ?? y` to Ember: if x is `Some(v)`, v; if `None`, y (which is then evaluated only if needed). Walk through all stages. Into which known node do you translate it?
+? It's a `match`.
+> lexer: `??` as one sign. Is `?` needed elsewhere? Longest match decides.
+> parser: strength between `or` and comparisons; right-associative, so that `a ?? b ?? c` works.
+> translation: `match x { Some(v) => v, None => y }` with a name v that nobody can type :: lazy for free, since only one branch runs.
+> checker: message in the words of the user :: "'??' needs an Option on its left side, found int".
+> formatter, documentation, editor colours, tests: `Some(1) ?? panic("no")` mustn't stop.
+> backends: nothing.
+~ eq(em('let x: Option[int] = None; print(match x { Some(v) => v, None => 7 })'),"7")
+@ A plan with a buffer | 2 | gregg 2, nystrom 2
+Estimate for your first version: lexer 2 days, parser 5, checker 10, bytecode machine 7, messages 4, documentation 5. Experience: software tasks take on average 1.8 times as long as estimated. You have 6 hours a week, a day being 6 hours. When are you finished? What would you leave out to be finished in half of the time?
+? Sum · 1.8 = weeks.
+= 59.4 | weeks | 0.01
+> 33 days · 1.8 = 59.4 weeks: more than a year.
+> leave out: the checker (dynamic types at first: −18 weeks) and the bytecode machine (tree walker: −12.6 weeks, at the price of a day for the walker).
+> don't leave out: messages, documentation :: without them nobody tries it, and you'll never learn whether the idea is good.
+> even better: take Ember and change only what makes your language special :: that's what Module 25 is for.
+~ near(33*1.8,59.4)
+@ Version numbers | 1 | scott 1, levine 9
+Current version 1.4.2. Which number does the next one get: (a) a wrong message was corrected (b) a new function `zip` in the library (c) `sort` now returns a new list instead of changing the old one (d) the compiler is twice as fast (e) `7 / 2` now gives 3.5
+? Can an existing program break?
+> (a) 1.4.3 · (b) 1.5.0 · (c) 2.0.0 · (d) 1.4.3 or 1.5.0 · (e) 2.0.0.
+> trap with (b): a user has a function `zip` of his own :: if library names could collide with his, even this would break something. In Ember own names win.
+> trap with (d): somebody may depend on the speed or on the order of a map :: "with enough users, every visible behaviour is somebody's dependence" (Hyrum's law).
+@ Test plan | 2 | gregg 2, spa, plai
+Before the first release you have a day for tests. Distribute 8 hours over: examples from the documentation, random programs on several engines, wrong programs (messages), large programs, a stranger who tries it. Give reasons.
+? Which kind of error hurts you most on the first day?
+> 1 h: run all examples of the documentation automatically :: the first thing a visitor does is copy an example.
+> 2 h: a stranger, while you watch silently :: finds what no test finds: installation, unclear words.
+> 2 h: random programs, tree walker against bytecode machine :: runs by itself through the night.
+> 2 h: 50 wrong programs; read each message aloud :: beginners see more errors than results.
+> 1 h: one program of 5000 lines (generated) :: shows quadratic algorithms and too small limits.
+@ Honest advertising | 2 | gregg 12, parr
+Rewrite: "Blaze is a blazingly fast, simple, safe, modern language for everything." What belongs on the first page of a language?
+? What does the reader want to decide within a minute?
+> what for, with an example of ten lines that shows the special thing.
+> how to try it: one link, without installing anything.
+> what it *can't* do, and its state ("no threads, version 0.3, one author").
+> speed only with a table and sources.
+> "Blaze is a language for small games in the browser. Pictures and sounds are values like numbers. It's young: the language may still change. Try it here."
+> Whoever reads this and stays is a user :: the others would have been disappointed later.

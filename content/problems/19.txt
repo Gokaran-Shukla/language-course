@@ -1,0 +1,74 @@
+@ When does it pay? | 1 | smith 4, scott 16
+Interpreter: 50 ns per round; simple compiler: 0.1 ms to translate, 8 ns per round; optimising compiler: 3 ms, 2 ns. From how many rounds on is each stage worthwhile compared with the one below?
+? Costs = saving · rounds.
+= 2381 | rounds for the first compiler | 0.01
+> $0.1\,\text{ms}/(50-8)\,\text{ns} = 2381$.
+> $3\,\text{ms}/(8-2)\,\text{ns} = 500\,000$.
+> real thresholds are similar: some thousand, some hundred thousand :: V8 and the JVM count rounds and calls.
+> Rule: "it will run about as long as it has already run" :: so translate when the time spent so far equals the cost of translating. That's never worse than twice the optimum.
+~ near(1e-4/42e-9,2381,1e-3); near(3e-3/6e-9,500000)
+@ An inline cache | 2 | smith 6, scott 16
+At one place `p.x` is read. The objects have the shapes S1, S1, S1, S2, S1, S2, S2. A cache holds one shape and is overwritten when it misses. How many hits? How many with two entries?
+? Begin with an empty cache.
+= 3 | hits with one entry | 0
+> S1 miss, S1 hit, S1 hit, S2 miss, S1 miss, S2 miss, S2 hit :: 3 hits.
+> two entries: S1 miss, hit, hit, S2 miss, hit, hit, hit :: 5 hits (*polymorphic*).
+> hit: a comparison and a load, 1 ns; miss: a search in a table, 30 ns.
+> more than about 4 shapes: *megamorphic* :: one shared table for the whole program.
+~ def hits(k):
+~     c,h=[],0
+~     for s in (1,1,1,2,1,2,2):
+~         if s in c: h+=1
+~         else: c=(c+[s])[-k:]
+~     return h
+~ eq((hits(1),hits(2)),(3,5))
+@ Shapes | 2 | smith 6, nystrom 30
+`function P(x, y) { this.x = x; this.y = y }` and somewhere else `q = {}; q.y = 1; q.x = 2`. How many shapes arise in the whole (with the empty one)? Why does the order matter?
+? A shape says: which field lies at which place.
+= 5 | shapes | 0
+> P: {} → {x} → {x, y} · q: {} → {y} → {y, x} :: the empty one is shared: 1 + 2 + 2 = 5.
+> {x, y}: x at place 0; {y, x}: x at place 1 :: machine code that reads place 0 would be wrong for q.
+> Advice for JavaScript :: create all fields in the constructor, always in the same order; don't delete any.
+> Ember knows the place at compile time :: `struct` has a fixed shape: no cache, no check.
+@ Back into the interpreter | 3 | smith 6, scott 16
+The JIT has translated `s += xs[i]` for ints. In round 1000 `xs[i]` is a float. What must be possible at this moment? Which information must the compiler have stored?
+? The machine code can't go on. Who can?
+> *deoptimisation*: the interpreter goes on *at this place*, with the present values of all variables.
+> stored: for each such place a table "variable → register or place on the stack" :: and the position in the bytecode.
+> values that the optimiser has removed must be created again :: for example a record that lived in two registers (Module 29).
+> afterwards: throw the machine code away, and collect types anew :: next time for "int or float". With a limit, so that it doesn't go back and forth for ever.
+@ Trace or method? | 2 | smith 4, scott 16
+A loop has in its body an `if` with two branches, taken 50:50 at random. What does a tracing JIT record? How does the number of traces grow with k such ifs one after the other?
+? A trace is *one* way through the body.
+= 1024 | possible traces for k = 10 | 0
+> first trace: the way that happened to be taken when recording began.
+> the other branch: an exit; after many exits a second trace is attached there.
+> k independent ifs: $2^k$ ways :: 10 ifs: 1024 traces: *trace explosion*.
+> a method JIT compiles both branches once: k ifs, 2k pieces.
+> tracing shines if the way is nearly always the same :: LuaJIT, and PyPy, which records the interpreter itself.
+~ eq(2**10,1024)
+@ Write and execute | 2 | csapp 9, smith 4, levine 10
+A page of memory must not be writable and executable at the same time (W^X). Describe the steps for producing machine code. What must be done additionally on ARM? What does it cost to add one function of 200 bytes to a page of 4096?
+? The caches for data and for instructions are separate.
+> `mmap` writable → write the bytes → `mprotect` executable (no longer writable) → jump there.
+> ARM: empty the instruction cache for this range :: on x86 the hardware takes care of it.
+> later additions: change the rights of the *whole page* twice, about 1–2 µs each :: other threads mustn't execute it in the meantime.
+> so collect several functions and publish them together :: or map the same memory twice, once writable and once executable, at different addresses.
+> iPhones allow no JIT for normal apps :: another reason to have a good interpreter.
+@ Guess the types | 2 | smith 6, spa
+Values of a variable in the first 100 rounds: 100 times int. The JIT inserts a check (1 cycle) and calculates with ints (1 cycle) instead of the general way (12 cycles). A failed guess costs 2000 cycles once. For which probability per round that the type changes is the guess worthwhile in 10 000 rounds?
+? Compare 2 cycles per round + the risk with 12.
+= 0.005 | probability per round | 0.01
+> gain: 10 cycles per round.
+> loss: $p\cdot2000$ per round on average.
+> $p<10/2000 = 0.5\,\%$.
+> after 100 equal rounds p is probably below 1 % :: *rule of succession*: $1/(100+2)$. Waiting for some hundred rounds makes the guess safer.
+~ near(10/2000,0.005)
+@ Is a JIT right for you? | 2 | smith 4, gregg 2, scott 16
+Your language has static types and is used for (a) short scripts of 50 ms (b) servers that run for weeks (c) plug-ins on phones. Compare: interpreter, compiling beforehand (AOT), JIT.
+? What's known before the start? How long does a program live?
+> with static types an AOT compiler knows nearly everything that a JIT would find out :: the largest reason for a JIT is missing.
+> (a) interpreter, or AOT with a cache of the finished programs :: start time decides.
+> (b) AOT; a JIT could still win by inlining across dynamic calls :: some per cent; *profile-guided* AOT gets most of it.
+> (c) AOT or WebAssembly :: JIT is often forbidden.
+> Ember took the simplest way :: bytecode for immediate starts, machine code by gcc or an own back end.

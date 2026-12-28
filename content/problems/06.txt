@@ -1,0 +1,69 @@
+@ FIRST sets | 1 | dragon 4, cooper 3, appel 3
+`s = a b "c" .  a = "x" | ε .  b = "y" s | a "z" .` Calculate FIRST of `s`, `a` and `b`.
+? If something may be empty, look at what follows it as well.
+= 3 | size of FIRST(s) | 0
+> FIRST(a) = {x, ε} :: directly from the rule.
+> FIRST(b) = {y} ∪ {x, z} = {x, y, z} :: in `a "z"`, `a` may be empty: then `z` comes first.
+> FIRST(s) = {x} ∪ FIRST(b) = {x, y, z} :: again because `a` may be empty. `b` can't be empty, so `c` doesn't belong to it.
+~ F={'a':{'x'},'b':{'y','x','z'}}; F['s']=F['a']|F['b']; eq(len(F['s']),3)
+@ Is it LL(1)? | 2 | dragon 4, grune 8, appel 3
+`stmt = NAME "=" expr | NAME "(" expr ")" | "print" expr .` Why isn't this LL(1)? Repair it without changing the language.
+? Which rule does a parser choose if the next token is NAME?
+> Two alternatives begin with NAME :: with one token of look-ahead no choice is possible: a FIRST/FIRST conflict.
+> `stmt = NAME rest | "print" expr .` and `rest = "=" expr | "(" expr ")" .` :: *left factoring*: what's common comes to the front.
+> Now FIRST of the alternatives: {NAME}, {print} and {=}, {(} :: always different: LL(1).
+> Price :: the tree of `rest` has lost its left part; one passes the name on as a parameter: `rest(name)`.
+@ Shift and reduce by hand | 2 | dragon 4, grune 9, cooper 3
+Grammar: `e = e "+" t | t .  t = NUM .` Note the steps (shift, reduce) for `1 + 2 + 3`. How many are there, not counting "accept"?
+? A shift puts a token on the stack; a reduce replaces the right side of a rule by its name.
+= 11 | number of steps | 0
+> shift 1 · t ← 1 · e ← t :: three steps for the first number.
+> shift + · shift 2 · t ← 2 · e ← e + t :: four.
+> shift + · shift 3 · t ← 3 · e ← e + t :: again four: 3 + 4 + 4 = 11.
+> 5 shifts (tokens) + 6 reductions (inner nodes of the tree) :: this is always so: linear time.
+> The stack never has more than three entries :: because the rule is left-recursive. With `e = t "+" e` all tokens would have to be stacked first.
+~ eq(5+3+1+2,11)
+@ A conflict | 2 | dragon 4, appel 3, grune 9
+The grammar `e = e "+" e | e "*" e | NUM .` lies on the stack as `e + e`, and `*` comes next. Which conflict arises? What should be done, and what with `+` next?
+? Compare the operator on the stack with the next one.
+> shift/reduce conflict :: reduce `e + e` to `e`, or push `*`? The grammar allows both.
+> next is `*`: shift :: it binds more strongly than the `+` on the stack; so `2 * …` must be finished first.
+> next is `+`: reduce :: same strength, left-associative.
+> Tools such as yacc let you write `%left '+'` and `%left '*'` :: the order gives the strength. So ambiguous grammars become small and fast parsers: exactly Pratt's numbers in another dress.
+@ PEG hides something | 2 | parr, grune 8
+In a PEG, what does `stmt = "if" e "then" s / "if" e "then" s "else" s` accept? And `kw = "in" / "int"`?
+? `/` means: the first alternative that fits is final.
+> The second alternative of `stmt` is never reached with success :: if the first fits, it's taken, and the `else` is left over; the whole text fails.
+> `kw` on `int`: `in` fits, the `t` is left over :: `int` can never be recognised.
+> Repair: longer alternatives first :: `"if" e "then" s "else" s / "if" e "then" s`, and `"int" / "in"`.
+> The tool gives no warning :: a context-free parser would at least report "ambiguous". That's the price for "never ambiguous".
+~ peg=lambda alts,s: next((s[len(a):] for a in alts if s.startswith(a)),None); eq(peg(['in','int'],'int'),'t'); eq(peg(['int','in'],'int'),'')
+@ Exponential, and how to cure it | 3 | parr, grune 8, spa
+A PEG with backtracking has `a = "(" a ")" "x" / "(" a ")" "y" / "z" .` How many calls of `a` does it need for `((((z)y)y)y)y`, with depth $n=4$? How many with memory (packrat)?
+? At each level the first alternative fails only *after* the inner part has been read completely.
+= 31 | calls without memory | 0
+> $T(0) = 1$ :: only `z`.
+> $T(n) = 1+2T(n-1)$ :: the inner part is read twice: once for the "x" version, once for "y".
+> $T(4) = 2^5-1 = 31$ :: doubling with each level: at depth 30 a billion.
+> With memory: each (rule, position) is calculated once: 5 calls that do work :: and 4 answers from the table. Linear time for linear memory.
+~ def T(n): return 1 if n==0 else 1+2*T(n-1)
+~ eq(T(4),31)
+@ How many trees? | 3 | grune 3, dragon 4
+Earley's parser finds *all* trees. `s = s s | "a" .` How many trees has `aaaaa`? Why does one use "packed forests" instead of a list of all trees?
+? Split into left and right part in every possible way.
+= 14 | trees for five a | 0
+> $C_1=1,\ C_2=1,\ C_3=2$ :: $C_n=\sum_k C_kC_{n-k}$.
+> $C_4=1\cdot2+1\cdot1+2\cdot1=5$, $C_5=5+2+2+5=14$ :: Catalan numbers, which grow like $4^n$.
+> For 30 letters: about $10^{15}$ trees :: a list is hopeless.
+> Packed: one node for each (symbol, from, to) with its possible splits :: at most $n^2/2$ nodes with up to $n$ splits: 13 500 entries instead of $10^{15}$.
+~ C=[0,1]
+~ for n in range(2,31): C.append(sum(C[k]*C[n-k] for k in range(1,n)))
+~ eq(C[5],14); assert 5e14 < C[30] < 5e15
+@ Choose a method | 2 | grune 7, scott 2, cooper 3
+Which parsing method would you take for (a) JSON (b) a new programming language (c) C++ (d) sentences of English (e) a configuration format that changes every week?
+? Think of ambiguity, messages, speed and who does the maintenance.
+> (a) recursive descent, 60 lines :: LL(1), no operators.
+> (b) recursive descent with Pratt :: best messages, everything under control; most large compilers do it so.
+> (c) recursive descent with trial and error, and help from the symbol table :: whether `a * b;` is a product or a declaration depends on what `a` is. No table method copes with that alone.
+> (d) Earley or CYK with probabilities :: truly ambiguous; one wants all trees and then the most likely one.
+> (e) a generator or a PEG library :: the grammar is the documentation and quickly changed.

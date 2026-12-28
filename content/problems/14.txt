@@ -1,0 +1,81 @@
+@ Count references | 1 | gcbook 5, nystrom 26, sicp 5
+`a = new A; b = new B; a.x = b; b.x = a; c = b; a = null; b = null; c = null`. Give the counter of A and of B after each step. What remains?
+? Every variable and every field that points to an object counts as one.
+= 1 | counter of A at the end | 0
+> after the first two: A 1, B 1.
+> `a.x = b`: B 2 · `b.x = a`: A 2 · `c = b`: B 3.
+> `a = null`: A 1 · `b = null`: B 2 · `c = null`: B 1.
+> both have 1, but nobody can reach them :: a *circle*: pure counting never frees it.
+> Remedies: weak references (Swift), a search for circles from time to time (Python).
+@ Mark by hand | 1 | gcbook 2, nystrom 26, dragon 7
+Roots: 1, 4. Arrows: 1→2, 2→3, 3→1, 4→5, 6→7, 7→6, 8→3. Which objects are freed? How many arrows does the marking follow?
+? Start at the roots; mark each object only once.
+= 3 | freed objects | 0
+> 1 → 2 → 3 → (1 is already marked) :: the circle does no harm.
+> 4 → 5.
+> freed: 6, 7, 8 :: 6 and 7 point to each other but nobody else to them. 8 points to something alive, but that doesn't help it.
+> followed: 1→2, 2→3, 3→1, 4→5: 4 arrows :: work is proportional to the *living* objects; those of the dead are never looked at.
+~ G={1:[2],2:[3],3:[1],4:[5],5:[],6:[7],7:[6],8:[3]}; s=set(); t=[1,4]
+~ while t:
+~     x=t.pop()
+~     if x not in s: s.add(x); t+=G[x]
+~ eq(set(G)-s,{6,7,8})
+@ How often, and how expensive? | 2 | gcbook 2, appel 13, scott 8
+Living data: L = 100 MB. The heap may grow to H before a collection starts. Marking costs 1 ns per living byte, sweeping 0.1 ns per byte of the heap. What does the collector cost per allocated byte for H = 150 MB and for H = 400 MB?
+? Per cycle H − L bytes are allocated.
+= 0.4667 | ns per byte for H = 400 MB | 0.01
+> cost of a cycle: $L\cdot1+H\cdot0.1$ ns.
+> H = 150: $(100+15)/50 = 2.3$ ns per byte.
+> H = 400: $(100+40)/300 = 0.467$ ns per byte :: five times cheaper with 2.7 times the memory.
+> *Memory buys time* :: comparisons of collectors make sense only at the same size of the heap.
+~ near((100+40)/300,0.4667,1e-3); near(115/50,2.3)
+@ Copy by hand | 2 | gcbook 4, appel 13, sicp 5
+Cheney's method: objects (with size in words) A(2)→C, B(3), C(2)→D, D(2)→A, E(4). Root: C. New addresses start at 100. Give the new address of each surviving object, and say when the algorithm ends.
+? Two pointers: `scan` and `free`. Everything between them has been copied but not yet looked at.
+= 104 | new address of A | 0
+> copy the root: C → 100, free = 102, scan = 100.
+> look at C: arrow to D: D → 102, free = 104 :: scan = 102.
+> look at D: arrow to A: A → 104, free = 106 :: scan = 104.
+> look at A: arrow to C: already copied, take the new address 100 from the *forwarding note* :: scan = 106 = free: finished.
+> B and E were never touched :: that's why copying is good if most objects die young. No stack is needed: the queue is the new memory itself.
+@ Generations | 2 | gcbook 9, smith 6, appel 13
+95 % of all objects die before the next small collection. The young area has 8 MB, copying costs 1 ns per byte, a full collection 500 ms. For 8 GB of allocations compare: (a) only small collections (b) a full one after each 100 MB.
+? Number of small collections = 8 GB / 8 MB.
+= 0.4 | seconds in (a) | 0.03
+> 1000 small collections (with 8 GB = 8000 MB) · 5 % · 8 MB = 0.4 MB copied each: 0.4 ms :: together 0.4 s; each pause under half a millisecond.
+> (b) 80 full ones · 0.5 s = 40 s :: a factor of 100.
+> Needed for it: pointers from old to young objects must be known :: a *write barrier* notes them at each write into a field.
+> survivors slowly fill the old area :: so a full collection comes sometimes, but rarely.
+~ near(1000*0.05*8e6*1e-9,0.4)
+@ Fragments | 2 | gcbook 7, csapp 9
+Free holes: 16, 40, 24, 64 bytes (in this order). Requests: 24, 16, 60, 40. Which are satisfied with *first fit*, which with *best fit*? (The rest of a hole stays usable.)
+? First fit takes the first hole that's large enough, best fit the smallest one.
+= 4 | satisfied with best fit | 0
+> first fit: 24 → hole 40 (rest 16); 16 → hole 16; 60 → hole 64 (rest 4); 40 → no hole: *fails* :: although 16 + 24 + 4 = 44 bytes are free.
+> best fit: 24 → 24; 16 → 16; 60 → 64; 40 → 40: all four.
+> Best fit isn't always better :: it leaves many tiny rests, and searching costs more. With other orders first fit wins.
+> Size classes avoid the question :: at the price of a little waste within each cell.
+~ def fit(best):
+~     h=[16,40,24,64]; n=0
+~     for r in (24,16,60,40):
+~         c=[i for i,x in enumerate(h) if x>=r]
+~         if c: i=min(c,key=lambda i:h[i]) if best else c[0]; h[i]-=r; n+=1
+~     return n
+~ eq((fit(True),fit(False)),(4,3))
+@ A number like a pointer | 3 | gcbook 11, smith 6
+A conservative collector takes each word that looks like the address of an object for a pointer. The heap has 1 GB in a 47-bit address space. A program holds 10⁶ random 64-bit numbers. How many of them are expected to "point" into the heap? What if the numbers are small counters?
+? Share of the addresses that lie in the heap.
+= 5.82e-5 | expected number | 0.01
+> $10^6\cdot2^{30}/2^{64} = 5.8\cdot10^{-5}$ :: practically none.
+> small counters (0 … 10⁹) lie far below the heap, which begins above $2^{40}$ :: no danger either.
+> on 32-bit machines: $2^{30}/2^{32}$ = a quarter of all numbers :: there the method was a real problem.
+> damage: only memory that isn't freed, never a wrong program :: but objects can't be moved, because the "pointer" might be a number that mustn't be changed.
+~ near(1e6*2**30/2**64,5.82e-5,2e-3)
+@ Finalisers | 3 | gcbook 1, scott 8
+An object owns an open file. Should the collector close it when the object dies? Give three difficulties, and a better solution.
+? When does the collector run? In which order? What if the finaliser stores the object somewhere?
+> When? Perhaps never :: a program with little memory use never collects, but runs out of files after 1024 of them.
+> In which order? :: a buffered file and its buffer die together; if the buffer goes first, the last lines are lost. In a circle there's no right order.
+> *Resurrection* :: the finaliser can write the object into a global variable; then it's alive again.
+> Better: bind the life of the file to a block :: `with open(…)` (Python), `defer` (Go), destructors (C++, Rust): at a known moment, in reverse order.
+> In Ember you'd write a function `with_file(name, |f| …)` :: opens, calls, closes: a lambda is enough.

@@ -1,0 +1,70 @@
+@ Who defines what? | 1 | levine 1, csapp 7, thain 9
+a.o defines `main`, needs `area`, `print`. b.o defines `area`, `help`; needs `sqrt`. c.o defines `help`, `print`. What does the linker report?
+? Make two lists: defined, needed.
+= 2 | errors | 0
+> `sqrt` undefined :: nobody defines it: `-lm` is missing.
+> `help` defined twice :: b.o and c.o.
+> Repair: make `help` *local* in both (`static` in C, no `pub`) :: then it isn't in the common table.
+> `area`, `print` are found.
+~ D=dict(a=['main'],b=['area','help'],c=['help','print']); N=['area','print','sqrt']; al=sum(D.values(),[]); eq(len([n for n in N if n not in al])+len([x for x in set(al) if al.count(x)>1]),2)
+@ Fill the hole | 2 | levine 7, csapp 7
+At address 0x401010 stands `E8 ?? ?? ?? ??` (call with a distance of 32 bits). The target `area` lies at 0x401200. Which number goes into the hole? What does the hole contain if the target lies at 0x400F00?
+? The distance counts from the *end* of the instruction (5 bytes).
+= 491 | number for 0x401200 (decimal) | 0
+> end of the instruction: 0x401015.
+> 0x401200 − 0x401015 = 0x1EB = 491 → bytes `EB 01 00 00` :: little end first.
+> 0x400F00 − 0x401015 = −0x115 = −277 → `EB FE FF FF`.
+> range ±2 GB :: enough for one program, not always for libraries that lie far away.
+~ import struct; eq(0x401200-0x401015,491); eq(struct.pack('<i',0x400F00-0x401015).hex(),'ebfeffff')
+@ In which order? | 2 | levine 5, csapp 7
+`gcc main.o -lm util.a` reports `undefined reference to sqrt`, needed by util.a. With `gcc main.o util.a -lm` it works. Why?
+? An archive is searched once, at the moment at which it's its turn.
+> the linker goes from left to right with a list of open names.
+> at `-lm` nothing of it is needed yet :: so nothing is taken.
+> `util.a` brings in `sqrt` as an open name :: and nobody comes after it.
+> rule: users first, providers afterwards :: for circles name an archive twice, or `--start-group`.
+> lld and mold remember the names of all archives :: there the order hardly matters.
+@ Sections and pages | 2 | csapp 7, levine 3
+A program has 5000 bytes of code, 300 bytes of constants, 1000 bytes of initialised and 1 MB of zeroed variables. How large is the file at least (without headers), and how many pages of 4096 bytes does it need in memory?
+? Zeroed variables needn't be stored, only counted.
+= 6300 | bytes in the file | 0
+> file: 5000 + 300 + 1000 = 6300 :: for `.bss` only the size.
+> memory: code 2 pages, constants 1, data 1, zeros 256 :: 260. Separate pages, because the *rights* are different: executable, read only, writable.
+> the zeroed pages are created only at the first access :: 1 MB of zeros costs nothing at the start.
+~ eq(5000+300+1000,6300); eq(2+1+1+2**20//4096,260)
+@ The first call | 2 | levine 10, csapp 7
+A program calls `printf` from a dynamic library a million times. *Lazy binding*: the first call costs 1 µs for the search, each one 1 ns for the jump through a table. What does all that cost? What would be gained by binding everything at the start with 2000 names, of which 50 are used?
+? Compare the costs at the start.
+= 1.001 | milliseconds for the million calls | 0.01
+> $1\,\mu s+10^6\cdot1\,\text{ns} = 1.001$ ms.
+> at the start: 2000 · 1 µs = 2 ms instead of 50 µs :: noticeable for small tools that are started thousands of times.
+> but: the table must stay writable for lazy binding :: a target for attackers. So many systems bind at once and make the table read-only (*full RELRO*).
+~ near(1e-3+1e6*1e-6,1.001)
+@ Talk to C | 2 | scott 9, levine 5
+Your language wants to call the C function `size_t fread(void *p, size_t n, size_t m, FILE *f)`. List what must fit so that this works, and one thing that no compiler can check.
+? Registers, representation, life time.
+> the convention: arguments in rdi, rsi, rdx, rcx; result in rax; aligned stack.
+> the representation: `size_t` is an *unsigned* 64-bit number; `FILE *` a pointer that you only pass on.
+> the memory: p must point to n · m bytes, and the collector must neither move nor free them during the call.
+> the names: C doesn't mangle; C++ does.
+> not checkable: whether your *declaration* is the same as the one in C :: a wrong number of arguments leads to a crash without a message. So generate declarations from the header file (bindgen), don't type them.
+@ The smallest program | 3 | levine 3, csapp 7
+An ELF file without a library: header 64 bytes, one program header 56 bytes, then code: `mov edi, 42` (5), `mov eax, 60` (5), `syscall` (2). How long is it? At which address does the program begin if the file is loaded at 0x400000?
+? The whole file is mapped into memory.
+= 132 | bytes | 0
+> 64 + 56 + 5 + 5 + 2 = 132.
+> code at offset 120 = 0x78 → entry 0x400078.
+> effect: ends with the code 42 :: `./small; echo $?`.
+> a normal C program has 16 kB :: start code, tables for the dynamic linker, debug names.
+> smaller still (`push 60; pop rax`: 3 bytes instead of 5) :: a sport of its own.
+~ eq(64+56+12,132); eq(hex(0x400000+120),'0x400078')
+@ Static or dynamic? | 2 | levine 9, scott 15
+100 programs use a library of 2 MB. Compare memory, disk, updates and start for static and dynamic linking. Why does Go link statically?
+? What if a security hole is found in the library?
+= 200 | MB on disk with static linking (without removing unused parts) | 0
+> static: 100 · 2 = 200 MB; dynamic: 2 MB :: in memory, too, if all run at once. In practice a static linker takes only the used parts.
+> hole in the library: dynamic: replace one file; static: rebuild 100 programs.
+> a new version with an error: dynamic: 100 programs broken at once ("DLL hell").
+> start: static is faster :: no search for names.
+> Go: one file, runs everywhere, no installation :: copying is the whole delivery. In the age of containers many think so.
+~ eq(100*2,200)

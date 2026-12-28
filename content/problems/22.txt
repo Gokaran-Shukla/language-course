@@ -1,0 +1,67 @@
+@ Format it | 1 | thain 6, parr
+What does a formatter make of `fn f(a:int)->int{if a>0{a}else{-a}}`, with a width of 60, and what with a width of 20? Which three laws should every formatter obey?
+? Try one line first; break the outermost brackets first.
+> width 60: `fn f(a: int) -> int { if a > 0 { a } else { -a } }` :: 50 characters: fits.
+> width 20: the body gets lines of its own, indented; then the `if`, too.
+> law 1: the meaning stays :: the tree of the result equals the tree of the source.
+> law 2: twice is the same as once :: `fmt(fmt(x)) == fmt(x)`.
+> law 3: comments survive, at a sensible place :: the hardest one: they aren't in the tree.
+~ from ember.tools import format_source as f; a=f("fn f(a:int)->int{if a>0{a}else{-a}}\n"); eq(f(a),a)
+@ A sampling profiler | 1 | gregg 2, smith 4, csapp 5
+A profiler looks 1000 times a second which function is running. In 10 s it sees `sort` 2500 times, `read` 7000 times, others 500 times. How much time does `sort` take? How exact is the number? What can't it see?
+? Statistics: the spread of a count is about its square root.
+= 2.5 | seconds in sort | 0.01
+> 2500 of 10 000 samples = 25 % = 2.5 s.
+> spread $\sqrt{2500\cdot0.75}\approx43$ → 2.50 ± 0.04 s.
+> not visible: how *often* a function was called :: one long call or a million short ones look the same.
+> not visible: waiting, if only running threads are looked at.
+> trap: programs that work in step with the timer :: so real profilers take an odd frequency such as 997 Hz.
+~ near((2500*.75)**.5,43.3,1e-2)
+@ Which speed-up is worthwhile? | 1 | gregg 2, csapp 5
+Function A takes 80 % of the time, B 5 %. What gives more: making A 1.5 times as fast, or B 100 times?
+? New time = the rest + improved part.
+= 1.364 | speed-up by improving A | 0.005
+> A: $0.2+0.8/1.5 = 0.733$ → 1.36 times.
+> B: $0.95+0.0005 = 0.9505$ → 1.05 times.
+> *Measure first* :: most of us improve B because we've just thought of something clever for it.
+~ near(1/(.2+.8/1.5),1.3636,1e-3)
+@ Breakpoints | 2 | csapp 3, nystrom 14
+How does a debugger stop a native program at a line? How does the bytecode machine do it? Why is a *conditional* breakpoint (`i == 5000`) so slow in gdb?
+? x86 has an instruction of one byte that causes a signal.
+> native: replace the first byte of the instruction by `CC` (int3); the operating system stops the program and tells the debugger.
+> to go on: put the old byte back, execute one step, put `CC` in again.
+> bytecode: the same with an instruction `break`, or a check per line in debug mode.
+> conditional: the program stops *every* time, the debugger looks at i, and lets it go on :: two changes of process, about 10–50 µs per round, a million times as slow as the loop.
+> better: let the program check it itself :: insert `if i == 5000 { breakpoint() }`.
+@ Backwards in time | 2 | nystrom 7, smith 2, gregg 2
+Ember's debugger can step backwards. Way A: store the whole state after each step (20 kB). Way B: store a picture every 1000 steps, and run forward from there again. Memory for a million steps in A and B? How long does one step back take in B with 50 ns per step?
+? B: 1000 pictures.
+= 20 | gigabytes in A | 0
+> A: $10^6\cdot20$ kB = 20 GB.
+> B: 1000 · 20 kB = 20 MB; one step back: up to 1000 steps = 50 µs.
+> B needs a program that does *the same* again :: input, clock and random numbers must be recorded.
+> `rr` for C programs works in this way :: it records only what comes from outside.
+~ eq(10**6*20e3/1e9,20)
+@ Complete the word | 2 | parr, grune 8, thain 7
+In the editor stands `let p = Point(1, 2); p.` with the cursor behind the dot. The program can't be parsed. How does the language server still know that `x` and `y` are possible? What must the parser do differently from the one of a compiler?
+? An unfinished program is the *normal* case in an editor.
+> the parser enters a node "hole" after the dot and goes on :: it never gives up, it returns a tree with holes.
+> the checker gives everything before the hole a type: `p: Point` :: a hole has the type "unknown", which fits everything.
+> suggestions: the fields of Point, and functions whose first parameter is a Point :: sorted by probability.
+> speed: an answer within 100 ms :: so only what has changed is calculated anew.
+@ Shrink the program | 3 | spa, gregg 2
+A random program with 64 lines crashes the compiler; only two lines (17 and 50) are to blame, and both are needed. *Delta debugging* tries to leave out halves, then quarters, and so on. Why does leaving out halves fail? About how many tests are needed? What must each test check?
+? Each half contains one of the guilty lines.
+> without the first half line 17 is missing, without the second line 50: no crash :: so finer: quarters.
+> quarters 1–16, 17–32, 33–48, 49–64: the first and the third can go: 32 lines left.
+> then eighths of what's left, and so on :: each level removes about half; altogether some 30–40 tests instead of $2^{64}$.
+> check: "the *same* error appears", not only "some error" :: otherwise one ends at a program that simply has a missing bracket.
+> trees are better than lines :: leave out whole statements, replace expressions by 0: then nearly every attempt is a valid program.
+@ What does `ember doc` need? | 2 | thain 7, scott 3
+You want to generate a page for a module from its source: name, types, description, an example. Where does each part come from? How do you make sure that the examples don't become outdated?
+? Comments are normally thrown away by the lexer.
+> names and types: from the checker :: not from the text, so that inferred results are right too.
+> description: from the comment directly before `pub fn` :: the lexer keeps it as "belongs to the next token".
+> only `pub` :: hidden names aren't a promise to the outside.
+> examples: *run* them :: compare the output with the one that stands in the comment: documentation that tests itself (Python's doctest, Rust).
+> then a change that breaks an example breaks the build, too.

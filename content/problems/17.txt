@@ -1,0 +1,87 @@
+@ Read assembly | 1 | csapp 3, thain 10, dragon 8
+```text
+f:  mov rax, 0
+.L: test rdi, rdi
+    jz  .E
+    add rax, rdi
+    dec rdi
+    jmp .L
+.E: ret
+```
+What does `f(6)` return? How many instructions are executed?
+? `rdi` is the first argument, `rax` the result.
+= 21 | result of f(6) | 0
+> `rax += rdi; rdi -= 1` until `rdi == 0` :: $6+5+4+3+2+1=21$.
+> 1 + 6 · 5 + 2 (last test and jump) + 1 (ret) = 34 instructions.
+> `xor eax, eax` instead of `mov rax, 0`: 2 bytes instead of 7 :: every compiler writes it.
+> Without a loop: $n(n+1)/2$ :: clang really recognises this; three instructions remain.
+~ eq(sum(range(7)),21); eq(1+6*5+2+1,34)
+@ The address | 1 | csapp 3, dragon 8
+A list record contains at offset 16 the pointer to its data. `rbx` = the list, `rcx` = the index i. Write the instructions that load `xs[i]` (8 bytes per element) into `rax`. Which address is read if the data begin at 0x5000 and i = 7?
+? x86 can calculate base + index · 8 in one access.
+= 20536 | address (decimal) | 0
+> `mov rdx, [rbx+16]` :: the pointer to the data.
+> `mov rax, [rdx+rcx*8]` :: base + index · scale (1, 2, 4 or 8).
+> 0x5000 + 56 = 0x5038 = 20 536.
+> in front of it the check: `cmp rcx, [rbx]; jae error` :: *unsigned* comparison: a negative i looks like a huge number, so one comparison covers both ends.
+~ eq(0x5000+56,20536)
+@ Who saves what? | 2 | csapp 3, appel 6, cooper 6
+After the rules of System V, `rbx, rbp, r12–r15` belong to the caller (a function must restore them), all others may be destroyed. A function has the values a (alive over two calls), b (alive over none), c (alive over one call, in a branch that's rarely taken). Which kind of register for each?
+? What does it cost: saving once per function, or once per call?
+> a: preserved register :: costs one `push` and one `pop` per execution, instead of two saves around calls.
+> b: a free one (`rax, rcx, rdx, rsi, rdi, r8–r11`) :: costs nothing.
+> c: a free one, saved around the rare call :: a preserved one would cost push/pop *always*.
+> A leaf function (without calls) needs no preserved registers at all :: therefore small functions are so cheap.
+@ Colour the graph | 2 | appel 11, cooper 13, dragon 8
+Values that are alive together: a–b, a–c, b–c, c–d, d–e, a–e. Is 2 registers enough? Give an allocation with 3.
+? Look for a triangle.
+= 3 | registers needed | 0
+> a, b, c are pairwise alive together: a triangle :: at least 3.
+> simplify: remove a node with fewer than 3 neighbours: b (2), then d, e, a, c :: all go: so 3 are enough.
+> put back in reverse order: c = 1, a = 2, e = 1, d = 2, b = 3.
+> check: c–d 1/2, d–e 2/1, a–e 2/1 ✓.
+> In general the question is NP-complete :: but graphs from SSA programs are *chordal*: there it's easy.
+~ E='ab ac bc cd de ae'.split(); K=lambda k: any(all(c['abcde'.index(x)]!=c['abcde'.index(y)] for x,y in E) for c in itertools.product(range(k),repeat=5)); eq((K(2),K(3)),(False,True))
+@ Linear scan | 2 | appel 11, cooper 13, muchnick 16
+Intervals: a [1,10], b [2,4], c [3,8], d [5,6], e [7,12]; two registers. Linear scan gives away the interval that ends *last* if no register is free. Which one goes to memory?
+? Go through the beginnings: 1, 2, 3 …
+= 1 | number of spilled values | 0
+> 1: a → R1 · 2: b → R2 · 3: c: nothing free.
+> ends: a 10, b 4, c 8 → a ends last: a goes to memory, c gets R1.
+> 5: b has ended at 4 → d gets R2 · 7: d has ended → e gets R2 :: finished.
+> why "ends last"? :: it would block a register for the longest time.
+> better: how *often* is it used? :: a value in a hot loop shouldn't be spilled, even if it lives long: weigh by loop depth.
+@ Count the bytes | 2 | csapp 3, levine 7
+`add rax, rbx` is `48 01 D8`; `add eax, ebx` is `01 D8`. What does `48` mean? What is `add r9, rbx`? What does the second byte D8 contain?
+? D8 = 11 011 000.
+= 73 | first byte of add r9, rbx (decimal) | 0
+> `48` = REX prefix with W = 1 :: 64 bits.
+> D8: mode `11` = both registers, `011` = rbx (source), `000` = rax (target).
+> r9 has the number 9 = 1·8 + 1 :: the eighth bit goes into the prefix: B = 1: `49 01 D9`.
+> 0x49 = 73.
+> 32-bit instructions are shorter and clear the upper half :: compilers use them wherever the values are small.
+@ Latency and throughput | 2 | csapp 5, gregg 2
+An addition of floats has a latency of 4 cycles, two can start in each cycle. How long does the sum of 1000 numbers take (a) one after the other, (b) in 8 partial sums? Why doesn't the compiler do (b) by itself?
+? In (a) each addition waits for the one before.
+= 4000 | cycles in (a) | 0.01
+> (a) $1000\cdot4 = 4000$ cycles :: a chain.
+> (b) 8 independent chains: 2 per cycle: $1000/2 = 500$ cycles, plus some for adding up the 8.
+> with vectors of 4 numbers again four times as fast.
+> $(a+b)+c\ne a+(b+c)$ for floats :: another order gives another rounding. So only with permission (`-ffast-math`), or for whole numbers.
+~ eq(1000*4,4000); assert (0.1+0.2)+0.3!=0.1+(0.2+0.3)
+@ The aligned stack | 3 | csapp 3, appel 6
+At a `call` the stack pointer must be divisible by 16. On entry of a function it's therefore 8 modulo 16. A function saves 3 registers and needs 5 places of 8 bytes. By how much must it lower `rsp` after the pushes?
+? Entry: 8. Three pushes: 24. How much in total?
+= 48 | bytes | 0
+> after the pushes: 8 + 24 = 32 ≡ 0 (mod 16) :: the return address and three registers.
+> 5 places = 40 bytes: 72 ≡ 8 (mod 16) :: not allowed.
+> 48: 80 ≡ 0 ✓ :: 8 bytes stay unused.
+> what happens otherwise? :: often nothing, for a long time; until a function of the C library uses `movaps` and the program crashes "without a reason".
+~ eq((8+24+48)%16,0)
+@ Write it better | 3 | appel 9, csapp 3, cooper 11
+Give the shortest sequence of x86 instructions that you can find for (a) `x * 5` (b) `x % 8` for x ≥ 0 (c) `if x > y { x } else { y }` (d) `x * 10 + 3`, x in rdi, y in rsi, result in rax.
+? `lea` calculates addresses, but it also calculates.
+> (a) `lea rax, [rdi+rdi*4]` :: one instruction, one cycle.
+> (b) `mov rax, rdi; and eax, 7` :: the last three bits. For negative x a correction is needed.
+> (c) `cmp rdi, rsi; mov rax, rsi; cmovg rax, rdi` :: without a jump: nothing to guess wrongly. (`mov` doesn't change the flags.)
+> (d) `lea rax, [rdi+rdi*4]; lea rax, [rax+rax+3]` :: $2\cdot5x+3$.

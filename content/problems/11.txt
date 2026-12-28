@@ -1,0 +1,68 @@
+@ In which order? | 1 | levine 1, scott 3
+Imports: app → ui, db; ui → text, color; db → text; text → chars. Give an order in which each module is compiled after its imports. How many modules can be compiled at the same time in the best case, and how many rounds are needed?
+? Round 1: everything that imports nothing.
+= 4 | rounds | 0
+> round 1: chars, color :: they import nothing.
+> round 2: text · round 3: ui, db · round 4: app :: each one needs those of the earlier rounds.
+> at most two at the same time :: the longest chain app → ui → text → chars decides: 4 rounds, even with a hundred cores.
+> Flat dependencies build faster :: a reason to split large modules sensibly.
+~ G=dict(app=['ui','db'],ui=['text','color'],db=['text'],text=['chars'],chars=[],color=[]); d=lambda m: 1+max([d(x) for x in G[m]],default=0); eq(d('app'),4)
+@ Break the circle | 2 | scott 3, levine 5
+`order.em` needs `customer.name`, `customer.em` needs `order.total`. The loader reports a circle. Give two ways out.
+? What do both need that belongs to neither?
+> Way 1: a third module :: `types.em` with the two records; both import it, nobody imports the other.
+> Way 2: pass the function as a parameter :: `customer.report(c, |o| order.total(o))`: customer no longer needs to know order.
+> Way 3: put both into one file :: if two parts always change together, they *are* one module.
+> Why forbid circles at all? :: order of initialisation, separate compilation and understanding: with a circle one can't read either module alone.
+@ Error or panic? | 1 | tapl 14, scott 9, harper
+What suits each case: `Result`, `Option` or `panic`? (a) a file is missing (b) index −1 (c) looking up a key in a map (d) a number that the user has typed (e) a list that must never be empty here is empty
+? Can the caller expect it and react sensibly?
+> (a) `Result` :: with the reason; the caller can ask for another name.
+> (b) `panic` :: a mistake in the program; going on would make it worse.
+> (c) `Option` :: "not there" is a normal answer without a reason.
+> (d) `Result` :: with a message for the user.
+> (e) `panic` :: an *assumption* was wrong. Better still: a type that can't be empty.
+~ eq(em('print(or_else(get(["a": 1], "b"), 0))'),"0")
+@ What does `?` cost? | 2 | scott 9, tapl 14, csapp 5
+Three calls in a row may fail. With `Result` each one costs a comparison and a jump (1 ns), and packing the result (2 ns). With exceptions the good case is free, a thrown exception costs 2000 ns. Below which share of failures are exceptions faster, if the first error ends the chain and there are three checks per run?
+? Compare the average costs per run.
+= 0.0045 | share of failing runs | 0.01
+> Result: $3\cdot3 = 9$ ns in each run :: roughly the same for good and bad runs.
+> Exceptions: $2000\,p$ ns on average.
+> $p = 9/2000 = 0.45\,\%$ :: rarer: exceptions win; more frequent: results win.
+> So exceptions for the exceptional :: and never for "end of the list", as Python does with `StopIteration` (it has its own cheap way for it).
+~ near(9/2000,0.0045)
+@ Is the sort stable? | 1 | sicp 3, nystrom 20
+A list of (name, age) is sorted by name, then by age with a stable sort. What order results? What with an unstable one? Give a test for stability in one line.
+? Stable: equal elements keep their order.
+> stable: by age, and within the same age by name :: the first order survives.
+> unstable: within the same age anything is possible :: and it may differ from version to version.
+> Test: sort pairs (key, number) by the key only, and check that the numbers rise within each key :: with many equal keys and more than 20 elements, because small lists are often sorted by a simple stable method.
+~ r=sorted([(k%3,k) for k in range(50)],key=lambda p:p[0]); assert all(a[0]<b[0] or a[1]<b[1] for a,b in zip(r,r[1:]))
+@ Design split | 2 | nystrom 19, scott 8
+What should `split("a,,b,", ",")`, `split("", ",")` and `split("abc", "")` give? Formulate a law that connects `split` and `join`, and check your answers with it.
+? Splitting and joining with the same separator should give the original.
+> law: `join(split(s, d), d) == s` for each non-empty d :: this fixes most cases.
+> `["a", "", "b", ""]` :: with the empty parts; without them the law is broken.
+> `[""]` :: one empty part. An empty list would also join to `""`, but then the number of parts would no longer be "number of separators + 1".
+> `split("abc", "")`: panic, or the single characters :: the law allows many answers; decide and write it down.
+~ eq(em('print(len(split("a,,b,", ",")), len(split("", ",")))'),"4 1")
+@ A small package puzzle | 3 | levine 9, scott 15
+Versions: A1, A2, B1, B2, C1, C2. A2 needs B2. B2 needs C1. The app needs A (any), B (any) and C2. Which choices are possible? What would "always the newest" take, and why does it fail?
+? C is fixed. What follows for B, then for A?
+= 1 | possible solutions | 0
+> C2 is demanded by the app :: fixed.
+> B2 needs C1: contradiction :: so only B1 is left.
+> A2 needs B2: contradiction :: so A1. The only solution is {A1, B1, C2}.
+> newest first: A2 → B2 → C1 ≠ C2: dead end :: go back, try B1 with A2: dead end; A1, B2: dead end; A1, B1: found.
+> With many packages the number of combinations explodes ($2^n$) :: solvers therefore *learn* from each dead end: "A2 and C2 never fit together".
+~ s=[(a,b,c) for a in (1,2) for b in (1,2) for c in (2,) if not (a==2 and b!=2) and not (b==2 and c!=1)]; eq(s,[(1,1,2)])
+@ The test inside the library | 2 | gregg 2, plai
+`sort_by` is to be tested. Write three *properties* that must hold for every list (instead of examples), and describe random lists that catch a wrong sort which loses equal elements.
+? What must be true about output and input together?
+> 1. ordered: `out[i] <= out[i+1]` :: alone it would accept the empty list.
+> 2. the same elements, equally often :: count them in a map: this finds lost duplicates.
+> 3. sorting twice changes nothing :: *idempotent*.
+> random lists with *few different values*: 100 numbers from 0..5 :: with random large numbers duplicates never occur, and the error stays hidden.
+> On failure: shrink :: leave out elements as long as the test still fails; `[0, 0]` is easier to understand than 100 numbers.
+~ eq(em("let xs = [3, 1, 3, 0, 0]; print(sort(xs), len(sort(xs)) == len(xs))"),"[0, 0, 1, 3, 3] true")

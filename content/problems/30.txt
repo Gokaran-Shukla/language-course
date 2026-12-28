@@ -1,0 +1,74 @@
+@ Exponents | 1 | tapl 11, harper
+Give the exponents (length, energy, time, charge, temperature) of (a) $\hbar^2/(m a^2)$ with a a length (b) $e^2/h$ (c) $\sqrt{\hbar/(eB)}$ (d) $k_BT/e$. In which units would you show them?
+? Mass = energy · time² / length². Magnetic field = energy · time / (charge · length²).
+> (a) $2(0,1,1)-(-2,1,2)-(2,0,0) = (0,1,0)$ :: an energy: eV.
+> (b) $(0,-1,-1,2,0)$ :: a conductance: S.
+> (c) $\hbar/(eB)$: $(0,1,1,0)-(0,0,0,1)-(-2,1,1,-1) = (2,0,0,0)$; the root: (1, 0, 0, 0) :: a length: nm.
+> (d) $(0,1,0,0,0)-(0,0,0,1,0) = (0,1,0,-1,0)$ :: a voltage: V.
+~ eq(em("let a = 1.0 nm; let r = [hbar * hbar / (m_e * a * a)]\nlet l: Length = sqrt(hbar / ((1 e) * (1.0 T)))\nlet v: Voltage = kB * 300 K / (1 e)\nlet e: Energy = r[0]\nprint(1)","bloch"),"1")
+@ Find the error | 1 | tapl 8, parr
+Which lines does Bloch reject, and why? (a) `let k = 0.3 / 1 nm; sin(k)` (b) `let E = hbar * 5 THz` (c) `exp(-(1 eV) / kB * 300 K)` (d) `2 nm + 3 angstrom` (e) `sqrt(4 eV) * sqrt(9 eV)`
+? Write the exponents beside each step.
+= 3 | rejected lines | 0
+> (a) rejected: k is 1/length, sin wants a plain number :: `sin(k * a)`.
+> (b) fine: energy :: whether a factor $2\pi$ is missing the units can't tell.
+> (c) rejected: `x / kB * T` is `(x / kB) * T`: temperature² :: brackets are missing: `/ (kB * 300 K)`. A classic!
+> (d) fine: 2.3 nm.
+> (e) rejected: the root of an energy has a half exponent :: write `sqrt((4 eV) * (9 eV))`.
+~ import ember
+~ def ok(s):
+~     try: em(s,"bloch"); return True
+~     except ember.EmberError: return False
+~ eq([ok(x) for x in ("let k = 0.3 / (1 nm); print(sin(k))","let E: Energy = hbar * (5 THz)\nprint(E)","print(exp(-(1 eV) / kB * 300 K))","print(2 nm + 3 angstrom)","print(sqrt(4 eV) * sqrt(9 eV))")],[False,True,False,True,False])
+@ Numbers in good units | 2 | csapp 2, gregg 2
+Calculate $\hbar^2/(2m_ea^2)$ for a = 0.246 nm (a) in SI units, noting the size of each intermediate result, (b) in Bloch's units, where $m_e = 5.6856$ eV·fs²/nm² and ħ = 0.65821 eV·fs. Why does single precision (32 bits) fail in (a)?
+? The smallest normal 32-bit number is about $10^{-38}$.
+= 0.6296 | eV | 0.003
+> (a) $\hbar^2 = 1.11\cdot10^{-68}$: already 0 in single precision.
+> (b) $0.65821^2/(2\cdot5.6856\cdot0.246^2) = 0.43324/0.68814 = 0.6296$ eV :: all numbers lie near 1.
+> with 64 bits (a) works: the limit is $10^{-308}$ :: but fourth powers and products of several constants get there, too.
+> graphics cards calculate fastest in single precision :: there good units decide whether the program works at all.
+~ near(.6582119569**2/(2*5.6856301*.246**2),.6296,1e-3); near(float(em("print((hbar * hbar / (2.0 * m_e * (0.246 nm) * (0.246 nm))) as eV)","bloch")),.6296,1e-3)
+@ Sugar | 2 | sicp 4, scott 6, nystrom 9
+Into which calls does Bloch translate `H[i, j] += 2.0i * t`, with t: float? How many times is `i` evaluated? What would go wrong with `H[next(), 0] += one`?
+? `entry` reads, `set_entry` writes.
+= 2 | evaluations of i | 0
+> `set_entry(H, i, j, entry(H, i, j) + Complex(0.0, 2.0) * t)`.
+> `i` stands there twice: reading a variable twice does no harm.
+> `next()` would be called twice: read from one row, written into another one.
+> solutions: store the indices in hidden variables first (hygiene!), or forbid calls in this place.
+> Ember's own `xs[f()] += 1` evaluates `f()` once :: there `+=` is a node of its own and not sugar.
+@ Householder on paper | 3 | csapp 5, sicp 1
+$x=(3,4)$ is to be reflected onto $(-5,0)$ with $H = 1-2vv^T/(v^Tv)$. Find v, and check. Why does one choose $-5$ and not $+5$?
+? $v = x-\text{target}$.
+= 80 | v·v (squared length of v) | 0
+> $v = (3+5,\ 4) = (8,4)$, $v^Tv = 80$.
+> $v^Tx = 24+16 = 40$, so $Hx = x-\frac{2\cdot40}{80}v = x-v = (-5,0)$ ✓.
+> target $+5$: $v = (-2,4)$ is also possible, but if x is nearly $(5,0)$ then v ≈ (0, small): a difference of nearly equal numbers, all digits lost.
+> rule: *add* the length with the sign of the first component :: for complex numbers with its phase; that's what `phase` in `eigh` does.
+~ eq((8*8+4*4,3-2*40/80*8,4-2*40/80*4),(80,-5,0))
+@ The cost of eigenvalues | 2 | csapp 5, gregg 12
+`eigh` needs for n × n matrices: reflections $\frac43n^3$, vectors about $3n^3$ (each complex operation ≈ 4 real ones). At 10⁹ real operations per second: how long for n = 64, how long for n = 2000? What do you gain by asking only for the eigenvalues?
+? $4\cdot(4/3+3)\,n^3$ real operations.
+= 4.54 | milliseconds for n = 64 | 0.02
+> $17.3\cdot64^3 = 4.5\cdot10^6$ → 4.5 ms (measured in the benchmark: 1.3 ms, thanks to vector instructions).
+> n = 2000: $1.4\cdot10^{11}$ → 139 s. LAPACK with good caches and all cores: about 2 s.
+> only values: $\frac43n^3$ instead of $4\frac13n^3$: three times as fast.
+> only the lowest ten of a sparse matrix: Lanczos :: $n$ instead of $n^3$: that's why large tight-binding models never use a dense solver.
+~ near(4*(4/3+3)*64**3/1e9*1e3,4.544,1e-3)
+@ Chern number on a coarse mesh | 3 | parr, gregg 2
+The method of Fukui, Hatsugai and Suzuki adds the phases of small plaquettes. Why does the sum always give a whole number (times 2π), even with 5 × 5 points? What does one lose with a mesh that's too coarse? Try it in the [Bloch playground](../bloch.html) with the Haldane example and N = 4.
+? Each link belongs to two plaquettes, once forwards and once backwards.
+> the product of the four links of a plaquette is $e^{iF}$, with F taken from (−π, π].
+> without this cut the sum of all F would be exactly 0 :: every link phase appears with + and −.
+> with the cut each F is changed by a multiple of 2π :: so the sum is 2π times a whole number: always.
+> a coarse mesh gives a whole number, but perhaps the *wrong* one :: as soon as the true flux through one plaquette is larger than π.
+> near the transition the curvature is concentrated in one point :: there the mesh must be fine; test: double N, and see whether the result stays.
+@ Design your own | 2 | parr, scott 1, plai
+Choose another field (chemistry, music, electrical engineering, finance). Name the "units" of that field, two wrong programs that a checker should reject, and one notation that you'd turn into sugar.
+? What does an expert check by hand at the end?
+> finance: currencies as units: `100 EUR + 20 USD` is an error, `100 EUR * (1.1 USD/EUR)` isn't; interest per year or per month.
+> sugar: `5 %` → 0.05; dates such as `2027-01-31 + 1 month` :: with a rule for 31 February!
+> music: length (beats) and time (seconds) are connected by the tempo: beats · seconds/beat.
+> chemistry: mol and gram; the conversion needs the substance: `18 g as mol` can't work without "of water".
+> from Bloch you need: a table of units, the arithmetic of the exponents, and a library :: about 200 lines.

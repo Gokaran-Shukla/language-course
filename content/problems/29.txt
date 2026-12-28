@@ -1,0 +1,80 @@
+@ Which function? | 1 | scott 7, tapl 11, plai
+Defined are `* (float, Vec)`, `* (Vec, Vec) -> float` (the dot product), `+ (Vec, Vec)`, and for lists `* (float, [float])`. Which are used in `2.0 * a + (a * b) * b`, with a, b: Vec? What is the type of the whole?
+? Work from the inside to the outside, like the checker.
+= 4 | uses of own operators | 0
+> `2.0 * a`: float, Vec → Vec.
+> `a * b`: Vec, Vec → float.
+> `(…) * b`: float, Vec → Vec.
+> `+`: Vec, Vec → Vec :: four operators; the whole is a Vec.
+> the precedence stays the usual one :: whatever `*` means, it binds more strongly than `+`.
+~ eq(em("struct V { x: float }\nfn *(k: float, a: V) -> V { V(k * a.x) }\nfn *(a: V, b: V) -> float { a.x * b.x }\nfn +(a: V, b: V) -> V { V(a.x + b.x) }\nlet a = V(2.0); let b = V(3.0); print(2.0 * a + (a * b) * b)"),"V(22.0)")
+@ Good use, bad use | 1 | scott 7, parr
+Which definitions would you accept in a code review? (a) `+` for matrices (b) `-` for sets (c) `*` that starts a print job (d) `+` for "append to a file" (e) `/` for joining paths (`"home" / "me"`)
+? Do the usual laws hold? Can the reader guess the meaning?
+> (a) yes: exactly the mathematical meaning.
+> (b) yes: the usual sign for the difference.
+> (c) no :: nobody guesses it, and it has a side effect.
+> (d) no :: `a + b` shouldn't change `a`.
+> (e) disputed :: Python's pathlib does it; short and quickly learned, but it isn't a division.
+> test question: does `a + b - b` give `a`? :: not a must, but a good sign.
+@ Count allocations | 2 | muchnick 12, scott 17
+How many records does one round of `z = (z * z + c) / (z - c)` with complex numbers create without optimisation, and how many after inlining and splitting? What does it cost for 10⁸ rounds at 6 ns per record, compared with about 2.5 ns of calculation?
+? One record per operation.
+= 2.4 | seconds for the records | 0.01
+> `*`, `+`, `-`, `/`: 4 records.
+> after splitting: 0.
+> $10^8\cdot4\cdot6\,\text{ns} = 2.4$ s, compared with 0.25 s of calculation.
+> and the garbage collector must run some hundred times :: $10^8\cdot4\cdot16$ bytes = 6.4 GB of rubbish.
+~ near(1e8*4*6e-9,2.4)
+@ Does it escape? | 2 | gcbook 1, muchnick 12, spa
+For each record: does it escape? (a) `let p = P(1, 2); print(p.x)` (b) `let p = P(1, 2); push(list, p)` (c) `let p = P(1, 2); let q = Q(p, 3); q.a.x` (d) `|| p.x` as a lambda that's called at once and inlined (e) `let p = P(1, 2); if rare { log(p) }`
+? Who gets to see the address?
+> (a) no.
+> (b) yes: the list keeps it.
+> (c) not in the end :: q doesn't escape, so it's split first; then p is no longer stored anywhere, and it's split in the *second* round.
+> (d) no, if the closure itself is dissolved :: closures are records, too.
+> (e) yes in Ember: one single answer for the whole function. *Partial* escape analysis would create p only in the rare branch.
+@ Phis for fields | 2 | ssabook, appel 19, cooper 9
+```text
+p0 = new (0, 1)
+loop: p = φ(p0, p2) ; i = φ(0, i2)
+      a = load p.0 ; b = load p.1
+      s = a + b ; p2 = new (b, s) ; i2 = i + 1 ; if i2 < 10 goto loop
+return a
+```
+What does the program calculate? Write it after splitting. How many phis does it have then?
+? Two fields: two phis instead of one.
+= 3 | phis afterwards | 0
+> Fibonacci numbers: (0, 1) → (1, 1) → (1, 2) → …
+> `a = φ(0, b)`, `b = φ(1, s)`, `i = φ(0, i2)`.
+> `s = a + b; i2 = i + 1; if …` :: no `new`, no `load`.
+> leaving SSA: `a = b; b = s` :: in this order! `b` must be read before it's overwritten (problem 15.6).
+> result: a in the 10th round: 34.
+~ a,b=0,1
+~ for i in range(9): a,b=b,a+b
+~ eq(a,34)
+@ Loads that may not move | 3 | muchnick 12, dragon 9, spa
+`z = φ(new(0,0), g)`, where g is a global record that's read from memory. Why may one *not* simply read g's fields at the edge into the loop, if anyone in the program can execute `g.re = 5`? Under which condition may one?
+? Compare what the original program sees if g is changed during the loop.
+> original: `z` *is* g in the first round :: a change of g during this round is visible through z.
+> with copied fields: z keeps the old numbers: another result.
+> allowed if nobody ever writes to a field of this *type* :: the checker knows all assignments of the program: Ember's solution.
+> or: if there's no write and no unknown call between the edge and the last use of z :: needs an alias analysis.
+> languages with immutable records get this for free.
+@ A struct or a class? | 2 | scott 8, csapp 3
+In C# `struct` is copied, `class` is a pointer. A record with 3 floats is passed to a function that's called 10⁹ times; a copy costs 1 ns, going through a pointer 0.5 ns, creating an object 8 ns (each record is used for 4 calls). Which is cheaper? From which size on does it turn round, if copying costs 1/3 ns per float?
+? Cost per call.
+= 1 | ns per call with struct | 0
+> struct: 1 ns.
+> class: 0.5 + 8/4 = 2.5 ns.
+> turning point: n/3 = 2.5 → 7.5 floats.
+> that's near the usual rule: up to about 16–64 bytes value types, above it references.
+> and semantics come first :: does a copy mean the same as the original? For a point yes, for a bank account no.
+~ near(.5+8/4,2.5); near(2.5*3,7.5)
+@ The order of things | 2 | muchnick 15, cooper 8, appel 18
+Four passes: inline (I), split (S), fold constants (F), hoist out of loops (H). Give a program for which I must come before S, one for which F can do something only after S, and one for which H is better after S.
+? What does each pass need to be able to see?
+> I before S: `a + b` with an own operator :: as a call a and b escape.
+> F after S: `Complex(2.0, 0.0) * z` :: only when the fields are single values does one see `0.0 * z.im` … which may still not be removed for floats (NaN!), but `2.0 * 3.0` between two constants can be calculated.
+> H after S: `let k = Vec(cos(w), sin(w))` inside a loop, w fixed :: afterwards two calculations that don't depend on the loop; a `new` wouldn't be moved, because each round must create a *different* object.
+> then again from the beginning :: each pass opens a door for another one.

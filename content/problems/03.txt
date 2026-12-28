@@ -1,0 +1,94 @@
+@ The longest match | 1 | dragon 3, nystrom 4, cooper 2
+A language has the signs `<`, `<<`, `<=`, `<<=`, `=`. Into which tokens is `a<<==b` split? And `x<=<y`?
+? Always take the longest sign that fits, then go on behind it.
+= 4 | number of tokens of a<<==b | 0
+> `a` · `<<=` · `=` · `b` :: after `a` the longest fitting sign is `<<=`; one `=` is left.
+> `x` · `<=` · `<` · `y` :: the lexer doesn't care that this makes no sense. The parser complains.
+> *maximal munch* has a price :: in old C++, `vector<vector<int>>` had to be written with a space, because `>>` was read as a shift.
+~ S=['<<=','<<','<=','<','=']
+~ def lex(s):
+~     o=[]
+~     while s: t=next((x for x in S if s.startswith(x)),s[0]); o.append(t); s=s[len(t):]
+~     return o
+~ eq(lex('a<<==b'),['a','<<=','=','b']); eq(lex('x<=<y'),['x','<=','<','y'])
+@ A pattern for numbers | 1 | dragon 3, thain 3, appel 2
+Write a regular expression for floating-point numbers such as `3.14`, `0.5`, `2e10`, `6.02e+23`, but not for `3`, `.5`, `5.` or `1e`.
+? Two forms: with a point (exponent optional), or without a point (exponent obligatory).
+> `[0-9]+\.[0-9]+([eE][+-]?[0-9]+)?` :: with a point, digits on both sides.
+> `[0-9]+[eE][+-]?[0-9]+` :: without a point; the exponent makes it a floating-point number.
+> first `|` second :: `3` has neither point nor exponent: a whole number.
+> Why forbid `5.`? :: then `5.sqrt()` and ranges such as `0..5` stay unambiguous.
+~ r=re.compile(r'[0-9]+\.[0-9]+([eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+'); eq([bool(r.fullmatch(x)) for x in ('3.14','0.5','2e10','6.02e+23','3','.5','5.','1e')],[True]*4+[False]*4)
+@ A machine for comments | 2 | dragon 3, cooper 2, appel 2
+Draw a deterministic automaton for comments of the form `/* … */`. How many states does it need (without the error state)? Why is `/\*.*\*/` wrong as a regular expression?
+? After a `*` inside the comment you need to remember that you've just seen one.
+= 5 | states | 0
+> 0 → `/` → 1 → `*` → 2 :: start, seen a slash, inside the comment.
+> 2: `*` → 3, everything else → 2 :: state 3 means: "inside, and the last sign was a star".
+> 3: `/` → 4 (end), `*` → 3, everything else → 2 :: `**/` ends the comment too, so a star stays in state 3.
+> five states: 0, 1, 2, 3, 4 :: 4 is the accepting one.
+> `.*` is greedy :: in `/* a */ x = 1; /* b */` it would swallow the program between the two comments.
+~ T={(0,'/'):1,(1,'*'):2,(3,'/'):4,(3,'*'):3}
+~ def run(s):
+~     q=0
+~     for c in s:
+~         q=T.get((q,c), 3 if q==2 and c=='*' else 2 if q in (2,3) else 9)
+~     return q==4
+~ eq([run(x) for x in ('/* a */','/***/','/**/','/*/','/* a */ b */')],[True,True,True,False,False])
+@ Line and column | 1 | nystrom 4, thain 3
+The text is `let a = 1⏎⏎  print(b)⏎`. At which line and column does `b` stand (counting from 1), and at which position in the text (counting from 0)?
+? Count the ends of the lines as one character each.
+= 19 | position from 0 | 0
+> Line 1 has 9 characters and its end: positions 0–9 :: `let a = 1` + ⏎.
+> Line 2 is empty: position 10 :: only the ⏎.
+> Line 3 begins at 11; `  print(` are 8 characters :: so `b` is at 19, column 9.
+> Lexers store only the position :: line and column are calculated from it when a message needs them: count the ⏎ before it. That's cheap, since errors are rare.
+~ s="let a = 1\n\n  print(b)\n"; i=s.index('b)'); eq((i,s.count('\n',0,i)+1,i-s.rfind('\n',0,i)),(19,3,9))
+@ Escapes in texts | 2 | nystrom 4, scott 2
+In the source stands `"a\\n\"\tb"` (between the outer quotes: `a`, `\\`, `n`, `\"`, `\t`, `b`). How long is the text in the program, and what does it look like when printed?
+? Read from left to right; each backslash takes the next sign with it.
+= 6 | length | 0
+> `a` · `\\` → one backslash · `n` :: the `n` is a normal letter, because the backslash before it already belongs to its neighbour.
+> `\"` → `"` · `\t` → a tab · `b` :: together a, \, n, ", tab, b: six characters.
+> printed: `a\n"	b` :: a careless `replace("\\n", newline)` over the whole text would make a line end out of it. So replace in *one* walk.
+~ eq(len("a\\n\"\tb"),6); eq(em('print(len("a\\\\n\\"\\tb"))'),"6")
+@ From NFA to DFA | 3 | dragon 3, cooper 2, appel 2
+For the pattern `(a|b)*abb` build the deterministic automaton by the subset construction. How many states does it have? What does it do with `ababb`?
+? Let the NFA states be 0 (loop on a, b), 1 (after a), 2 (after ab), 3 (after abb).
+= 4 | states of the DFA | 0
+> A = {0}: a → {0,1}, b → {0} :: from 0 with `a` one may stay in the loop or begin the end.
+> B = {0,1}: a → {0,1}, b → {0,2} :: another `a` starts the end anew.
+> C = {0,2}: a → {0,1}, b → {0,3} :: `ab` has been read.
+> D = {0,3}: a → {0,1}, b → {0} :: accepting, because it contains 3.
+> `ababb`: A a B b C a B b C b D :: accepted. Four of the sixteen possible subsets occur; in the worst case it can be $2^n$.
+~ N={(0,'a'):{0,1},(0,'b'):{0},(1,'b'):{2},(2,'b'):{3}}
+~ seen={frozenset([0])}; todo=list(seen)
+~ while todo:
+~     s=todo.pop()
+~     for c in 'ab':
+~         t=frozenset().union(*[N.get((q,c),set()) for q in s])
+~         if t not in seen: seen.add(t); todo.append(t)
+~ eq(len(seen),4)
+@ Indentation as tokens | 3 | parr, scott 2
+Python makes `INDENT` and `DEDENT` tokens out of white space. Which ones does the lexer send for lines with 0, 4, 8, 8, 0 spaces? And which error does it find in 0, 4, 2?
+? Keep a stack of the widths, beginning with [0].
+= 4 | number of INDENT and DEDENT tokens for the first five lines | 0
+> 0: nothing. 4: greater than 0 → push, `INDENT` :: stack [0, 4].
+> 8: `INDENT`. 8: equal, nothing :: stack [0, 4, 8].
+> 0: smaller → pop until it fits: `DEDENT`, `DEDENT` :: stack [0]. One line can close several blocks: four tokens in all.
+> 0, 4, 2: pop 4, and then 0 < 2 :: the width 2 was never on the stack: "unindent does not match any outer indentation level".
+> After this the parser sees only brackets :: `INDENT` and `DEDENT` behave like `{` and `}`; the rest of the grammar needn't know anything about spaces.
+~ st=[0];o=[]
+~ for w in (0,4,8,8,0):
+~     if w>st[-1]: st.append(w);o.append('I')
+~     while w<st[-1]: st.pop();o.append('D')
+~ eq(''.join(o),'IIDD')
+@ How fast can a lexer be? | 2 | cooper 2, csapp 5, gregg 2
+A lexer in Python with one regular expression handles 1.5 million characters per second. A project has 40 000 lines with 35 characters on average. How long does it take? Name two ways to make it ten times as fast.
+? Total characters divided by speed.
+= 0.933 | seconds | 0.01
+> $40\,000\cdot35 = 1.4\cdot10^6$ characters :: about 1.4 MB.
+> $1.4/1.5 = 0.93$ s :: noticeable at each start, unpleasant in an editor.
+> Way 1: C or Rust with a table per character class :: 100 to 500 million characters per second.
+> Way 2: don't do it at all :: store the tokens of unchanged files; in the editor read only the changed lines anew.
+~ near(1.4/1.5,0.9333,1e-3)
