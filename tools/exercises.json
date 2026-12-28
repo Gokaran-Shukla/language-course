@@ -419,6 +419,20 @@
    "solution": "import cmath, math\n\ndef two(a, b, z):\n    m, d = (a + b) / 2, (a - b) / 2\n    r = math.hypot(d, abs(z))\n    v = (z, -r - d) if d >= 0 else (d - r, z.conjugate() if isinstance(z, complex) else z)\n    n = math.hypot(abs(v[0]), abs(v[1]))\n    if n == 0: return a, b, (1, 0)\n    return m - r, m + r, (v[0] / n, v[1] / n)\n\ndef ssh(v, w, n):\n    gaps = []\n    for j in range(n):\n        lo, up, _ = two(0.0, 0.0, v + w * cmath.exp(-2j * math.pi * j / n))\n        gaps.append(up - lo)\n    return min(gaps)",
    "starter": "import cmath, math\n\ndef two(a, b, z):\n    return a, b, (1, 0)\n\ndef ssh(v, w, n):\n    return 0.0",
    "tests": "def good(a, b, z):\n    lo, up, (x, y) = two(a, b, z)\n    return lo <= up and abs(a * x + z * y - lo * x) < 1e-9 and abs(complex(z).conjugate() * x + b * y - lo * y) < 1e-9 and abs(abs(x)**2 + abs(y)**2 - 1) < 1e-9\ncheck(good(1.0, 3.0, 0.5 + 0.2j) and good(3.0, 1.0, 0.5 - 0.2j), \"both orders of a and b\")\ncheck(good(0.0, 0.0, 1j) and good(2.0, 2.0, -1.0 + 0j), \"equal diagonal\")\ncheck(good(5.0, 1.0, 1e-9 + 0j) and good(1.0, 5.0, 1e-9 + 0j), \"nearly diagonal: no loss of digits\")\ncheck(good(2.0, 1.0, 0j) and good(1.0, 1.0, 0j), \"already diagonal\")\ncheck(abs(ssh(1.0, 0.6, 100) - 0.8) < 1e-9, \"gap 2|v - w|\")\ncheck(ssh(1.0, 1.0, 100) < 1e-9, \"v = w: a metal\")"
+  },
+  {
+   "id": "31-hall-effects-ex1",
+   "title": "Real orbitals",
+   "solution": "import numpy as np\n\ndef real_basis(l):\n    c = np.zeros((2 * l + 1, 2 * l + 1), complex)\n    c[l, 0] = 1\n    for m in range(1, l + 1):\n        sign, h = (-1) ** m, 1 / np.sqrt(2)\n        c[l - m, 2 * m - 1], c[l + m, 2 * m - 1] = h, sign * h\n        c[l - m, 2 * m], c[l + m, 2 * m] = 1j * h, -1j * sign * h\n    return c\n\ndef lz(l):\n    c = real_basis(l)\n    return c.conj().T @ np.diag(np.arange(-l, l + 1)) @ c",
+   "starter": "import numpy as np\n\ndef real_basis(l):\n    return np.eye(2 * l + 1, dtype=complex)\n\ndef lz(l):\n    return np.diag(np.arange(-l, l + 1)).astype(complex)",
+   "tests": "near = lambda a, b: np.allclose(a, b, atol=1e-12)\nfor l in (1, 2):\n    c = real_basis(l); check(near(c.conj().T @ c, np.eye(2 * l + 1)), f\"l = {l}: the new orbitals are orthonormal\")\n    check(near(lz(l), lz(l).conj().T) and near(np.linalg.eigvalsh(lz(l)), np.arange(-l, l + 1)), f\"l = {l}: the eigenvalues stay\")\n    check(near(lz(l).real, 0), f\"l = {l}: purely imaginary, as for all real orbitals\")\ncheck(near(lz(1)[2, 1], 1j), \"Lz |px> = i |py>\")\ncheck(near(lz(2)[4, 3], 2j) and near(lz(2)[2, 1], 1j), \"Lz |x2-y2> = 2i |xy>, Lz |xz> = i |yz>\")"
+  },
+  {
+   "id": "31-hall-effects-ex2",
+   "title": "Collect in bins",
+   "solution": "from bisect import bisect_left\n\ndef scan(e, w, mus):\n    bins = [0.0] * (len(mus) + 1)\n    for energy, x in zip(e, w):\n        bins[bisect_left(mus, energy)] += x\n    out, s = [], 0.0\n    for b in bins[:-1]:\n        s += b\n        out.append(s)\n    return out",
+   "starter": "def scan(e, w, mus):\n    return [sum(w) for mu in mus]",
+   "tests": "import random, time\ncheck(scan([1.0, 2.0, 3.0], [10, 20, 30], [0.5, 1.0, 2.5, 9.0]) == [0, 10, 30, 60], \"a state counts from its own energy on\")\nr = random.Random(1); e = [r.random() for _ in range(20000)]; w = [r.random() - 0.5 for _ in e]; mus = [i / 500 for i in range(501)]\nt = time.perf_counter(); s = scan(e, w, mus); t = time.perf_counter() - t\ncheck(all(abs(s[i] - sum(x for y, x in zip(e, w) if y <= mus[i])) < 1e-9 for i in (0, 77, 250, 500)), \"the same as adding up directly\")\ncheck(t < 1.0, \"fast enough for 20 000 states and 501 energies\")\ncheck(scan([5.0], [1], [1.0, 2.0]) == [0, 0], \"above all Fermi energies\")"
   }
  ],
  "challenges": []

@@ -1,0 +1,71 @@
+@ Units of a conductivity | 1 | parr, csapp 2
+In the formula stands $\frac{e^2}{\hbar}\frac1{V}\times$ (a number in nm²). With $e^2/\hbar = 2.434\cdot10^{-4}$ S: what does 1 nm² / (0.01506 nm³) give in S/cm?
+? 1 nm = 10⁻⁷ cm.
+= 161628 | S/cm | 0.005
+> nm²/nm³ = 1/nm = $10^7$/cm :: one length is left over.
+> $2.434\cdot10^{-4}\cdot10^7 = 2434$ S/cm for 1/nm.
+> $2434/0.01506 = 1.616\cdot10^5$ S/cm :: so a mean curvature of only 0.014 nm² per cell gives the 2250 of platinum.
+> For a layer one multiplies by the height of the cell :: the result is in S; divided by $e^2/h$ it's a pure number.
+~ near(2434.1348/0.01506, 161628, 1e-3)
+@ Two bands | 2 | sicp 1, parr
+For $H=\mathbf d(\mathbf k)\cdot\boldsymbol\sigma$ the curvature of the lower band is $\Omega=\frac{\mathbf d\cdot(\partial_x\mathbf d\times\partial_y\mathbf d)}{2|\mathbf d|^3}$. Calculate it for a Dirac cone $\mathbf d=(vk_x, vk_y, m)$ at $k=0$, and the integral over the whole plane divided by 2π.
+? $\partial_x\mathbf d=(v,0,0)$, $\partial_y\mathbf d=(0,v,0)$.
+= 0.5 | integral / 2π for m > 0 | 0
+> cross product: $(0,0,v^2)$; $\mathbf d\cdot(\dots)=mv^2$.
+> $\Omega(k) = \dfrac{mv^2}{2(v^2k^2+m^2)^{3/2}}$; at $k=0$: $\dfrac{v^2}{2m^2}$ :: the smaller the gap, the higher the peak.
+> $\int\Omega\,\frac{d^2k}{2\pi} = \frac{mv^2}2\int_0^\infty\frac{k\,dk}{(v^2k^2+m^2)^{3/2}} = \frac{m}{2|m|}$ :: *half* a quantum, independent of the size of the gap.
+> Whole numbers come from *two* cones :: graphene with a normal gap: +½ − ½ = 0; Haldane's model: ½ + ½ = 1.
+~ f=lambda k: k/(k*k+1)**1.5/2; near(sum(f((i+.5)*.01)*.01 for i in range(1000000)),.5,1e-3)
+@ How fine must the mesh be? | 2 | gregg 2, csapp 5
+Two bands with velocity $\hbar v = 0.5$ eV·nm are split by Δ = 20 meV. The reciprocal lattice has a length of 28 nm⁻¹. How many points per direction resolve the peak of the curvature with at least four points across its width $2\Delta/\hbar v$? How many k-points is this in three dimensions?
+? Width of the peak divided by 4 = distance of the points.
+= 1400 | points per direction | 0.01
+> width: $2\cdot0.02/0.5 = 0.08$ nm⁻¹; distance 0.02 nm⁻¹.
+> $28/0.02 = 1400$ → $2.7\cdot10^9$ points :: hopeless on a uniform mesh.
+> adaptive: refine only where the curvature is large :: 60³ points, and 5³ or 10³ more around a few per cent of them.
+> or: broadening of 50 meV :: then the peak is cut off, and about 300 points are enough. An honest choice if the sample isn't perfect anyway.
+~ near(28/(2*.02/.5/4),1400)
+@ Which position does it need? | 2 | muchnick 12, parr
+Right or wrong? The correction $i(E_n-E_m)A_{nm}$ (a) leaves the diagonal velocities (the group velocities) as they are (b) changes the bands (c) changes the Hall conductivity if all orbitals are moved together by the same vector τ.
+? What is A for a common shift?
+> (a) right: the factor $E_n-E_n$ is zero :: the group velocity comes from the bands alone.
+> (b) wrong: $H(\mathbf k)$ contains no position at all :: that's why perfect bands don't prove that the velocities are right.
+> (c) wrong: $\mathbf A = \boldsymbol\tau\cdot1$; in the eigenstates also $\tau\delta_{nm}$ :: off the diagonal zero, so *nothing* changes.
+> Only *differences* of the positions matter :: orbitals at different places, or $\langle s|x|p\rangle$ on the same atom.
+> a good test for a program: add a constant vector to all positions :: the Hall conductivity must stay the same to the last digit.
+@ Count the work | 2 | csapp 5, cooper 8
+93 vectors R (7 × 7 × 7 at most, of which for each $R_3$ about 13, and 7 values of $R_3$), 5 matrices with 324 numbers, mesh 60³. Compare the number of complex multiplications: naive, and with the sum over $R_1$ and $R_2$ carried out beforehand (count only the innermost loop).
+? Innermost loop: 7 instead of 93.
+= 13.29 | factor | 0.01
+> naive: $216\,000\cdot93\cdot5\cdot324 = 3.3\cdot10^{10}$.
+> squeezed: $216\,000\cdot7\cdot5\cdot324 = 2.4\cdot10^9$ :: 93/7 = 13.3 times less. The outer sums are done only 60 and 3600 times.
+> compared with it: one diagonalisation 18 × 18 with vectors: about $25\cdot18^3\approx1.5\cdot10^5$; times 216 000 = $3\cdot10^{10}$ :: now this is the largest part.
+> rule: after every improvement look for the largest part again.
+~ near(93/7,13.29,1e-3)
+@ A test by symmetry | 2 | gregg 2, spa
+Which components of the spin Hall conductivity $\sigma^{\gamma}_{\alpha\beta}$ are nonzero in a cubic crystal without magnetism, and how are they connected? How many different numbers must a program with 27 components produce, and what do you learn from the others?
+? Spin, current and field must be perpendicular to each other.
+= 6 | nonzero components | 0
+> $\sigma^z_{xy}=\sigma^x_{yz}=\sigma^y_{zx}$ and with exchanged α, β the opposite sign: 6 nonzero ones, one single number.
+> 21 must be zero, and stay so on every mesh that has the symmetry.
+> small deviations (2297, 2301, 2305 in the text): the cell vectors or the Wannier functions aren't perfectly symmetric :: a measure for the error of the *input*.
+> large deviations: x, y, z are mixed up somewhere, or the order of the orbitals is wrong.
+@ Sign errors | 3 | plai, gregg 2
+In a program for the orbital Hall effect, $L$ has the wrong sign everywhere. Which of these tests find it: (a) L is Hermitian (b) $[L_x,L_y]=iL_z$ (c) the eigenvalues are −l … l (d) fit of the on-site matrix to λ L·S (e) the spin Hall conductivity
+? Replace L by −L in each of them.
+= 2 | how many tests find it | 0
+> (a) no: −L is Hermitian too. (c) no: the set of eigenvalues is symmetric.
+> (b) yes: $[-L_x,-L_y] = [L_x,L_y] = iL_z\neq i(-L_z)$ :: the commutator knows the sign.
+> (d) yes: λ would come out negative :: and nature has positive λ. It finds more: a wrong order of orbitals or spins as well.
+> (e) no: L doesn't occur there.
+> an L with *complex conjugated* orbitals also gives −L :: a frequent cause: the convention of the spherical harmonics.
+@ The steep curve | 3 | gregg 12, csapp 2
+At 17.9 eV the orbital Hall conductivity of platinum is 1220, at 18.0 eV 630, at 18.1 eV 279 (ħ/e S/cm). The Fermi energy of a DFT calculation is uncertain by about 30 meV (mesh, smearing). How uncertain is the conductivity at 17.95 eV? How would you publish it?
+? Slope times uncertainty.
+= 177 | uncertainty (hbar/e S/cm) | 0.02
+> slope between 17.9 and 18.0: $-590/0.1 = -5900$ per eV.
+> $5900\cdot0.03 = 177$ :: about 20 % of the value of 925 there.
+> publish: the whole *curve* over the Fermi energy, and the value with this uncertainty :: "900 ± 200", not "924.99".
+> compare with others only at the same number of electrons :: not at the same absolute energy: the zero of energy is arbitrary in every calculation.
+> a physical consequence: small doping changes the effect strongly :: an experiment could test just this.
+~ near((1220-630)/.1*.03,177)

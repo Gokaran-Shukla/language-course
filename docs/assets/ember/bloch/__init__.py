@@ -60,7 +60,8 @@ def symbol(d):
 C.QUANTITY = called
 
 
-LARGE = re.compile(r"\b(hoppings|sparse|lowest|closest|density|wannier|wannier_text|Sparse|Wannier|crystal)\b")          # only programs with these names pay for compiling large.bloch
+LARGE = re.compile(r"\b(hoppings|sparse|lowest|closest|density|wannier|wannier_text|Sparse|Wannier|crystal|material|material_from|material_text)\b")          # only programs with these names pay for compiling large.bloch
+HALL = re.compile(r"\b(material|material_from|material_text)\b")
 
 
 class BlochParser(Parser):
@@ -165,4 +166,5 @@ def check(src: str, folder=None, keywords=None):
     items = modules.load(src, keywords, folder, BlochParser)
     lib = modules.library(_HERE / "prelude.em") + modules.library(HERE / "prelude.bloch", BlochParser)
     if any(LARGE.search(text) for text in [src] + [f[1] for f in lexer.FILES if f and f[0].endswith((".em", ".bloch"))]): lib += modules.library(HERE / "large.bloch", BlochParser)
+    if any(HALL.search(text) for text in [src] + [f[1] for f in lexer.FILES if f and f[0].endswith((".em", ".bloch")) and "library" not in f[0]]): lib += modules.library(HERE / "hall.bloch", BlochParser)
     return BlochChecker(items, lib)

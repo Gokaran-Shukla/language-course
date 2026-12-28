@@ -426,3 +426,16 @@ scott | tells how languages for special purposes grew.
 tapl | gives the tools with which units become types.
 gregg | teaches to compare fairly.
 differ: A language of its own, or a library in a large one? A language can check and shorten more; a library finds users more easily.
+@ 31
+plain: A formula, a file and a sum over the Brillouin zone give the Hall conductivities of a real material. The larger half of the work is making sure that they're true.
+can: calculate spin, orbital and anomalous Hall conductivities from Wannier90 data
+can: test the order and the sign of orbitals with spin-orbit coupling
+can: check a numerical program in four independent ways
+second: 31.2 31.5
+words: Berry curvature, anomalous position, atom-centred approximation, Hall conductivity, spin-orbit coupling
+all: An own number counts only when something independent agrees.
+gregg | teaches to look for the cause of every difference.
+csapp | explains why the order of the sums decides about the speed.
+parr | encourages to give a field a language of its own.
+sicp | builds systems by combining small operations with a clear meaning.
+differ: Books on compilers end before the first real user. Here the user is a physicist, and the language has to earn his trust with numbers.

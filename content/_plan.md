@@ -1,6 +1,6 @@
 ## Study plan
 
-The course takes about **186 hours**, from the first word to a language with its own compiler, tools and benchmarks. All exercises and projects run in the browser. You need no installation. To make fast native programs with Ember you need Python and gcc on your own computer.
+The course takes about **193 hours**, from the first word to a language with its own compiler, tools and benchmarks. All exercises and projects run in the browser. You need no installation. To make fast native programs with Ember you need Python and gcc on your own computer.
 
 | Part | Modules | Level | Hours |
 |---|---|---|---|
@@ -13,7 +13,7 @@ The course takes about **186 hours**, from the first word to a language with its
 | VII · Down to the Metal | 17–20 | Advanced | 25 h |
 | VIII · A Complete Language | 21–23 | Advanced | 18 h |
 | IX · Your Own Language | 24–25 | Advanced | 16 h |
-| X · A Stronger Language | 26–30 | Advanced | 33 h |
+| X · A Stronger Language | 26–31 | Advanced | 40 h |
 
 **Eight ways through the course**
 
@@ -26,8 +26,8 @@ The course takes about **186 hours**, from the first word to a language with its
 | write an optimising compiler | 1–4, 7–9, 12, 15–18, 23 | 11 weeks at 1 h/day |
 | make a language for your own field | 1–4, 7, 9–11, 29, 30 | 9 weeks at 1 h/day |
 | understand threads and garbage collection | 12–14, 21, 26, 28 | 6 weeks at 1 h/day |
-| do everything | 1–30 | 27 weeks at 1 h/day |
+| do everything | 1–31 | 28 weeks at 1 h/day |
 
 **Before you start** you should know a little Python: loops, functions, lists and dictionaries.
 
-**Beside the modules**: every module has a second tab with [problems](problems.html), 241 in all, whose solutions open line by line; [Ember Studio](studio.html) shows what every stage of the compiler does with your program; the [Language Designer](designer.html) gives Ember other words and lets you download your language as one file; the [benchmarks](benchmarks.html) compare Ember with C, Rust, Go, Java, JavaScript, Julia and Python.
+**Beside the modules**: every module has a second tab with [problems](problems.html), 249 in all, whose solutions open line by line; [Ember Studio](studio.html) shows what every stage of the compiler does with your program; the [Language Designer](designer.html) gives Ember other words and lets you download your language as one file; the [benchmarks](benchmarks.html) compare Ember with C, Rust, Go, Java, JavaScript, Julia and Python.

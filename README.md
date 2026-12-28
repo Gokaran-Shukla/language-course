@@ -2,14 +2,14 @@
 
 **Website:** https://gokaran-shukla.github.io/language-course/
 
-An interactive course by Gokaran Shukla: everything that a programming language consists of, built from scratch. 30 modules with tutorials, 61 quizzes, 60 auto-graded exercises, 60 questions with answers, 30 projects with full solutions, and 241 problems whose solutions open line by line. Everything runs in the browser.
+An interactive course by Gokaran Shukla: everything that a programming language consists of, built from scratch. 31 modules with tutorials, 64 quizzes, 62 auto-graded exercises, 62 questions with answers, 31 projects with full solutions, and 249 problems whose solutions open line by line. Everything runs in the browser.
 
 | Page | What it does |
 |---|---|
 | [Modules](https://gokaran-shukla.github.io/language-course/) | design, lexer, parser, error messages, interpreter, types and inference, bytecode, a fast machine in C, garbage collection, SSA, optimisation, x86-64, WebAssembly, JIT, linking, concurrency, tools, benchmarks, bootstrapping, threads, packages, garbage collection in WebAssembly, a language for physics |
-| [Problems](https://gokaran-shukla.github.io/language-course/problems.html) | 241 problems by topic or by book, with hints, an answer check, and hidden solutions line by line |
+| [Problems](https://gokaran-shukla.github.io/language-course/problems.html) | 249 problems by topic or by book, with hints, an answer check, and hidden solutions line by line |
 | [Ember Studio](https://gokaran-shukla.github.io/language-course/studio.html) | write a program and look into every stage of the compiler, with a debugger that also steps backwards |
-| [Bloch](https://gokaran-shukla.github.io/language-course/bloch.html) | a language for physics on top of Ember: units, complex numbers, matrices, eigenvalues, pictures, sparse matrices for 100 000 sites, models from Wannier90; with LAPACK if your computer has it; measured against Julia and NumPy |
+| [Bloch](https://gokaran-shukla.github.io/language-course/bloch.html) | a language for physics on top of Ember: units, complex numbers, matrices, eigenvalues, pictures, sparse matrices for 100 000 sites, models from Wannier90, spin and orbital Hall conductivities; with LAPACK if your computer has it; measured against Julia and NumPy |
 | [Language Designer](https://gokaran-shukla.github.io/language-course/designer.html) | give the language your own words in any script, and download it as a complete compiler in one file |
 | [Benchmarks](https://gokaran-shukla.github.io/language-course/benchmarks.html) | Ember against C, Rust, Go, Java, JavaScript, Julia and Python, with sources |
 
@@ -43,10 +43,11 @@ python3 tests/fuzz.py 100 1                    random programs through all engin
 |---|---|
 | `ember/` | the compiler (Python), the runtime and the fast virtual machine (C), the library (Ember) |
 | `ember/bloch/` | the additions that make Bloch out of Ember |
+| `bench/hall/` | how the Hall conductivities were checked against Wannier90 |
 | `bench/` | eight programs in eight languages, seven physics problems in four, and the measured results |
 | `tests/` | the language in examples, and the fuzzer |
 | `content/`, `assets/`, `tools/` | the course; `python3 tools/build.py` makes the website in `docs/` |
 
 **What Ember is not:** a production language. It has no classes, no central place for packages and no debugger for native code; tasks take turns in every version except the native ones; integers are always 64 bits. It is meant for learning, and as a start for a language of your own.
 
-Code: MIT. Text: CC BY 4.0.
+Code: MIT. Text: CC BY 4.0. The platinum model in `assets/samples/Pt_tb.dat` was made with Wannier90 from the DFT data of its public test suite (https://github.com/wannier-developers/wannier90).

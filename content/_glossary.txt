@@ -185,3 +185,8 @@ thread :: A sequence of steps with its own stack; several of them share one memo
 sparse matrix :: A matrix of which only the numbers that aren't zero are stored.
 Lanczos method :: Finds a few eigenvalues of a very large matrix from products of the matrix with vectors.
 shift-and-invert :: Working with the inverse of H - E, so that the levels near E become the largest.
+Berry curvature :: Tells how a quantum state turns when its wave vector goes round a small loop; it acts on electrons like a magnetic field in k-space.
+anomalous position :: Matrix elements of the position between different orbitals; part of the velocity in a Wannier basis.
+atom-centred approximation :: Counting only the orbital moment inside each atom.
+Hall conductivity :: Current sideways to an electric field, divided by the field.
+spin-orbit coupling :: The energy that ties the spin of an electron to its orbital motion.

@@ -1,0 +1,137 @@
+// Berry curvature, and the intrinsic anomalous, spin and orbital Hall conductivities of a material from Wannier90.
+// Loaded only if a program uses material(...). Lengths in nm and energies in eV; conductivities are plain numbers in S/cm (spin and orbital ones in hbar/e S/cm).
+
+// H(R) and, if known, the positions <0 i| r |R j> in the directions x, y, z
+struct Material { w: Wannier, cell: [[float]], xr: [[[float]]], xi: [[[float]]] }
+fn material(file: str) -> Material { material_text(read_file(file)) }      // name_tb.dat: it holds the cell, H(R) and the positions
+fn material_text(s: str) -> Material {
+  let number = numbers(s); let whole = || int(floor(number() + 0.5))
+  let cell = map(range(0, 3), |_i| map(range(0, 3), |_j| 0.1 * number()))  // the file has angstroms
+  let n = whole(); let count = whole(); let weight = map(range(0, count), |_i| number()); let rs: [[int]] = []; let re: [[float]] = []; let im: [[float]] = []
+  for q in 0..count {
+    let r = [whole(), whole(), whole()]; let a = [0.0; n * n]; let b = [0.0; n * n]
+    for _e in 0..n * n { let i = whole() - 1; let j = whole() - 1; a[i * n + j] = number() / weight[q]; b[i * n + j] = number() / weight[q] }
+    push(rs, r); push(re, a); push(im, b)
+  }
+  let xr: [[[float]]] = [[], [], []]; let xi: [[[float]]] = [[], [], []]
+  for q in 0..count {
+    let r = [whole(), whole(), whole()]; for d in 0..3 { if r[d] != rs[q][d] { panic("the positions stand in another order than H(R): is this a _tb.dat file?") }; push(xr[d], [0.0; n * n]); push(xi[d], [0.0; n * n]) }
+    for _e in 0..n * n { let i = whole() - 1; let j = whole() - 1; for d in 0..3 { xr[d][q][i * n + j] = 0.1 * number() / weight[q]; xi[d][q][i * n + j] = 0.1 * number() / weight[q] } }
+  }
+  Material(Wannier(n, rs, re, im), cell, xr, xi)
+}
+fn material_from(w: Wannier, cell: [[float]]) -> Material { Material(w, cell, [], []) }        // from a _hr.dat file and the three lattice vectors in nm; all orbitals are thought to sit at the origin of the cell
+
+// ---- operators in the basis of the orbitals. Shells in the order of Wannier90: "s", "p" = pz px py, "d" = dz2 dxz dyz dx2-y2 dxy
+// layout "interleaved": up, down, up, down ... (Wannier90, Quantum ESPRESSO); "blocks": first all up, then all down (some VASP versions)
+fn spread(orbital: Matrix, spin: Matrix, layout: str) -> Matrix {
+  if layout == "interleaved" { kron(orbital, spin) } else if layout == "blocks" { kron(spin, orbital) } else { panic("the layout is 'interleaved' or 'blocks'"); orbital }
+}
+fn pauli(axis: int) -> Matrix { if axis == 0 { sigma_x() } else if axis == 1 { sigma_y() } else { sigma_z() } }
+fn spin(m: Material, axis: int, layout: str) -> Matrix { spread(identity(m.w.n / 2), 0.5 * pauli(axis), layout) }                           // S in units of hbar
+fn shell(name: str, axis: int) -> Matrix {                                 // L = r x p, in units of hbar
+  if name == "s" { return zeros(1, 1) }
+  let l = if name == "p" { 1 } else if name == "d" { 2 } else { panic("only the shells s, p and d are known, not '{name}'"); 0 }
+  let n = 2 * l + 1; let up = zeros(n, n); let lz = zeros(n, n)            // first in the states m = -l ... l
+  for a in 0..n { let m = float(a - l); lz[a, a] = Complex(m, 0.0); if a + 1 < n { up[a + 1, a] = Complex(sqrt(float(l * (l + 1)) - m * (m + 1.0)), 0.0) } }
+  let down = dagger(up); let o = if axis == 0 { 0.5 * (up + down) } else if axis == 1 { Complex(0.0, -0.5) * (up - down) } else { lz }
+  let c = zeros(n, n); let h = 1.0 / sqrt(2.0)                             // columns: the real orbitals, written in the states m
+  c[l, 0] = one; for k in 1..l + 1 { let sign = if k % 2 == 1 { -1.0 } else { 1.0 }
+    c[l + k, 2 * k - 1] = Complex(sign * h, 0.0); c[l - k, 2 * k - 1] = Complex(h, 0.0); c[l + k, 2 * k] = Complex(0.0, -sign * h); c[l - k, 2 * k] = Complex(0.0, h) }
+  dagger(c) * o * c
+}
+fn angular(shells: [str], axis: int) -> Matrix {                           // the shells of all atoms, one after the other, without spin
+  let parts = map(shells, |s| shell(s, axis)); let n = sum(map(parts, |p| p.n)); let o = zeros(n, n); var at = 0
+  for p in parts { for i in 0..p.n { for j in 0..p.n { o[at + i, at + j] = p[i, j] } }; at += p.n }; o
+}
+fn moment(m: Material, shells: [str], axis: int, layout: str) -> Matrix {  // L inside each atom ("atom-centred approximation")
+  let o = angular(shells, axis); if layout == "none" { check_size(m, o); return o }
+  let a = spread(o, identity(2), layout); check_size(m, a); a
+}
+fn check_size(m: Material, o: Matrix) { if o.n != m.w.n { panic("the shells give {o.n} orbitals, but the material has {m.w.n}") } }
+// a test of order and sign: spin-orbit coupling on the atoms is lambda L.S with a positive lambda. Gives lambda in eV and how much of the spin-mixing part it explains (1 = all)
+struct Coupling { lambda: float, share: float }
+fn spin_orbit(m: Material, shells: [str], only: str, layout: str) -> Coupling {
+  let n = m.w.n; let h = zeros(n, n); for q in 0..len(m.w.r) { let r = m.w.r[q]; if r[0] == 0 and r[1] == 0 and r[2] == 0 { for i in 0..n * n { h.re[i] = m.w.re[q][i]; h.im[i] = m.w.im[q][i] } } }
+  let ls = zeros(n, n); let flips = zeros(n, n)
+  for axis in 0..3 { let big = map(range(0, 1), |_i| only_shell(shells, only, axis)); let part = spread(big[0], 0.5 * pauli(axis), layout); for i in 0..n * n { ls.re[i] += part.re[i]; ls.im[i] += part.im[i] }
+    let s = spread(identity(n / 2), pauli(axis), layout); let p = spin_part(h, s, layout, n); let q = spread(p, pauli(axis), layout); for i in 0..n * n { flips.re[i] += q.re[i]; flips.im[i] += q.im[i] } }
+  let inside = spread(mask(shells, only), identity(2), layout); let f = inside * flips * inside
+  let a = trace(ls * f).re; let b = trace(ls * ls).re; let c = trace(f * f).re; Coupling(a / b, a * a / (b * c))
+}
+fn only_shell(shells: [str], only: str, axis: int) -> Matrix { let p = mask(shells, only); p * angular(shells, axis) * p }
+fn mask(shells: [str], only: str) -> Matrix { let d: [float] = []; for s in shells { for _i in 0..(if s == "s" { 1 } else if s == "p" { 3 } else { 5 }) { push(d, if s == only { 1.0 } else { 0.0 }) } }; diagonal(d) }
+fn spin_part(h: Matrix, s: Matrix, layout: str, n: int) -> Matrix {        // the orbital matrix that stands beside one Pauli matrix in H
+  let x = h * s; let o = zeros(n / 2, n / 2); for i in 0..n / 2 { for j in 0..n / 2 { o[i, j] = if layout == "blocks" { 0.5 * (x[i, j] + x[i + n / 2, j + n / 2]) } else { 0.5 * (x[2 * i, 2 * j] + x[2 * i + 1, 2 * j + 1]) } } }; o
+}
+
+// ---- velocities
+fn along(m: Material, r: [int]) -> [float] { float(r[0]) * m.cell[0] + float(r[1]) * m.cell[1] + float(r[2]) * m.cell[2] }
+fn volume(m: Material) -> float { abs(dot(m.cell[0], cross(m.cell[1], m.cell[2]))) }
+struct Point { e: [float], u: Matrix, v: [Matrix] }                        // energies, states, and velocities (hbar v in eV nm) for the wanted directions
+// tables: parts[t][q] with q = the number of R; the first is H, then for each direction dH/dk, then the positions
+struct Table { r: [[int]], re: [[[float]]], im: [[[float]]] }
+fn table(m: Material, axes: [int]) -> Table {
+  let n2 = m.w.n * m.w.n; let re = [m.w.re]; let im = [m.w.im]
+  for a in axes { let dr: [[float]] = []; let di: [[float]] = []; for q in 0..len(m.w.r) { let x = along(m, m.w.r[q])[a]; push(dr, map(m.w.im[q], |v| -x * v)); push(di, map(m.w.re[q], |v| x * v)) }; push(re, dr); push(im, di) }
+  if len(m.xr) > 0 { for a in axes { push(re, m.xr[a]); push(im, m.xi[a]) } }
+  if len(m.w.re[0]) != n2 { panic("this material is damaged") }
+  Table(m.w.r, re, im)
+}
+fn squeeze(t: Table, axis: int, k: float) -> Table {                       // carry out the sum over one direction of R: what remains is smaller
+  let n = len(t.re[0][0]); let index: [str: int] = [:]; let rs: [[int]] = []; let to: [int] = []
+  for r in t.r { let s = 1.0 * [0.0]; let c = [r[0], r[1], r[2]]; c[axis] = 0; let key = "{c[0]},{c[1]},{c[2]}"; if not has(index, key) { index[key] = len(rs); push(rs, c) }; push(to, index[key]); if len(s) > 1 { break } }
+  let re: [[[float]]] = []; let im: [[[float]]] = []; let z = map(t.r, |r| cis(2.0 * pi * k * float(r[axis])))
+  for p in 0..len(t.re) { let a = map(rs, |_r| [0.0; n]); let b = map(rs, |_r| [0.0; n])
+    for q in 0..len(t.r) { let c = z[q].re; let s = z[q].im; let x = t.re[p][q]; let y = t.im[p][q]; let u = a[to[q]]; let v = b[to[q]]; for i in 0..n { u[i] += c * x[i] - s * y[i]; v[i] += c * y[i] + s * x[i] } }
+    push(re, a); push(im, b) }
+  Table(rs, re, im)
+}
+fn point(t: Table, n: int, directions: int) -> Point {                     // all three directions summed: states and velocities at this k
+  let part = |p: int| { let a = Matrix(n, n, 1.0 * t.re[p][0], 1.0 * t.im[p][0]); 0.5 * (a + dagger(a)) }
+  let e = eigh(part(0)); let u = e.vectors; let d = dagger(u); let v: [Matrix] = []
+  for c in 0..directions {
+    let x = d * part(1 + c) * u                                            // U+ dH/dk U, and, if the positions are known, i (E_n - E_m) A_nm
+    if len(t.re) > 1 + directions { let a = d * part(1 + directions + c) * u; for i in 0..n { for j in 0..n { let g = e.values[i] - e.values[j]; let q = i * n + j; x.re[q] -= g * a.im[q]; x.im[q] += g * a.re[q] } } }
+    push(v, x)
+  }
+  Point(e.values, u, v)
+}
+fn at_point(m: Material, k: [float], axes: [int]) -> Point { point(squeeze(squeeze(squeeze(table(m, axes), 0, k[0]), 1, k[1]), 2, k[2]), m.w.n, len(axes)) }
+
+// ---- the Kubo formula. For each state n: 2 Im sum_m <n| j |m><m| v_b |n> / ((E_n - E_m)^2 + eta^2) with the current j = (O v_a + v_a O) / 2
+fn curvatures(p: Point, o: Matrix, eta: float) -> [float] {                // p has the velocities in the directions a and b
+  let n = p.u.n; let q = dagger(p.u) * o * p.u; let j = 0.5 * (q * p.v[0] + p.v[0] * q); let vb = p.v[1]; let out = [0.0; n]
+  for i in 0..n { var s = 0.0; for k in 0..n { if k != i { let g = p.e[i] - p.e[k]; let x = j.re[i * n + k]; let y = j.im[i * n + k]; let u = vb.re[k * n + i]; let v = vb.im[k * n + i]; s += (x * v + y * u) / (g * g + eta * eta) } }; out[i] = 2.0 * s }
+  out
+}
+struct Hall { energies: [float], values: [[float]], electrons: [float] }  // values[c]: the conductivity of operator c at each Fermi energy
+// sigma_ab for several operators at once, on a mesh of k-points; Fermi energies in eV, eta = broadening in eV
+fn hall(m: Material, operators: [Matrix], a: int, b: int, mesh: [int], energies: [float], eta: float) -> Hall {
+  let t = table(m, [a, b]); let ne = len(energies); let nc = len(operators); let n = m.w.n; for o in operators { check_size(m, o) }
+  for i in 1..ne { if energies[i] <= energies[i - 1] { panic("the Fermi energies must rise") } }
+  let slices = parallel_map(range(0, mesh[0]), |x| {
+    let sums = map(range(0, nc + 1), |_c| [0.0; ne + 1]); let t1 = squeeze(t, 0, float(x) / float(mesh[0]))
+    for y in 0..mesh[1] { let t2 = squeeze(t1, 1, float(y) / float(mesh[1])); for z in 0..mesh[2] {
+      let p = point(squeeze(t2, 2, float(z) / float(mesh[2])), n, 2); let from = map(p.e, |e| first_above(energies, e))
+      for c in 0..nc { let w = curvatures(p, operators[c], eta); for i in 0..n { sums[c][from[i]] += w[i] } }; for i in 0..n { sums[nc][from[i]] += 1.0 }
+    } }
+    sums })
+  let points = float(mesh[0] * mesh[1] * mesh[2]); let unit = -2434.1348 / (volume(m) * points)                                             // e^2 / hbar = 2.4341e-4 S, and 1 nm = 1e-7 cm
+  let total = |c: int, f: float| { let o: [float] = []; var s = 0.0; for i in 0..ne { for q in slices { s += q[c][i] }; push(o, f * s) }; o }
+  Hall(energies, map(range(0, nc), |c| total(c, unit)), total(nc, 1.0 / points))
+}
+fn first_above(xs: [float], v: float) -> int { var a = 0; var b = len(xs); while a < b { let m = (a + b) / 2; if xs[m] < v { a = m + 1 } else { b = m } }; a }
+fn hall_at(m: Material, o: Matrix, a: int, b: int, k: [float], fermi: float, eta: float) -> float {                                        // the sum over occupied states at one k, in nm^2: minus the Berry curvature for O = 1
+  let p = at_point(m, k, [a, b]); let w = curvatures(p, o, eta); var s = 0.0; for i in 0..m.w.n { if p.e[i] <= fermi { s += w[i] } }; s
+}
+// The charge that flows is that of electrons, -e, hence the sign. axis 2: sigma_xy, axis 0: sigma_yz, axis 1: sigma_zx, in S/cm
+fn anomalous_hall(m: Material, axis: int, mesh: [int], energies: [float], eta: float) -> Hall {
+  let h = hall(m, [identity(m.w.n)], (axis + 1) % 3, (axis + 2) % 3, mesh, energies, eta); Hall(h.energies, [-1.0 * h.values[0]], h.electrons)
+}
+fn berry_curvature(m: Material, axis: int, k: [float], fermi: float) -> float { -hall_at(m, identity(m.w.n), (axis + 1) % 3, (axis + 2) % 3, k, fermi, 1e-6) }          // of all occupied states, in nm^2
+fn quanta(conductivity: float, thickness: float) -> float { conductivity * thickness * 1e-7 / 3.874045865e-5 }                                                       // sigma_xy of a layer (cell height in nm) in units of e^2/h
+fn fermi_energy(h: Hall, electrons: float) -> float {                      // where the number of electrons is reached, between two of the energies
+  for i in 1..len(h.energies) { if h.electrons[i] >= electrons { let a = h.electrons[i - 1]; let b = h.electrons[i]; return h.energies[i - 1] + (h.energies[i] - h.energies[i - 1]) * (if b > a { max(0.0, (electrons - a) / (b - a)) } else { 1.0 }) } }
+  panic("the energies don't reach {electrons} electrons"); 0.0
+}

@@ -35,7 +35,8 @@
     const gc = (() => {
       const BL = 65536, CELLS = 4096, FREE = 0, LARGE = -1, REST = -2, first = new Map(); let base = 0, n = 0, size = [], cls = [], span = [], marks = new Uint8Array(CELLS * 64), pool = [], since = 0, live = 0, count = 0, grey = [], u32;
       const floor = (collectKB === undefined ? 65536 : collectKB) * 1024; let limit = floor;
-      const bytesOfClass = (c) => (c % 129 === 0 ? 16 : (c % 129) * 16);
+      const MID = [4096, 8192, 16384, 32768], mid = [0, 0, 0, 0];             // classes 258..261: longer lists, several in one block
+      const bytesOfClass = (c) => (c >= 258 ? MID[c - 258] : c % 129 === 0 ? 16 : (c % 129) * 16);
       const add = (k) => { const b = n; if ((base + (n + k) * BL) > (limitMB || 1024) * 1048576) panic("out of memory", 0); const need = base + (n + k) * BL - mem.buffer.byteLength; if (need > 0) mem.grow(Math.ceil(Math.max(need, Math.min(16 * BL, mem.buffer.byteLength)) / BL)); fresh(); n += k; if (marks.length < n * CELLS) { const m = new Uint8Array(2 * n * CELLS); m.set(marks); marks = m; } return b; };
       const ask = () => { if (since > limit) dv.setUint32(8, 1, true); };
       return {
@@ -51,14 +52,15 @@
         },
         map() { fresh(); const p = dv.getUint32(16, true) || N(this.refill(0)); dv.setUint32(16, dv.getUint32(p, true), true); return B(p); },
         big(bytes) {
+          for (let i = 0; i < 4; i++) if (bytes <= MID[i]) { fresh(); const p = mid[i] || N(this.refill(258 + i)); fresh(); mid[i] = dv.getUint32(p, true); return B(p); }
           const k = Math.ceil(bytes / BL); let b = -1; if (k === 1 && pool.length) b = pool.pop(); else if (pool.length >= k) { pool.sort((x, y) => x - y); for (let i = 0, r = 0; i < pool.length; i++) { r = i && pool[i] === pool[i - 1] + 1 ? r + 1 : 1; if (r === k) { b = pool[i - k + 1]; pool.splice(i - k + 1, k); break; } } }
-          if (b < 0) b = add(k); size[b] = LARGE; span[b] = k; for (let i = 1; i < k; i++) { size[b + i] = REST; span[b + i] = b; } since += bytes; ask(); return B(base + b * BL);
+          if (b < 0) b = add(k); size[b] = LARGE; span[b] = k; for (let i = 1; i < k; i++) { size[b + i] = REST; span[b + i] = b; } since += k * BL; ask(); return B(base + b * BL);
         },
         collect() {
           fresh(); count++; live = 0; dv.setUint32(8, 0, true); u32 = new Uint32Array(mem.buffer); marks.fill(0, 0, n * CELLS); const end = base + n * BL;
           const look = (lo, hi) => {
             if (hi !== 0 || lo < base || lo >= end) return; let o = lo - base, b = Math.floor(o / BL), s = size[b]; if (s === FREE || s === undefined) return; if (s === REST) { b = span[b]; s = LARGE; }
-            const i = s === LARGE ? 0 : Math.floor((o % BL) / s); if (marks[b * CELLS + i]) return; marks[b * CELLS + i] = 1; const len = s === LARGE ? span[b] * BL : s; live += len; if (cls[b] > 129 && s !== LARGE) return; grey.push(base + b * BL + i * (s === LARGE ? 0 : s), s === LARGE || cls[b] ? len : -1);
+            const i = s === LARGE ? 0 : Math.floor((o % BL) / s); if (marks[b * CELLS + i]) return; marks[b * CELLS + i] = 1; const len = s === LARGE ? span[b] * BL : s; live += len; if (cls[b] > 129 && cls[b] < 258 && s !== LARGE) return; grey.push(base + b * BL + i * (s === LARGE ? 0 : s), s === LARGE || cls[b] ? len : -1);
           };
           const big = (v) => { if (v >= 0n && v < 4294967296n) look(N(v), 0); };
           for (let p = 2080 >> 2, e = ex.sp.value >> 2; p < e; p += 2) look(u32[p], u32[p + 1]);
@@ -73,7 +75,7 @@
             else if (s !== REST) pool.push(b);
           }
           for (let c = 0; c < 258; c++) { dv.setUint32(16 + 8 * c, 0, true); dv.setUint32(20 + 8 * c, 0, true); }
-          since = 0; limit = Math.max(floor, live);
+          mid.fill(0); since = 0; limit = Math.max(floor, live);
         },
       };
     })();

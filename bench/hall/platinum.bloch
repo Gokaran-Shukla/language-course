@@ -1,0 +1,6 @@
+// Spin and orbital Hall conductivity of platinum; run from the main folder: ./ember.sh run bench/hall/platinum.bloch
+// Compare the second column with bench/hall/postw90_pt_40.dat, made by Wannier90's postw90 from the same DFT data (mesh 40, eta 0.05 eV).
+let m = material("assets/samples/Pt_tb.dat")
+let h = hall(m, [spin(m, 2, "interleaved"), moment(m, ["s", "p", "d"], 2, "interleaved")], 0, 1, [40, 40, 40], linspace(6.0, 26.0, 41), 0.05)
+print("E (eV), spin, orbital (hbar/e S/cm), electrons")
+for i in 0..41 { print(h.energies[i], h.values[0][i], h.values[1][i], h.electrons[i]) }
