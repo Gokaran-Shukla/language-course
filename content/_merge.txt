@@ -418,8 +418,8 @@ plain: A language for one field can check what a general one can't know: here un
 can: treat units as types
 can: translate new notation into known trees
 can: compare numerical programs fairly
-second: 30.2 30.4
-words: unit of measure, dimension, syntactic sugar, Hermitian matrix, Householder reflection, Jacobi rotation
+second: 30.2 30.4 30.7
+words: unit of measure, dimension, syntactic sugar, Hermitian matrix, Householder reflection, Jacobi rotation, sparse matrix, Lanczos method
 all: Put the knowledge of the field into the language, and nothing else.
 parr | shows many small languages that live in one field.
 scott | tells how languages for special purposes grew.

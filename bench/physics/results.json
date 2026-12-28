@@ -39,5 +39,13 @@
   "Python + NumPy": 0.323,
   "Julia, warm": 0.168,
   "NumPy, warm": 0.229
+ },
+ "ground": {
+  "Bloch with LAPACK": 16.773,
+  "Python + SciPy": 23.269
+ },
+ "fermi": {
+  "Bloch with LAPACK": 4.858,
+  "Python + SciPy": 1.839
  }
 }

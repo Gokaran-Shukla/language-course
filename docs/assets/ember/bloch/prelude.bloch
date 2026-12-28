@@ -166,11 +166,12 @@ fn eigh(h: Matrix) -> Eigen {
       for r in 0..n { let u = Complex(qr[r * n + i], qi[r * n + i]) * ph; qr[r * n + i] = u.re; qi[r * n + i] = u.im } }
   }
   let zr = transpose(q).re; let zi = transpose(q).im                       // row by row, so that the rotations run along the memory
+  var size = 0.0; for i in 0..n { size = max(size, abs(d[i]) + abs(e[i])) }
   for l in 0..n {
     var steps = 0
     while true {
       var m = l
-      while m < n - 1 { let dd = abs(d[m]) + abs(d[m + 1]); if abs(e[m]) <= 2.3e-16 * dd { break }; m += 1 }
+      while m < n - 1 { if abs(e[m]) <= 2.3e-16 * size { break }; m += 1 }
       if m == l { break }
       steps += 1; if steps > 60 { panic("eigh didn't converge") }
       var g = (d[l + 1] - d[l]) / (2.0 * e[l]); var r = sqrt(g * g + 1.0)

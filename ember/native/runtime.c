@@ -283,7 +283,7 @@ void em__mon_wake(i64 x) { Monitor *m = (Monitor *)x; if (!m->waiting) return; p
    answer is 0, and the library of Bloch calculates by itself. EMBER_LAPACK is the path of a library, or "none".
    Whole numbers are passed as 64 bits with small values: on little-endian machines that's right for libraries with 32 bits as well. */
 typedef void (*Fortran)();
-static Fortran zheevd, zgesv, zgemm; static pthread_once_t looked = PTHREAD_ONCE_INIT;
+static Fortran zheevd, zgesv, zgemm, zgbtrf, zgbtrs; static pthread_once_t looked = PTHREAD_ONCE_INIT;
 static Fortran symbol(void *lib, const char *name) {
   const char *form[] = {"%s_", "scipy_%s_", "scipy_%s_64_", "%s_64_", "%s"}; char s[64];
   for (int i = 0; i < 5; i++) { snprintf(s, sizeof s, form[i], name); void *p = dlsym(lib, s); if (p) return (Fortran)p; }
@@ -294,7 +294,7 @@ static void find_lapack(void) {
   if (own && !strcmp(own, "none")) return;
   for (int i = own && *own ? -1 : 0; i < 7; i++) {
     void *lib = dlopen(i < 0 ? own : names[i], RTLD_NOW | RTLD_LOCAL); if (!lib) continue;
-    zheevd = symbol(lib, "zheevd"); zgesv = symbol(lib, "zgesv"); zgemm = symbol(lib, "zgemm"); if (zheevd && zgesv) return;
+    zheevd = symbol(lib, "zheevd"); zgesv = symbol(lib, "zgesv"); zgemm = symbol(lib, "zgemm"); zgbtrf = symbol(lib, "zgbtrf"); zgbtrs = symbol(lib, "zgbtrs"); if (zheevd && zgesv) return;
   }
 }
 /* two lists (real and imaginary parts, row by row) <-> one array as Fortran wants it: column by column, real and imaginary part side by side */
@@ -307,11 +307,27 @@ static void unpack(double *z, List *re, List *im, i64 rows, i64 cols) {
   double *x = (double *)re->at, *y = (double *)im->at;
   for (i64 i = 0; i < rows; i++) for (i64 j = 0; j < cols; j++) { double *p = z + 2 * (j * rows + i); x[i * cols + j] = p[0]; y[i * cols + j] = p[1]; }
 }
+/* a factorised band matrix */
+typedef struct { i64 n, band, lead; double *a; i64 *piv; } Band;
+static i64 band_factor(i64 n, i64 b, i64 count, List **p) {
+  Band *f = calloc(1, sizeof *f); f->n = n; f->band = b; f->lead = 3 * b + 1; f->a = calloc((size_t)f->lead * n, 16); f->piv = calloc(n, 8); i64 info = 0;
+  if (!f->a || !f->piv) { free(f->a); free(f->piv); free(f); return 0; }
+  double *row = (double *)p[0]->at, *col = (double *)p[1]->at, *re = (double *)p[2]->at, *im = (double *)p[3]->at, e = *(double *)p[4]->at;
+  for (i64 q = 0; q < count; q++) { i64 i = row[q], j = col[q]; double *z = f->a + 2 * (j * f->lead + 2 * b + i - j); z[0] += re[q]; z[1] += im[q]; }
+  for (i64 i = 0; i < n; i++) f->a[2 * (i * f->lead + 2 * b)] -= e;
+  zgbtrf(&n, &n, &b, &b, f->a, &f->lead, f->piv, &info);
+  if (info) { free(f->a); free(f->piv); free(f); return 0; }                                                   /* E is exactly an eigenvalue: the caller takes another way */
+  return (i64)f;
+}
 /* 1: eigenvalues of a (n x n), parts = [re, im, values]; the vectors replace a.   2: a x = b, b is n x m, parts = [a.re, a.im, b.re, b.im, det]; x replaces b.
+   4: factorise the band matrix a - E, parts = [row, column, re, im, [E]] with k entries, m = width of the band; returns its number.  5: solve with number m, parts = [x].  6: forget number m.
    3: c = a b with n x k times k x m, parts = [a.re, a.im, b.re, b.im, c.re, c.im]. Returns 1 if it was done. */
 i64 em__lapack(i64 op, i64 n, i64 m, i64 k, i64 parts) {
-  pthread_once(&looked, find_lapack); if (op == 3 ? !zgemm : !zheevd) return 0;
+  pthread_once(&looked, find_lapack); if (op == 3 ? !zgemm : op > 3 ? !zgbtrf || !zgbtrs : !zheevd) return 0;
+  if (op == 6) { Band *f = (Band *)m; free(f->a); free(f->piv); free(f); return 1; }
   List **p = (List **)((List *)parts)->at; volatile i64 seen = parts; i64 info = 0; (void)seen;
+  if (op == 4) return band_factor(n, m, k, p);
+  if (op == 5) { Band *f = (Band *)m; i64 one = 1; zgbtrs("N", &f->n, &f->band, &f->band, &one, f->a, &f->lead, f->piv, (double *)p[0]->at, &f->n, &info, (i64)1); return 1; }
   if (op == 1) {
     double *a = pack(p[0], p[1], n, n), w1[2], r1; i64 l = -1, i1 = 0;
     zheevd("V", "L", &n, a, &n, (double *)p[2]->at, w1, &l, &r1, &l, &i1, &l, &info, (i64)1, (i64)1);          /* first question: how much room do you need? */

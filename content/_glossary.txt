@@ -182,3 +182,6 @@ parked thread :: A thread that has saved its registers and waits until the colle
 partial escape analysis :: Creating an object only in those branches in which it's really needed.
 Hermitian matrix :: A matrix that equals its own conjugate transpose; its eigenvalues are real.
 thread :: A sequence of steps with its own stack; several of them share one memory and can run on different cores.
+sparse matrix :: A matrix of which only the numbers that aren't zero are stored.
+Lanczos method :: Finds a few eigenvalues of a very large matrix from products of the matrix with vectors.
+shift-and-invert :: Working with the inverse of H - E, so that the levels near E become the largest.

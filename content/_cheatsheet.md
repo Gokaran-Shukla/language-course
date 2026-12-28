@@ -73,6 +73,9 @@ print((kB * 300 K) as meV)                       // a plain number
 let z = 1.0 + 2.0i; print(z * conj(z), mag(z))   // complex numbers
 let H = matrix([[1.0 + 0.0i, 0.0 - 1.0i], [0.0 + 1.0i, 2.0 + 0.0i]])
 let e = eigh(H); print(e.values)                 // eigenvalues, ascending; e.vectors has the vectors in its columns
+
+let b = hoppings(400); for i in 0..399 { hop(b, i, i + 1, Complex(-1.0, 0.0)) }
+print(lowest(sparse(b), 2).values)               // a few states of a very large sparse matrix; also closest(H, energy, n)
 ```
 
 ## On the command line

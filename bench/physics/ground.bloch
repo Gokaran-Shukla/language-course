@@ -1,0 +1,10 @@
+// The ten lowest states of a lattice with 102 400 sites in a magnetic field, with disorder.
+fn lattice(w: int, l: int, flux: float, dis: float) -> Sparse {
+  let b = hoppings(w * l); var x = 42
+  for i in 0..w { for j in 0..l { let s = i * l + j; x = (x * 1103515245 + 12345) % 2147483648; onsite(b, s, dis * (float(x) / 2147483648.0 - 0.5))
+    if i + 1 < w { hop(b, s, s + l, Complex(-1.0, 0.0)) }; if j + 1 < l { hop(b, s, s + 1, -1.0 * cis(2.0 * pi * flux * float(i))) } } }
+  sparse(b)
+}
+let h = lattice(320, 320, 0.125, 1.0)
+let s = lowest(h, 10)
+print(join(map(sort(s.values), |v| str(floor(v * 1000000.0 + 0.5) / 1000000.0)), " "))

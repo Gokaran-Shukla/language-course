@@ -2,6 +2,7 @@
 A[i, j], imaginary numbers such as 2.0i, and plots. Everything new is translated into trees that Ember already knows. MIT License."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from .. import checker as C
@@ -31,7 +32,7 @@ NAMED = {"Length": "nm", "Energy": "eV", "Time": "fs", "Charge": "e", "Temperatu
 def unit(text: str):
     """m/s^2 -> (factor, exponents)"""
     f, dims, sign, i = 1.0, [0] * 5, 1, 0
-    for part in __import__("re").findall(r"[*/]|[^*/]+", text):
+    for part in re.findall(r"[*/]|[^*/]+", text):
         if part in "*/": sign = 1 if part == "*" else -1; continue
         n, _, p = part.partition("^"); p = sign * int(p or 1)
         if n == "1": continue
@@ -57,6 +58,9 @@ def symbol(d):
 
 
 C.QUANTITY = called
+
+
+LARGE = re.compile(r"\b(hoppings|sparse|lowest|closest|density|wannier|wannier_text|Sparse|Wannier|crystal)\b")          # only programs with these names pay for compiling large.bloch
 
 
 class BlochParser(Parser):
@@ -160,4 +164,5 @@ def check(src: str, folder=None, keywords=None):
     from .. import _HERE
     items = modules.load(src, keywords, folder, BlochParser)
     lib = modules.library(_HERE / "prelude.em") + modules.library(HERE / "prelude.bloch", BlochParser)
+    if any(LARGE.search(text) for text in [src] + [f[1] for f in lexer.FILES if f and f[0].endswith((".em", ".bloch"))]): lib += modules.library(HERE / "large.bloch", BlochParser)
     return BlochChecker(items, lib)

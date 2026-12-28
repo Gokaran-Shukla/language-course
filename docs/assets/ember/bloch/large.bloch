@@ -1,0 +1,256 @@
+// Large systems: sparse matrices, a few eigenvalues of very large ones, the density of states, and models from Wannier90.
+// Loaded only if a program uses one of these names. Vectors are lists with real and imaginary parts side by side: re0, im0, re1, im1 ...
+
+// ---- sparse matrices: only the numbers that aren't zero, row by row
+struct Hoppings { n: int, row: [int], col: [int], re: [float], im: [float] }
+struct Sparse { n: int, start: [int], col: [int], re: [float], im: [float] }
+fn hoppings(n: int) -> Hoppings { Hoppings(n, [], [], [], []) }
+fn put(b: Hoppings, i: int, j: int, z: Complex) {
+  if i < 0 or i >= b.n or j < 0 or j >= b.n { panic("site {i} or {j} is outside of a system with {b.n} sites") }
+  push(b.row, i); push(b.col, j); push(b.re, z.re); push(b.im, z.im)
+}
+fn onsite(b: Hoppings, i: int, e: float) { put(b, i, i, Complex(e, 0.0)) }
+fn hop(b: Hoppings, i: int, j: int, t: Complex) { put(b, i, j, t); put(b, j, i, conj(t)) }         // and the way back, so that H stays Hermitian
+fn sparse(b: Hoppings) -> Sparse {                                         // sort by rows and columns, and add up what falls on the same place
+  let n = b.n; let m = len(b.row)
+  let by_col = order_by(b.col, range(0, m), n); let o = order_by(b.row, by_col, n)
+  let start = [0; n + 1]; let col: [int] = []; let re: [float] = []; let im: [float] = []; var last = -1; var row = 0
+  for k in o {
+    while row < b.row[k] { row += 1; start[row] = len(col); last = -1 }
+    if b.col[k] == last { re[len(re) - 1] += b.re[k]; im[len(im) - 1] += b.im[k] } else { last = b.col[k]; push(col, last); push(re, b.re[k]); push(im, b.im[k]) }
+  }
+  while row < n { row += 1; start[row] = len(col) }
+  Sparse(n, start, col, re, im)
+}
+fn order_by(key: [int], of: [int], n: int) -> [int] {                      // counting sort: stable, one walk
+  let at = [0; n + 1]; for k in of { at[key[k] + 1] += 1 }; for i in 0..n { at[i + 1] += at[i] }
+  let out = [0; len(of)]; for k in of { out[at[key[k]]] = k; at[key[k]] += 1 }; out
+}
+fn dense(h: Sparse) -> Matrix { let a = zeros(h.n, h.n); for i in 0..h.n { for k in h.start[i]..h.start[i + 1] { a[i, h.col[k]] = Complex(h.re[k], h.im[k]) } }; a }
+fn *(h: Sparse, v: [Complex]) -> [Complex] { let x: [float] = []; for z in v { push(x, z.re); push(x, z.im) }; let y = [0.0; 2 * h.n]; times(h, 1.0, x, 0.0, 0.0, y); map(range(0, h.n), |i| Complex(y[2 * i], y[2 * i + 1])) }
+fn times(h: Sparse, f: float, x: [float], g: float, s: float, y: [float]) {                         // y = f H x + g x + s y
+  let c = if h.start[h.n] < 150000 { 1 } else { min(cores(), 16) }; if c == 1 { some_rows(h, 0, h.n, f, x, g, s, y); return }
+  let ts = map(range(0, c), |p| spawn(|| { some_rows(h, p * h.n / c, (p + 1) * h.n / c, f, x, g, s, y); 0 })); for t in ts { wait(t) }                                 // each task writes to its own part of y
+}
+fn some_rows(h: Sparse, from: int, to: int, f: float, x: [float], g: float, s: float, y: [float]) {
+  let col = h.col; let re = h.re; let im = h.im; let start = h.start; var k = start[from]
+  for i in from..to {
+    let end = start[i + 1]; var a = 0.0; var b = 0.0
+    while k < end { let j = 2 * col[k]; let u = re[k]; let v = im[k]; let p = x[j]; let q = x[j + 1]; a += u * p - v * q; b += u * q + v * p; k += 1 }
+    let i2 = 2 * i; y[i2] = f * a + g * x[i2] + s * y[i2]; y[i2 + 1] = f * b + g * x[i2 + 1] + s * y[i2 + 1]
+  }
+}
+fn reach(h: Sparse) -> [float] {                                           // no eigenvalue lies outside (Gershgorin)
+  var lo = 1e300; var hi = -1e300
+  for i in 0..h.n { var d = 0.0; var r = 0.0; for k in h.start[i]..h.start[i + 1] { if h.col[k] == i { d += h.re[k] } else { r += sqrt(h.re[k] * h.re[k] + h.im[k] * h.im[k]) } }; lo = min(lo, d - r); hi = max(hi, d + r) }
+  [lo - 1e-3 * (hi - lo) - 1e-9, hi + 1e-3 * (hi - lo) + 1e-9]
+}
+
+// ---- small tools for long vectors
+fn chance(seed: [int]) -> float { seed[0] = (seed[0] * 1103515245 + 12345) % 2147483648; float(seed[0]) / 2147483648.0 - 0.5 }
+fn noise(n: int, seed: [int]) -> [float] { let v = [0.0; n]; for i in 0..n { v[i] = chance(seed) }; v }
+fn dot2(a: [float], b: [float]) -> Complex { var x = 0.0; var y = 0.0; var i = 0; let n = len(a); while i < n { let p = a[i]; let q = a[i + 1]; let r = b[i]; let s = b[i + 1]; x += p * r + q * s; y += p * s - q * r; i += 2 }; Complex(x, y) }
+fn take_away(w: [float], c: Complex, v: [float]) { let a = c.re; let b = c.im; var i = 0; let n = len(w); while i < n { let p = v[i]; let q = v[i + 1]; w[i] -= a * p - b * q; w[i + 1] -= a * q + b * p; i += 2 } }
+fn shrink(w: [float], s: float) { for i in 0..len(w) { w[i] *= s } }
+fn mix(v: [[float]], y: Matrix, cols: int) -> [[float]] {                  // new vectors: sums of the old ones, in pieces that fit into the cache
+  let n = len(v[0]); let out: [[float]] = []; for _c in 0..cols { push(out, [0.0; n]) }
+  var from = 0
+  while from < n {
+    let to = min(n, from + 512)
+    for c in 0..cols { let o = out[c]; for r in 0..y.n { let a = y.re[r * y.m + c]; let b = y.im[r * y.m + c]; let u = v[r]; var i = from
+      while i < to { let p = u[i]; let q = u[i + 1]; o[i] += a * p - b * q; o[i + 1] += a * q + b * p; i += 2 } } }
+    from = to
+  }
+  out
+}
+
+// ---- a filter: a polynomial of H that makes the wanted states large and all others small. Chebyshev's polynomials need only H times a vector.
+struct Filter { h: Sparse, mid: float, half: float, c: [float] }          // sum over j of c[j] T_j((H - mid) / half)
+fn pass(f: Filter, x: [float]) -> [float] {
+  let g = -f.mid / f.half; let s = 1.0 / f.half; var a = 1.0 * x; var b = [0.0; len(x)]; let n = len(f.c); let only_last = f.c[0] == 0.0
+  times(f.h, s, a, g, 0.0, b); let y = if only_last { [] } else { f.c[0] * x }
+  for j in 1..n {
+    if not only_last { let c = f.c[j]; for i in 0..len(y) { y[i] += c * b[i] } }
+    if j + 1 < n { times(f.h, 2.0 * s, b, 2.0 * g, -1.0, a); let t = a; a = b; b = t }
+  }
+  if only_last { b } else { y }
+}
+fn jackson(j: int, n: int) -> float { let q = pi / float(n + 1); (float(n - j + 1) * cos(float(j) * q) + sin(float(j) * q) / tan(q)) / float(n + 1) }
+
+// ---- Lanczos with thick restarts: k eigenvalues that the filter makes largest. Never keeps more than m vectors.
+struct States { values: [float], vectors: [[float]], error: float }
+fn state(s: States, i: int) -> [Complex] { map(range(0, len(s.vectors[i]) / 2), |r| Complex(s.vectors[i][2 * r], s.vectors[i][2 * r + 1])) }
+fn weights(s: States, i: int) -> [float] { let v = s.vectors[i]; map(range(0, len(v) / 2), |r| v[2 * r] * v[2 * r] + v[2 * r + 1] * v[2 * r + 1]) }        // the probability on each site
+// act: a function of H as an operator; both: very negative values are wanted as well as very large ones
+fn krylov(h: Sparse, act: fn([float]) -> [float], both: bool, k: int, m: int, locked: [[float]], seed: [int], better: fn(float, float) -> bool, tolerance: float, rounds: int) -> States {
+  let n2 = 2 * h.n; var v: [[float]] = []; var t = zeros(m, m); var w = noise(n2, seed); var kept = 0; var round = 0
+  let clean = |w: [float], v: [[float]]| { for u in locked { take_away(w, dot2(u, w), u) }; for u in v { take_away(w, dot2(u, w), u) }; 0 }
+  while true {
+    for j in kept..m {
+      var size = norm(w); var tries = 0
+      if size == 0.0 or j == kept { clean(w, v); size = norm(w) }
+      while size < 1e-10 and tries < 5 { w = noise(n2, seed); clean(w, v); size = norm(w); tries += 1 }                                      // the space is used up: begin somewhere else
+      shrink(w, 1.0 / size); push(v, w); w = act(w); let before = norm(w)
+      for u in locked { take_away(w, dot2(u, w), u) }
+      for i in 0..j + 1 { let c = dot2(v[i], w); take_away(w, c, v[i]); t[i, j] = c; t[j, i] = conj(c) }
+      if norm(w) < 0.5 * before { for u in locked { take_away(w, dot2(u, w), u) }; for i in 0..j + 1 { let c = dot2(v[i], w); take_away(w, c, v[i]); if i == j { t[j, j] += Complex(c.re, 0.0) } } }
+      if norm(w) < 1e-13 * before { w = [0.0; n2] }
+    }
+    round += 1; let e = eigh(t); let y = zeros(m, m)
+    let o = if both { sort_by(range(0, m), |i, j| abs(e.values[i]) > abs(e.values[j])) } else { map(range(0, m), |i| m - 1 - i) }; for r in 0..m { for c in 0..m { y[r, c] = e.vectors[r, o[c]] } }
+    let rest = norm(w); var worst = 0.0; for i in 0..k { worst = max(worst, rest * mag(y[m - 1, i]) / (if both { abs(e.values[o[i]]) } else { abs(e.values[o[0]]) })) }
+    if worst < tolerance or round >= rounds {                              // done: the eigenvalues of H itself in the space that was found
+      let p = min(m, k + 2); let q = mix(v, y, p); let hq = map(q, |u| { let o = [0.0; n2]; times(h, 1.0, u, 0.0, 0.0, o); o }); let g = zeros(p, p)
+      for i in 0..p { for j in 0..p { g[i, j] = dot2(q[i], hq[j]) } }
+      let r = eigh(0.5 * (g + dagger(g))); let order = sort_by(range(0, p), |i, j| better(r.values[i], r.values[j])); let z = zeros(p, k)
+      for c in 0..k { for i in 0..p { z[i, c] = r.vectors[i, order[c]] } }
+      let x = mix(q, z, k); let hx = mix(hq, z, k); let values = map(range(0, k), |c| r.values[order[c]]); var bad = 0.0
+      for c in 0..k { take_away(hx[c], Complex(values[c], 0.0), x[c]); bad = max(bad, norm(hx[c])) }
+      return States(values, x, bad)
+    }
+    kept = min(k + (m - k) / 2, m - 2); v = mix(v, y, kept); t = zeros(m, m); for i in 0..kept { t[i, i] = Complex(e.values[o[i]], 0.0) }
+  }
+  States([], [], 0.0)
+}
+fn join_states(a: States, b: States, k: int, better: fn(float, float) -> bool) -> States {
+  let v = concat_lists(a.values, b.values); let x = concat_lists(a.vectors, b.vectors); let o = sort_by(range(0, len(v)), |i, j| better(v[i], v[j]))
+  States(map(range(0, k), |i| v[o[i]]), map(range(0, k), |i| x[o[i]]), max(a.error, b.error))
+}
+fn concat_lists[T](a: [T], b: [T]) -> [T] { let o: [T] = []; for x in a { push(o, x) }; for x in b { push(o, x) }; o }
+// Lanczos sees only one state of several with the same energy. So search again beside the states that were found, until nothing better turns up.
+fn complete(h: Sparse, act: fn([float]) -> [float], both: bool, k: int, m: int, seed: [int], better: fn(float, float) -> bool, tolerance: float, width: float) -> States {
+  var s = krylov(h, act, both, k, m, [], seed, better, tolerance, 300); var found = s.vectors; var tries = 0
+  while len(found) + 3 < h.n and tries < 3 * k + 3 {                      // (levels closer than a ten-millionth of the band width count as one)
+    let size = min(if both { 14 } else { 30 }, h.n - len(found)); let sketch = krylov(h, act, both, 1, size, found, seed, better, 1e-3, 20)                          // roughly is enough to see whether there's one
+    if sketch.values[0] != s.values[k - 1] and not better(sketch.values[0], s.values[k - 1]) and sketch.error < 0.2 * abs(sketch.values[0] - s.values[k - 1]) { break }
+    let more = krylov(h, act, both, 1, size, found, seed, better, tolerance, 300); found = concat_lists(found, more.vectors); tries += 1
+    if not better(more.values[0], s.values[k - 1]) or abs(more.values[0] - s.values[k - 1]) <= 1e-7 * width { break }
+    s = join_states(s, more, k, better)
+  }
+  s
+}
+fn small_case(h: Sparse, k: int, better: fn(float, float) -> bool) -> States {
+  let e = eigh(dense(h)); let o = sort_by(range(0, h.n), |i, j| better(e.values[i], e.values[j])); let one_by_one = |c: int| { let v: [float] = []; for z in column(e.vectors, c) { push(v, z.re); push(v, z.im) }; v }
+  States(map(range(0, k), |i| e.values[o[i]]), map(range(0, k), |i| one_by_one(o[i])), 1e-14)
+}
+fn lowest(h: Sparse, k: int) -> States {                                   // the k lowest eigenvalues, with their states
+  if k < 1 or k > h.n { panic("a system with {h.n} sites doesn't have {k} lowest states") }
+  let less = |a: float, b: float| a < b; if h.n < 200 or k > h.n / 8 { return small_case(h, k, less) }
+  let r = reach(h); let seed = [42]; let m = 2 * k + 20; let width = r[1] - r[0]
+  let look = krylov(h, |x| pass(Filter(h, 0.5 * (r[0] + r[1]), -0.5 * width, [0.0, 1.0]), x), false, k + 5, m, [], seed, less, 0.0, 2)                            // where do the unwanted ones begin?
+  let a = look.values[k + 4]; let gap = max(a - look.values[0], 1e-6 * width); let degree = max(4, min(300, floor_int(9.0 * sqrt((r[1] - a) / gap))))
+  let c = [0.0; degree + 1]; c[degree] = 1.0; let f = Filter(h, 0.5 * (a + r[1]), -0.5 * (r[1] - a), c)
+  // The filter is steep: a small error in p(H) is a much smaller one in H. With d = degree the slope is at least d * d.
+  complete(h, |x| pass(f, x), false, k, m, seed, less, min(1e-4, 2e-10 * float(degree * degree)), width)
+}
+fn floor_int(x: float) -> int { int(floor(x)) }
+fn closest(h: Sparse, energy: float, k: int) -> States {                   // the k eigenvalues nearest to an energy, for example the Fermi energy
+  if k < 1 or k > h.n { panic("a system with {h.n} sites doesn't have {k} states") }
+  let near = |a: float, b: float| abs(a - energy) < abs(b - energy); if h.n < 200 or k > h.n / 8 { return small_case(h, k, near) }
+  let r = reach(h); let half = 0.5 * (r[1] - r[0]); let mid = 0.5 * (r[0] + r[1])
+  let lu = factor(h, energy + 2.7e-6 * half); if lu.id != 0 {                              // the best way, if there's LAPACK and enough memory: (H - E)^-1 makes the nearest states by far the largest. (Exactly on a level it would be infinite: so a little beside it.)
+    let s = complete(h, |x| lu_solve(lu, x), true, k, min(2 * k + 10, k + 40), [42], near, 1e-10, 2.0 * half); _lapack(6, 0, lu.id, 0, []); return s
+  }
+  let e = (energy - mid) / half; if abs(e) >= 1.0 { panic("the energy {energy} lies outside of all bands") }
+  let mu = moments(h, 200, 4, mid, half); var count = 0.0; var w = 0.002; let want = float(k + 34) / float(h.n)                            // how wide is a window with somewhat more than k states?
+  while w < 2.0 { count = share(mu, e - w, e + w); if count > want { break }; w *= 1.15 }
+  w *= min(1.0, want / max(count, 1e-9)); let degree = max(40, min(20000, floor_int(6.0 / w))); let x = arccos(e); let c = [0.0; degree + 1]
+  var top = 0.0; for j in 0..degree + 1 { c[j] = (if j == 0 { 1.0 } else { 2.0 }) * jackson(j, degree) * cos(float(j) * x); top += c[j] * cos(float(j) * x) }
+  for j in 0..degree + 1 { c[j] /= top }; let f = Filter(h, mid, half, c)
+  complete(h, |x| pass(f, x), false, k, min(h.n - 1, 2 * k + 90), [42], near, 1e-8, 2.0 * half)
+}
+// Order the sites so that neighbours get near numbers (Cuthill and McKee), and factorise the band matrix H - E with LAPACK
+struct Factor { id: int, place: [int], band: int }
+fn factor(h: Sparse, energy: float) -> Factor {
+  let n = h.n; let degree = map(range(0, n), |i| h.start[i + 1] - h.start[i]); let by_degree = order_by(degree, range(0, n), fold(degree, 0, |a, b| max(a, b)) + 1)
+  let place = [-1; n]; let queue: [int] = []; var head = 0
+  for first in by_degree { if place[first] < 0 {
+    place[first] = len(queue); push(queue, first)
+    while head < len(queue) { let i = queue[head]; head += 1; let next: [int] = []; for q in h.start[i]..h.start[i + 1] { let j = h.col[q]; if place[j] < 0 { place[j] = 0; push(next, j) } }
+      for j in sort_by(next, |a, b| degree[a] < degree[b]) { place[j] = len(queue); push(queue, j) } }
+  } }
+  var band = 0; for i in 0..n { for q in h.start[i]..h.start[i + 1] { band = max(band, abs(place[i] - place[h.col[q]])) } }
+  if float(3 * band + 1) * float(n) > 2.5e8 { return Factor(0, place, band) }                                                               // more than 4 GB
+  let row: [float] = []; let col: [float] = []; for i in 0..n { for q in h.start[i]..h.start[i + 1] { push(row, float(place[i])); push(col, float(place[h.col[q]])) } }
+  Factor(_lapack(4, n, band, len(row), [row, col, h.re, h.im, [energy]]), place, band)
+}
+fn lu_solve(f: Factor, x: [float]) -> [float] {
+  let n = len(f.place); let y = [0.0; 2 * n]; for i in 0..n { let p = 2 * f.place[i]; y[p] = x[2 * i]; y[p + 1] = x[2 * i + 1] }
+  _lapack(5, n, f.id, 0, [y]); let z = [0.0; 2 * n]; for i in 0..n { let p = 2 * f.place[i]; z[2 * i] = y[p]; z[2 * i + 1] = y[p + 1] }; z
+}
+fn arccos(x: float) -> float { atan2(sqrt(1.0 - x * x), x) }
+
+// ---- the density of states, without a single eigenvalue: Chebyshev moments with random vectors
+fn moments(h: Sparse, n: int, vectors: int, mid: float, half: float) -> [float] {
+  let mu = [0.0; n]; let seed = [7]
+  for _v in 0..vectors {
+    let x = [0.0; 2 * h.n]; for i in 0..h.n { let p = 2.0 * pi * chance(seed); x[2 * i] = cos(p); x[2 * i + 1] = sin(p) }
+    var a = 1.0 * x; var b = [0.0; 2 * h.n]; times(h, 1.0 / half, a, -mid / half, 0.0, b)
+    let one_ = 1.0 / (float(h.n) * float(vectors)); mu[0] += one_ * float(h.n); let m1 = dot2(x, b).re; mu[1] += one_ * m1; var j = 1
+    while 2 * j < n {                                                      // two moments for each product
+      mu[2 * j] += one_ * (2.0 * dot2(b, b).re - float(h.n)); times(h, 2.0 / half, b, -2.0 * mid / half, -1.0, a); let t = a; a = b; b = t
+      if 2 * j + 1 < n { mu[2 * j + 1] += one_ * (2.0 * dot2(b, a).re - m1) }; j += 1
+    }
+  }
+  mu
+}
+fn share(mu: [float], a: float, b: float) -> float {                       // the share of all states between a and b
+  let n = len(mu); let x = arccos(max(-1.0, min(1.0, a))); let y = arccos(max(-1.0, min(1.0, b))); var s = mu[0] * (x - y)
+  for j in 1..n { let q = float(j); s += 2.0 * jackson(j, n) * mu[j] * (sin(q * x) - sin(q * y)) / q }; s / pi
+}
+struct Curve { x: [float], y: [float] }
+fn density(h: Sparse, resolution: int) -> Curve {                          // states per site and unit of energy; resolution = number of moments
+  let r = reach(h); let half = 0.5 * (r[1] - r[0]); let mid = 0.5 * (r[0] + r[1]); let mu = moments(h, resolution, max(1, min(16, 200000 / h.n)), mid, half); let xs: [float] = []; let ys: [float] = []
+  let g = map(range(0, resolution), |j| jackson(j, resolution) * mu[j])
+  for i in 0..401 { let x = -0.995 + 1.99 * float(i) / 400.0; let p = arccos(x); var s = g[0]; for j in 1..resolution { s += 2.0 * g[j] * cos(float(j) * p) }; push(xs, mid + half * x); push(ys, s / (pi * sqrt(1.0 - x * x) * half)) }
+  Curve(xs, ys)
+}
+
+// ---- models from Wannier90: H(R) from the file name_hr.dat
+struct Wannier { n: int, r: [[int]], re: [[float]], im: [[float]] }        // for each lattice vector R a matrix, row by row, already divided by the weight of R
+fn wannier(file: str) -> Wannier { wannier_text(read_file(file)) }
+fn wannier_text(s: str) -> Wannier {
+  let at = [0]; let size = len(s); while at[0] < size and byte(s, at[0]) != 10 { at[0] += 1 }                                                 // the first line is a comment
+  let number = || {
+    var i = at[0]; while i < size and byte(s, i) <= 32 { i += 1 }
+    if i >= size { panic("the file ends too early: it isn't a complete _hr.dat file") }
+    var sign = 1.0; if byte(s, i) == 45 { sign = -1.0; i += 1 }; var v = 0.0; var scale = 1.0; var point = false; var c = 0; let from = i
+    while i < size { c = byte(s, i); if c >= 48 and c <= 57 { v = v * 10.0 + float(c - 48); if point { scale *= 10.0 } } else if c == 46 { point = true } else { break }; i += 1 }
+    if i == from { panic("a number was expected in the _hr.dat file, at character {i}") }
+    v = sign * v / scale
+    if i < size and (c == 69 or c == 101) { var up = 1; var p = 0; i += 1; if byte(s, i) == 45 { up = -1; i += 1 } else if byte(s, i) == 43 { i += 1 }
+      while i < size and byte(s, i) >= 48 and byte(s, i) <= 57 { p = p * 10 + byte(s, i) - 48; i += 1 }; v = v * pow(10.0, float(up * p)) }
+    at[0] = i; v
+  }
+  let whole = || int(floor(number() + 0.5))
+  let n = whole(); let count = whole(); let weight = map(range(0, count), |_i| number()); let rs: [[int]] = []; let re: [[float]] = []; let im: [[float]] = []
+  for q in 0..count {
+    let a = [0.0; n * n]; let b = [0.0; n * n]; let r = [0, 0, 0]
+    for _e in 0..n * n { r[0] = whole(); r[1] = whole(); r[2] = whole(); let i = whole() - 1; let j = whole() - 1; a[i * n + j] = number() / weight[q]; b[i * n + j] = number() / weight[q] }
+    push(rs, r); push(re, a); push(im, b)
+  }
+  Wannier(n, rs, re, im)
+}
+fn at_k(w: Wannier, k: [float]) -> Matrix {                                // H(k); k in units of the reciprocal lattice vectors: [0.5, 0.0, 0.0] is the border of the zone
+  let h = zeros(w.n, w.n); let hr = h.re; let hi = h.im
+  for q in 0..len(w.r) { let r = w.r[q]; let z = cis(2.0 * pi * (k[0] * float(r[0]) + k[1] * float(r[1]) + k[2] * float(r[2]))); let a = w.re[q]; let b = w.im[q]
+    for i in 0..w.n * w.n { hr[i] += z.re * a[i] - z.im * b[i]; hi[i] += z.re * b[i] + z.im * a[i] } }
+  0.5 * (h + dagger(h))
+}
+fn bands(w: Wannier, points: [[float]], steps: int) -> [[float]] {         // along straight lines from point to point: one list for each band
+  let ks: [[float]] = [points[0]]; for p in 1..len(points) { for s in 1..steps + 1 { push(ks, points[p - 1] + (float(s) / float(steps)) * (points[p] - points[p - 1])) } }
+  let e = parallel_map(ks, |k| eigh(at_k(w, k)).values); map(range(0, w.n), |b| map(e, |x| x[b]))
+}
+fn crystal(w: Wannier, cells: [int], closed: [bool]) -> Sparse { sparse(crystal_hoppings(w, cells, closed)) }
+fn crystal_hoppings(w: Wannier, cells: [int], closed: [bool]) -> Hoppings {        // a piece of the crystal; closed: does it continue on the other side? Site of orbital o in cell (a, b, c): ((a * B + b) * C + c) * n + o
+  let b = hoppings(cells[0] * cells[1] * cells[2] * w.n); let to = [0, 0, 0]
+  for q in 0..len(w.r) { let r = w.r[q]; let re = w.re[q]; let im = w.im[q]
+    for x in 0..cells[0] { for y in 0..cells[1] { for z in 0..cells[2] {
+      to[0] = x + r[0]; to[1] = y + r[1]; to[2] = z + r[2]; var inside = true
+      for d in 0..3 { if to[d] < 0 or to[d] >= cells[d] { if closed[d] { to[d] = (to[d] % cells[d] + cells[d]) % cells[d] } else { inside = false } } }
+      if inside { let i0 = ((x * cells[1] + y) * cells[2] + z) * w.n; let j0 = ((to[0] * cells[1] + to[1]) * cells[2] + to[2]) * w.n
+        for i in 0..w.n { for j in 0..w.n { let u = re[i * w.n + j]; let v = im[i * w.n + j]; if abs(u) + abs(v) > 1e-9 { put(b, i0 + i, j0 + j, Complex(u, v)) } } } }
+    } } }
+  }
+  b
+}

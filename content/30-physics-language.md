@@ -192,13 +192,14 @@ check(ssh(1.0, 1.0, 100) < 1e-9, "v = w: a metal")
 
 ## 30.6 How fast is it?
 
-Five typical tasks, each written in the same way in Bloch, C, Julia and Python (sources in [bench/physics](https://github.com/Gokaran-Shukla/language-course/tree/main/bench/physics), all numbers on the [Bloch page](../bloch.html)):
+Seven typical tasks, each written in the same way in Bloch, C, Julia and Python (sources in [bench/physics](https://github.com/Gokaran-Shukla/language-course/tree/main/bench/physics), all numbers on the [Bloch page](../bloch.html)):
 
 - **Haldane model**, Chern number with a million k-points: Bloch 0.29 s, C 0.17 s, Julia 0.16 s (0.69 s with its start), NumPy 0.31 s, Python alone 2.5 s.
 - **Density of states** with Chebyshev polynomials, 40 000 sites: Bloch 0.06 s, C 0.04 s, Julia 0.11 s, NumPy 0.09 s.
 - **Bands of a ribbon**, 100 matrices of 64 × 64: Bloch with its own solver 0.13 s, NumPy 0.03 s, Julia 0.09 s.
 - **Surface Green's function**, matrix products and inversions, 24 × 24: Bloch 0.17 s, NumPy 0.03 s, Julia 0.07 s.
 - **One matrix of 600 × 600**, all eigenvalues and vectors: Bloch 1.29 s, NumPy 0.23 s, Julia 0.17 s.
+- **Very large and sparse** (next section): the ten lowest of 102 400 states: Bloch 17 s, SciPy 23 s; ten states inside the bands of 40 000 sites: Bloch 4.9 s, SciPy 1.8 s.
 
 **Read it honestly.** In loops Bloch keeps up, because the compiler of this course is good at loops. In *linear algebra* it loses by a factor of two to eight: LAPACK and OpenBLAS contain decades of work on caches and vector instructions, and the distance grows with the size of the matrix. Bloch's own advantages lie elsewhere: it starts at once (Julia first has to load and to translate), checks units, and is small enough that you understand every line.
 
@@ -220,6 +221,53 @@ A test compares eigenvectors calculated with LAPACK and with the own solver, num
 - [ ] Eigenvectors depend on the size of the cache
 > Tests should ask for what's *defined*, not for what happens to come out.
 :::
+
+## 30.7 A hundred thousand sites
+
+A matrix for 100 000 sites would have 10¹⁰ numbers: 160 GB. But each site has only a few neighbours. A **sparse** matrix stores just these: for each row the columns and values that aren't zero. All that remains cheap is *H times a vector*. How does one get eigenvalues from this alone?
+
+```bloch
+let n = 2000
+let b = hoppings(n)
+for i in 0..n - 1 { hop(b, i, i + 1, Complex(-1.0, 0.0)) }       // hop also enters the way back
+let H = sparse(b)
+let s = lowest(H, 3)
+print(s.values, "error", s.error < 1e-7)
+let d = density(H, 200)
+plot("Density of states of a chain", d.x, [d.y])
+```
+
+**Lanczos.** Start with a random vector $v$ and collect $v, Hv, H^2v, \dots$, made orthogonal to each other. In this small space of perhaps 40 vectors, diagonalise. The outermost eigenvalues come out right first. If they aren't exact enough yet, keep the best 25 combinations and go on from there (a *thick restart*).
+
+**Filter.** With 100 000 levels the lowest ones lie so close together that Lanczos needs thousands of steps. So don't use $H$ but a polynomial $p(H)$ that's small for all unwanted energies and huge for the wanted ones. Chebyshev's polynomials do exactly this, and need only products $Hv$ again.
+
+**Inside the bands** the best operator is $(H-E)^{-1}$: levels near $E$ become enormous. For this Bloch renumbers the sites so that neighbours get near numbers (Cuthill–McKee), and lets LAPACK factorise the band matrix once.
+
+:::quiz multi
+A Lanczos run on a lattice with symmetry finds the level −3.9488 once, although it exists twice. What is true?
+- [x] From *one* starting vector only one combination of the two states can ever arise
+- [x] Searching again, orthogonal to the states already found, brings the second one to light
+- [ ] The matrix was stored wrongly
+- [ ] More digits would help
+> That's why `lowest` and `closest` search again beside the found states, until nothing better turns up. A solver that forgets this gives wrong degeneracies without any warning.
+:::
+
+## 30.8 Your own material: Wannier90
+
+DFT programs and Wannier90 deliver a tight-binding model of a real material in the file `seedname_hr.dat`: a matrix $H(\mathbf R)$ for each lattice vector. Bloch reads it:
+
+```bloch
+let w = wannier("haldane_hr.dat")                                // a sample; on the Bloch page you can add files of your own
+let b = bands(w, [[0.0, 0.0, 0.0], [1.0 / 3.0, 2.0 / 3.0, 0.0], [0.5, 0.0, 0.0]], 40)
+plot("Gamma - K - M", linspace(0.0, 2.0, len(b[0])), b)
+
+let H = crystal(w, [16, 30, 1], [false, true, false])            // 16 cells wide with two edges, 30 cells around
+print("states in the gap:", closest(H, 0.05, 2).values)
+```
+
+What must be right here: $H(\mathbf k)=\sum_{\mathbf R} e^{i\mathbf k\cdot\mathbf R}H(\mathbf R)/w_{\mathbf R}$ with the weights $w_{\mathbf R}$ from the head of the file (forgotten by many a first program); **k** in units of the reciprocal lattice vectors; and the order of the indices. The reader goes through the file byte by byte: 15 MB take a twentieth of a second as machine code.
+
+**A test that costs little:** the sample is Haldane's model with $t_2=0.1$. At K the gap must be $6\sqrt3\,t_2$ = 1.0392, and with edges there must be states inside of it. Both come out.
 
 ## Challenge questions
 
