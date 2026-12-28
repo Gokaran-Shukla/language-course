@@ -1,0 +1,1 @@
+const c = new Map(); let s = 42n; for (let i = 0; i < 2000000; i++) { s = (s * 1103515245n + 12345n) % 2147483648n; const w = "w" + (Math.floor(Number(s) / 65536) % 5000); c.set(w, (c.get(w) || 0) + 1); } console.log(c.size, Math.max(...c.values()));

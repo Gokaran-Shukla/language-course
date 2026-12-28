@@ -1,0 +1,2 @@
+class Tree { constructor(a, b) { this.a = a; this.b = b; } } const build = (d) => (d === 0 ? new Tree(null, null) : new Tree(build(d - 1), build(d - 1))), check = (t) => (t === null ? 0 : 1 + check(t.a) + check(t.b));
+const most = 17, long = build(most); for (let d = 4; d <= most; d += 4) { const r = 1 << (most - d + 4); let s = 0; for (let i = 0; i < r; i++) s += check(build(d)); console.log(r, "trees of depth", d, "check", s); } console.log("long lived tree", check(long));

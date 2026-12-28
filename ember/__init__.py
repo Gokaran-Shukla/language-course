@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from .checker import Checker
-from .lexer import EmberError, lex
+from .lexer import KEYWORDS, EmberError, lex
 from .parser import parse, tree
 
 VERSION = "1.0"
@@ -25,4 +25,4 @@ def load(src: str, keywords=None, folder=None) -> list:
 
 
 def check(src: str, keywords=None, folder=None) -> Checker:
-    return Checker(load(src, keywords, folder), parse((_HERE / "prelude.em").read_text()))
+    return Checker(load(src, keywords, folder), parse((_HERE / "prelude.em").read_text(), KEYWORDS))

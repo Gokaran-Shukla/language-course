@@ -1,0 +1,2 @@
+class mandel { static int point(double cr, double ci) { double zr = 0, zi = 0; int i = 0; while (i < 100 && zr * zr + zi * zi <= 4.0) { double t = zr * zr - zi * zi + cr; zi = 2.0 * zr * zi + ci; zr = t; i++; } return i; }
+  public static void main(String[] a) { int n = 800, in = 0; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (point(2.0 * x / n - 1.5, 2.0 * y / n - 1.0) == 100) in++; System.out.println(in); } }

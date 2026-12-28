@@ -1,0 +1,2 @@
+class trees { record Tree(Tree a, Tree b) {} static Tree build(int d) { return d == 0 ? new Tree(null, null) : new Tree(build(d - 1), build(d - 1)); } static long check(Tree t) { return t == null ? 0 : 1 + check(t.a) + check(t.b); }
+  public static void main(String[] x) { int most = 17; Tree lng = build(most); for (int d = 4; d <= most; d += 4) { int r = 1 << (most - d + 4); long s = 0; for (int i = 0; i < r; i++) s += check(build(d)); System.out.println(r + " trees of depth " + d + " check " + s); } System.out.println("long lived tree " + check(lng)); } }

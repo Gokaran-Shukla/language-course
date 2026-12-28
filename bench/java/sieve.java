@@ -1,0 +1,1 @@
+class sieve { public static void main(String[] a) { int n = 20000000; long[] p = new long[n + 1]; java.util.Arrays.fill(p, 1); long c = 0; for (int i = 2; i <= n; i++) if (p[i] != 0) { c++; for (long j = (long) i * i; j <= n; j += i) p[(int) j] = 0; } System.out.println(c); } }

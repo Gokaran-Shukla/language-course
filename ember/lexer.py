@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 KEYWORDS = {w: w for w in ("fn let var if else while for in return break continue struct enum match import and or not true false").split()}
+ACTIVE: dict | None = None                                              # another vocabulary for the whole program, see designer.html
 OPERATORS = ["<<=", ">>=", "...", "->", "=>", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "..",
              "+", "-", "*", "/", "%", "=", "<", ">", "(", ")", "[", "]", "{", "}", ",", ":", ";", ".", "|", "&", "^", "~", "_"]
 ENDS = {"INT", "FLOAT", "STR", "NAME", "true", "false", "return", "break", "continue", ")", "]", "}", "_"}     # a line may end after these
@@ -34,8 +35,8 @@ class Token:
 
 
 def lex(src: str, keywords: dict | None = None, comments: bool = False) -> list[Token]:
-    """keywords maps the word in the source text to the canonical keyword: that's all it takes to give the language other words."""
-    kw = keywords or KEYWORDS
+    """keywords maps the words of the source text to the canonical ones: that's all it takes to give the language another vocabulary."""
+    kw = keywords or ACTIVE or KEYWORDS
     out: list[Token] = []
     i, line, start, n = 0, 1, 0, len(src)
     open_: list[str] = []
@@ -76,7 +77,7 @@ def lex(src: str, keywords: dict | None = None, comments: bool = False) -> list[
             j = i
             while j < n and (src[j].isalnum() or src[j] == "_" or (ord(src[j]) > 0x900 and not src[j].isspace())): j += 1       # combining vowel signs belong to the word
             w = src[i:j]
-            out.append(Token(kw[w], w, line, col) if w in kw else Token("NAME", w, line, col)); i = j; continue
+            k = kw.get(w, w); out.append(Token(k, w, line, col) if k in KEYWORDS else Token("NAME", k, line, col)); i = j; continue          # built-in functions can have other names too
         if c == '"':
             parts, text, j = [], "", i + 1                                # "a = {a}" becomes ["a = ", (source, line, col)]
             while True:

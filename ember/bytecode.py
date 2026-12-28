@@ -221,7 +221,9 @@ class VM:
             elif op == ADDC: st[-1] = wrap(st[-1] + a)
             elif JEQ <= op <= JGE:
                 y = pop(); x = pop()
-                if not (x < y if op == JLT else x >= y if op == JGE else x == y if op == JEQ else x != y if op == JNE else x <= y if op == JLE else x > y): pc = a
+                if not (x < y if op == JLT else x >= y if op == JGE else x == y if op == JEQ else x != y if op == JNE else x <= y if op == JLE else x > y):
+                    pc = a
+                    if limit and steps > limit: raise V.Panic(f"stopped after {limit} steps")
             elif op == ADDF: y = pop(); st[-1] += y
             elif op == MULF: y = pop(); st[-1] *= y
             elif op == SUBF: y = pop(); st[-1] -= y
@@ -232,9 +234,13 @@ class VM:
                 pc = a
                 if limit and steps > limit: raise V.Panic(f"stopped after {limit} steps")
             elif op == JZ:
-                if not pop(): pc = a
+                if not pop():
+                    pc = a
+                    if limit and steps > limit: raise V.Panic(f"stopped after {limit} steps")
             elif op == JNZ:
-                if pop(): pc = a
+                if pop():
+                    pc = a
+                    if limit and steps > limit: raise V.Panic(f"stopped after {limit} steps")
             elif op == IDX: i = pop(); st[-1] = V.at(st[-1], i, a)
             elif op == SETIDX: v = pop(); i = pop(); xs = pop(); V.at(xs, i, a); xs[i] = v
             elif op == CALL:

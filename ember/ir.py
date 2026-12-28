@@ -86,7 +86,7 @@ class Builder:
 
     def stmt(self, s):
         k = s[0]
-        if k == "set": self.write(s[1], self.at, self.expr(s[2]))
+        if k == "set": v = self.expr(s[2]); self.write(s[1], self.at, v)                              # first the value: it may end in another block
         elif k == "gset": self.add("gstore", [self.expr(s[2])], None, s[1])
         elif k == "do": self.expr(s[1])
         elif k == "if":

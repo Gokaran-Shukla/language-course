@@ -1,0 +1,1 @@
+fn main() { let n = 20_000_000usize; let mut p = vec![1i64; n + 1]; let mut count = 0; for i in 2..=n { if p[i] != 0 { count += 1; let mut j = i * i; while j <= n { p[j] = 0; j += i; } } } println!("{}", count); }
