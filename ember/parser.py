@@ -5,7 +5,7 @@ from .lexer import EmberError, Token, lex
 
 
 # what the checker writes into the tree later; not part of the syntax
-NOTES = {"kind", "line", "col", "ty", "callop", "ref", "targs", "locals", "local", "captures", "fty", "vty", "pty", "rty", "gty", "special", "builtin", "variant", "struct", "indirect", "valued", "is_global", "index", "method"}
+NOTES = {"public", "short", "shorts", "alias", "text", "kind", "line", "col", "ty", "callop", "ref", "targs", "locals", "local", "captures", "fty", "vty", "pty", "rty", "gty", "special", "builtin", "variant", "struct", "indirect", "valued", "is_global", "index", "method"}
 
 
 class Node:
@@ -37,7 +37,10 @@ class Parser:
         self.kw = keywords
         self.toks = lex(src, keywords)
         if (line, col) != (1, 1):
-            for t in self.toks: t.line += line - 1; t.col += col - 1
+            for t in self.toks:
+                if t.line == 1: t.col += col - 1
+                t.line += line - 1
+                if t.kind == "STR": t.val = [p if isinstance(p, str) else (p[0], p[1] + line - 1, p[2] + (col - 1 if p[1] == 1 else 0)) for p in t.val]
         self.p = 0
         self.errors: list[EmberError] = []
 
@@ -77,14 +80,20 @@ class Parser:
                 self.errors.append(e)
                 if len(self.errors) > 9: break
                 while not self.at("EOF"):
-                    if self.next().kind == "NL" and self.at("fn", "struct", "enum", "let", "import", "EOF"): break
+                    if self.next().kind == "NL" and (self.at("fn", "struct", "enum", "let", "import", "EOF") or self.at("NAME") and self.t.text == "pub"): break
             self.newlines()
         if self.errors: raise self.errors[0]
         return out
 
     def item(self) -> Node:
         t = self.t
-        if t.kind == "import": self.next(); s = self.expect("STR", "the file name in quotes"); self.end(); return Node("Import", t, name=s.val[0])
+        if t.kind == "import":
+            self.next()
+            if self.at("STR"): s = self.next(); self.end(); return Node("Import", t, name=s.val[0], text=True)          # import "file.em": take in the whole text
+            s = self.expect("NAME", "a module, or a file name in quotes"); alias = s
+            if self.at("NAME") and self.t.text == "as": self.next(); alias = self.expect("NAME", "a short name")
+            self.end(); return Node("Import", s, name=s.text, alias=alias.text, text=False)
+        if t.kind == "NAME" and t.text == "pub" and self.toks[self.p + 1].kind in ("fn", "struct", "enum", "let", "var"): self.next(); n = self.item(); n.public = True; return n
         if t.kind == "fn" and self.toks[self.p + 1].kind == "NAME":
             self.next(); name = self.next().text; gen = self.generics(); ps = self.params(True)
             ret = self.type() if self.take("->") else None
@@ -130,6 +139,7 @@ class Parser:
 
     def type(self) -> Node:
         t = self.next()
+        if t.kind == "NAME" and self.at(".") and self.toks[self.p + 1].kind == "NAME": self.next(); t.text += "." + self.next().text
         if t.kind == "NAME": return Node("Type", t, name=t.text, args=self.many("]", self.type) if self.take("[") else [])
         if t.kind == "[":
             a = self.type()
@@ -253,6 +263,7 @@ class Parser:
         if t.kind == "-" and self.at("INT", "FLOAT"): return Node("PLit", t, value=-self.next().val)
         if t.kind in ("true", "false"): return Node("PLit", t, value=t.kind == "true")
         if t.kind == "STR" and isinstance(t.val[0], str) and len(t.val) == 1: return Node("PLit", t, value=t.val[0])
+        if t.kind == "NAME" and self.at(".") and self.toks[self.p + 1].kind == "NAME": self.next(); t.text += "." + self.next().text
         if t.kind == "NAME": return Node("PCon", t, name=t.text, args=self.many(")", self.pattern) if self.take("(") else None)
         self.p -= 1; self.fail(f"expected a pattern, found {self.word()}")
 

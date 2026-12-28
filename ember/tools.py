@@ -43,10 +43,10 @@ def format_source(src: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def run_tests(src: str, out=print) -> tuple[int, int]:
+def run_tests(src: str, out=print, folder=None) -> tuple[int, int]:
     """Runs every function whose name begins with test_. A test fails if it panics."""
     if "main" not in src: src += "\nfn main() { }\n"
-    c = check(src); good = bad = 0
+    c = check(src, folder=folder); good = bad = 0
     for f in [n for n in c.items if n.kind == "Fn" and n.name.startswith("test_") and not n.params]:
         i = Interpreter(c, lambda s: None)
         try:

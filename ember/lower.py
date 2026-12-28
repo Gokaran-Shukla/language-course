@@ -400,7 +400,7 @@ class Lower:
         if t[0] == "data":
             vs = self.parts(t)
             for i, (name, fs) in enumerate(vs):
-                es = [S(name)]
+                es = [S(name.split(".")[-1])]
                 for j, (f, u) in enumerate(fs): es += [S("(" if j == 0 else ", "), self.as_text(("fld", a, f, self.k(u)), u, True)]
                 r = ("ret", self.text(es + ([S(")")] if fs else [])))
                 if i == len(vs) - 1: self.emit(*r)

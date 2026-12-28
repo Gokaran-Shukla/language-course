@@ -6,7 +6,13 @@ ACTIVE: dict | None = None                                              # anothe
 OPERATORS = ["<<=", ">>=", "...", "->", "=>", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "..",
              "+", "-", "*", "/", "%", "=", "<", ">", "(", ")", "[", "]", "{", "}", ",", ":", ";", ".", "|", "&", "^", "~", "_"]
 ENDS = {"INT", "FLOAT", "STR", "NAME", "true", "false", "return", "break", "continue", ")", "]", "}", "_"}     # a line may end after these
+FILES: list = [None]                                                    # (name, text) of the modules; the line numbers of module k begin at k << 20
 ESC = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", '"': '"', "\\": "\\", "{": "{", "}": "}"}
+
+
+def place(line: int) -> str:
+    """How a line is called in a message: 7, or 7 of geometry.em"""
+    k = line >> 20; return f"{line & 0xFFFFF} of {FILES[k][0]}" if 0 < k < len(FILES) else str(line)
 
 
 class EmberError(Exception):
@@ -16,11 +22,12 @@ class EmberError(Exception):
         self.msg, self.line, self.col, self.hint, self.width = msg, line, col, hint, width
 
     def show(self, src: str = "", name: str = "program") -> str:
-        out = [f"error: {self.msg}"]
+        out = [f"error: {self.msg}"]; k, line = self.line >> 20, self.line & 0xFFFFF
+        if 0 < k < len(FILES): name, src = FILES[k]
         lines = src.split("\n")
-        if 0 < self.line <= len(lines):
-            n = str(self.line)
-            out += [f"{' ' * len(n)}--> {name}:{self.line}:{self.col}", f"{n} | {lines[self.line - 1]}", f"{' ' * len(n)} | {' ' * (self.col - 1)}{'^' * max(1, self.width)}"]
+        if 0 < line <= len(lines):
+            n = str(line)
+            out += [f"{' ' * len(n)}--> {name}:{line}:{self.col}", f"{n} | {lines[line - 1]}", f"{' ' * len(n)} | {' ' * (self.col - 1)}{'^' * max(1, self.width)}"]
         if self.hint: out.append(f"hint: {self.hint}")
         return "\n".join(out)
 

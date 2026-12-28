@@ -10,7 +10,8 @@ from pathlib import Path
 from . import VERSION, _HERE, cgen, check, ir, lex, optimise, parse, tree, wasm, x86
 from .bytecode import VM, Compiler, dump, listing
 from .interp import Interpreter
-from .lexer import EmberError
+from .lexer import EmberError, place
+from .modules import packages
 from .lower import core_text, lower
 
 HELP = f"""Ember {VERSION}
@@ -23,6 +24,7 @@ HELP = f"""Ember {VERSION}
   ember test FILE         run all functions whose names begin with test_
   ember profile FILE      which function costs the most steps?
   ember doc FILE          documentation in Markdown from the comments
+  ember add ADDRESS       fetch a package with git (https://…, with #TAG for a version); ember get: fetch all that packages.txt names
   ember repl              interactive mode
   ember lsp               language server for editors
   ember tokens | ast | core | bytecode | ir | c | asm FILE     look at the inside"""
@@ -50,11 +52,14 @@ def main(argv) -> int:
     out = None
     if "-o" in args: i = args.index("-o"); out = args[i + 1]; del args[i:i + 2]
     if not args: print(HELP); return 0
-    commands = ("run", "build", "check", "fmt", "test", "profile", "doc", "repl", "lsp", "tokens", "ast", "core", "bytecode", "ir", "c", "asm")
+    commands = ("run", "build", "check", "fmt", "test", "profile", "doc", "repl", "lsp", "add", "get", "tokens", "ast", "core", "bytecode", "ir", "c", "asm")
     cmd = args.pop(0) if args[0] in commands else "run"
     from . import tools
     if cmd == "repl": tools.Repl().loop(); return 0
     if cmd == "lsp": tools.LanguageServer().serve(); return 0
+    if cmd in ("add", "get"):
+        try: print("\n".join(packages(Path("."), args[0] if cmd == "add" and args else None)) or "no packages"); return 0
+        except EmberError as e: print("ember:", e.msg, file=sys.stderr); return 1
     if not args: print(HELP); return 2
     path = Path(args[0]); level = next((int(k[1]) for k in opt if k[:1] == "O" and k[1:].isdigit()), 2)
     if not path.exists(): print(f"ember: {path} doesn't exist", file=sys.stderr); return 2
@@ -67,7 +72,7 @@ def main(argv) -> int:
             return 0
         if cmd == "tokens": print(*lex(src), sep="\n"); return 0
         if cmd == "ast": print(tree(parse(src))); return 0
-        if cmd == "test": return int(tools.run_tests(src)[1] > 0)
+        if cmd == "test": return int(tools.run_tests(src, folder=path.parent)[1] > 0)
         if cmd == "profile": tools.profile(src); return 0
         if cmd == "doc": print(tools.documentation(src)); return 0
         c = check(src, folder=path.parent)
@@ -95,7 +100,7 @@ def main(argv) -> int:
     except EmberError as e:
         sys.stdout.flush()
         from .values import Panic
-        print(f"panic in line {e.line}: {e.msg}" if isinstance(e, Panic) else e.show(src, path.name), file=sys.stderr); return 1
+        print(f"panic in line {place(e.line)}: {e.msg}" if isinstance(e, Panic) else e.show(src, path.name), file=sys.stderr); return 1
 
 
 if __name__ == "__main__": sys.exit(main(sys.argv[1:]))

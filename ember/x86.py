@@ -6,6 +6,7 @@ import struct
 
 from .bytecode import ARGC
 from .ir import Block, Fun, number
+from .lexer import FILES
 from .lower import RET, Core
 from .values import raw
 
@@ -93,6 +94,7 @@ def generate(core: Core, funs: dict) -> str:
     o += [".globl main", "main:", "  push rbx", "  lea rdi, [rsp+8]", "  lea rsi, G[rip]", f"  mov edx, {ng + len(core.strings)}", "  call em_init"]
     for i, s in enumerate(core.strings): o += [f"  lea rdi, S{i}[rip]", f"  mov esi, {len(raw(s))}", "  call em_lit", f"  mov G[rip+{8 * (ng + i)}], rax"]
     o += [f"  call {ids['main$']}", "  xor edi, edi", "  call em_exit", ".section .rodata", ".balign 16", "SIGN: .quad 0x8000000000000000, 0"]
+    o += [".globl em_files", f"em_files: .byte {', '.join(map(str, chr(10).join(f[0] for f in FILES[1:]).encode() + bytes(1)))}", ".balign 16"]
     o += [f"F{i}: .quad {b}" for b, i in floats.items()]
     o += [f"S{i}: .byte {', '.join(map(str, raw(s))) or 0}" for i, s in enumerate(core.strings)]
     return "\n".join(o + [".bss", ".balign 16", f"G: .skip {8 * (ng + len(core.strings) + 1)}", ".section .note.GNU-stack,\"\",@progbits", ""])

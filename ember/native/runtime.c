@@ -190,7 +190,12 @@ i64 em_quote(i64 a) {
   for (i64 i = 0; i < s->len; i++) { char c = s->s[i]; if (c == '\\' || c == '"') *o++ = '\\', *o++ = c; else if (c == '\n') *o++ = '\\', *o++ = 'n'; else if (c == '\t') *o++ = '\\', *o++ = 't'; else *o++ = c; }
   *o = '"'; return (i64)r;
 }
-static void panicf(i64 line, const char *f, ...) { va_list v; __builtin_va_start(v, f); fflush(stdout); fprintf(stderr, "panic in line %lld: ", (long long)line); vfprintf(stderr, f, v); fputc('\n', stderr); em_exit(1); }
+__attribute__((weak)) const char em_files[] = "";                          /* the names of the modules, one in each line; the program brings its own */
+static void where(i64 line) {
+  fprintf(stderr, "panic in line %lld", (long long)(line & 0xFFFFF)); i64 k = line >> 20; if (k <= 0) return; const char *p = em_files; while (--k && *p) { while (*p && *p != '\n') p++; if (*p) p++; }
+  if (*p) fprintf(stderr, " of %.*s", (int)strcspn(p, "\n"), p); else fprintf(stderr, " of a module");
+}
+static void panicf(i64 line, const char *f, ...) { va_list v; __builtin_va_start(v, f); fflush(stdout); where(line); fputs(": ", stderr); vfprintf(stderr, f, v); fputc('\n', stderr); em_exit(1); }
 i64 em_slen(i64 s) { return S(s)->len; }
 i64 em_byte(i64 s, i64 i, i64 line) { if ((uint64_t)i >= (uint64_t)S(s)->len) panicf(line, "index %lld is outside of a text with length %lld", i, S(s)->len); return (uint8_t)S(s)->s[i]; }
 i64 em_stridx(i64 s, i64 i, i64 line) { em_byte(s, i, line); return em_lit(S(s)->s + i, 1); }

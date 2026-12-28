@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 from .ir import number
+from .lexer import FILES
 from .lower import RET, Core
 
 CT = {"i": "i64", "p": "i64", "f": "double", None: "void"}
@@ -67,7 +68,8 @@ def generate(core: Core, funs: dict) -> str:
             k, x, s = b.term
             o.append("    " + ("return " + a(x[0]) + ";" if k == "ret" and x else "return;" if k == "ret" else go(b, s[0]) if k == "jmp" else f"if ({a(x[0])}) {{ {go(b, s[0])} }} else {{ {go(b, s[1])} }}"))
         o.append("}")
-    o += ["", "int main(void) {", f"  em_init(__builtin_frame_address(0), G, {len(core.globals) + len(core.strings)});"]
+    o += ["", f"const char em_files[] = {cstr(chr(10).join(f[0] for f in FILES[1:]).encode())};"]
+    o += ["int main(void) {", f"  em_init(__builtin_frame_address(0), G, {len(core.globals) + len(core.strings)});"]
     from .values import raw
     o += [f"  STR({i}) = em_lit({cstr(raw(s))}, {len(raw(s))});" for i, s in enumerate(core.strings)]
     return "\n".join(o + [f"  {ids['main$']}();", "  em_exit(0);", "}", ""])

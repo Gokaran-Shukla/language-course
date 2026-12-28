@@ -1,7 +1,7 @@
 """Step 3 of Ember: names and types. Finds out what every name means and which type every expression has; infers what isn't written. MIT License."""
 from __future__ import annotations
 
-from .lexer import EmberError
+from .lexer import EmberError, place
 from .parser import Node
 
 INT, FLOAT, BOOL, STR, UNIT, NEVER = "int", "float", "bool", "str", "unit", "never"
@@ -91,7 +91,7 @@ class Checker:
             if n.kind in ("Struct", "Enum", "Fn"):
                 table = {"Struct": self.structs, "Enum": self.enums, "Fn": self.fns}[n.kind]
                 for t in ((self.structs, self.enums) if n.kind != "Fn" else (self.fns,)):
-                    if n.name in t and id(t[n.name]) not in self.lib: self.fail(f"'{n.name}' is defined twice", n, f"the first one is in line {t[n.name].line}")
+                    if n.name in t and id(t[n.name]) not in self.lib: self.fail(f"'{n.name}' is defined twice", n, f"the first one is in line {place(t[n.name].line)}")
                 if n.kind == "Fn" and n.name in SPECIAL + tuple(BUILTINS): self.fail(f"'{n.name}' is a built-in function", n, "choose another name")
                 table[n.name] = n
         for n in self.items:
@@ -117,6 +117,7 @@ class Checker:
             n.locals = [self.declare(p, t, False, n, used=True) for (p, _), t in zip(n.params, n.pty)]
             self.body(n.body, n.rty, n); self.ctx.pop(); self.scopes.pop()
         if "main" in self.fns and (self.fns["main"].params or self.fns["main"].generics): self.fail("main takes no parameters", self.fns["main"])
+        self.warnings = [w for w in self.warnings if w.line < 1 << 20]    # those of modules are the business of their authors
         for ty, bound, node in self.todo: self.bound(ty, bound, node)
         if "main" not in self.fns and not any(n.kind != "Let" for n in script): self.fail("nothing to run: there's no main", Node("x", type("t", (), {"line": 0, "col": 0})), "write fn main() { … }, or statements at the top level")
 
@@ -278,7 +279,7 @@ class Checker:
             if t.ref[0] == "local":
                 l = t.ref[1]
                 if l.depth != len(self.ctx): self.fail(f"'{t.name}' belongs to the surrounding function; a lambda has only a copy of it", t, "return the new value, or keep the state in a list")
-                if not l.mutable: self.fail(f"'{t.name}' can't be changed", t, f"declare it with 'var {t.name}' instead of 'let' (line {l.line})")
+                if not l.mutable: self.fail(f"'{t.name}' can't be changed", t, f"declare it with 'var {t.name}' instead of 'let' (line {place(l.line)})")
             elif t.ref[0] == "global":
                 if not self.globals[t.name].mutable: self.fail(f"'{t.name}' can't be changed", t, "declare it with 'var'")
             else: self.fail(f"'{t.name}' is a function", t)

@@ -59,7 +59,7 @@ def show(v, inside=False) -> str:
     if isinstance(v, int): return str(v)
     if isinstance(v, list): return "[" + ", ".join(show(x, True) for x in v) + "]"
     if isinstance(v, dict): return "[" + (", ".join(f"{show(k, True)}: {show(x, True)}" for k, x in v.items()) or ":") + "]"
-    if isinstance(v, Data): return v.name + ("(" + ", ".join(show(x, True) for x in v.vals) + ")" if v.vals else "")
+    if isinstance(v, Data): return v.name.rsplit(".", 1)[-1] + ("(" + ", ".join(show(x, True) for x in v.vals) + ")" if v.vals else "")
     return "<fn>"
 
 
