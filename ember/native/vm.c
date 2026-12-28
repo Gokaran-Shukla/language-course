@@ -46,6 +46,12 @@ static i64 *runtime(i64 id, i64 *sp) {
     case 27: sp[-1] = em_b(em_s2f(sp[-1], sp[0])); return sp - 1;
     case 28: em_panic(sp[-1], sp[0]); return sp - 2;
     case 29: em_print(sp[0]); return sp - 1;
+    case 30: sp[0] = -1; return sp;                                         /* _thread_start: this machine runs tasks one after the other */
+    case 31: return sp - 1;
+    case 32: sp[1] = 1; return sp + 1;
+    case 33: sp[1] = 0; return sp + 1;
+    case 34: case 35: case 37: return sp - 1;
+    case 36: sp[0] = 0; return sp;
   }
   return sp;
 }

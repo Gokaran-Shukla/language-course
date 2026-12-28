@@ -105,6 +105,7 @@ def effects(v) -> tuple | None:
     if v.op == "storex": return ("elem",)
     if v.op == "gstore": return ("g",)
     if v.op in ("call", "calli"): return None
+    if v.op == "rt" and v.imm[0] == "_": return None                      # another thread may have changed anything in the meantime
     if v.op == "rt": return () if v.imm in RT_PURE or not v.imm.startswith("map_") and v.imm not in WRITES else WRITES.get(v.imm, ())
     return ()
 
@@ -282,6 +283,49 @@ def forward(f: Fun):
         substitute(f, real)
 
 
+def split(f: Fun) -> bool:
+    """Scalar replacement. A record that never leaves this function needs no memory: each of its fields becomes a value of its own.
+    That holds for whole families too: records that are joined by phis, as with a complex number that is summed up in a loop."""
+    family = {v for b in f.blocks for v in b.ins if v.op == "new" and v.args and v.args[0].op != "fnref"} | {v for b in f.blocks for v in b.phis if v.t == "p"}
+    shape = {v: tuple(a.t for a in v.args) for v in family if v.op == "new"}
+    out = set()                                                           # values that escape: somebody else sees the address
+    for b in f.blocks:
+        for v in b.ins: out |= {a for i, a in enumerate(v.args) if a in family and not (v.op == "load" and v.imm[1] == "fld")}
+        out |= {a for a in b.term[1] if a in family}
+    again = True
+    while again:                                                          # what is joined with an escaping record escapes too
+        again = False
+        for b in f.blocks:
+            for v in b.ins:                                               # reading a field that isn't there happens in branches that never run: leave those alone
+                if v.op == "load" and (a := v.args[0]) in shape and a not in out and (v.imm[0] // 8 >= len(shape[a]) or shape[a][v.imm[0] // 8] != v.t): out.add(a); again = True
+            for p in b.phis:
+                if p not in family:
+                    new = {a for a in p.args if a in family} - out
+                else:
+                    known = {shape[a] for a in p.args if a in shape}
+                    if len(known) == 1 and p not in shape: shape[p] = known.pop(); again = True
+                    bad = p in out or any(a not in family or a in out for a in p.args) or len(known) > 1 or (p in shape and any(a in shape and shape[a] != shape[p] for a in p.args))
+                    new = ({p} | {a for a in p.args if a in family}) - out if bad else set()
+                if new: out |= new; again = True
+    family = {v for v in family if v not in out and v in shape}
+    if not family: return False
+    part = {v: list(v.args) for v in family if v.op == "new"}
+    for b in f.blocks:
+        for p in b.phis:
+            if p in family:
+                part[p] = [Ins("phi", (), t) for t in shape[p]]
+                for q in part[p]: q.block = b
+    m, real = replacer()
+    for b in f.blocks:
+        for p in [p for p in b.phis if p in family]:
+            for i, q in enumerate(part[p]): q.args = [part[a][i] for a in p.args]
+        b.phis = [q for p in b.phis for q in (part[p] if p in family else [p])]
+        for v in b.ins:
+            if v.op == "load" and v.args[0] in family: m[v] = part[v.args[0]][v.imm[0] // 8]
+        b.ins = [v for v in b.ins if v not in m and v not in family]
+    substitute(f, real); clean(f); return True
+
+
 def needed(funs):
     seen, work = set(), ["main$"]
     while work:
@@ -290,7 +334,7 @@ def needed(funs):
     return {n: f for n, f in funs.items() if n in seen}
 
 
-PASSES = {"fold": fold, "share": share, "hoist": hoist, "bounds": bounds, "drop": drop, "merge": merge, "forward": forward}
+PASSES = {"fold": fold, "share": share, "hoist": hoist, "bounds": bounds, "drop": drop, "merge": merge, "forward": forward, "split": split}
 
 
 def optimise(funs: dict, level=2, passes=None) -> dict:
@@ -305,6 +349,9 @@ def optimise(funs: dict, level=2, passes=None) -> dict:
             if not inline(funs): break
             funs = needed(funs)
             for f in funs.values(): polish(f)
+    if level > 1 and (passes is None or "split" in passes):
+        for f in funs.values():
+            while split(f): polish(f)
     for f in funs.values():
         for p in ("hoist", "share", "bounds", "fold", "drop", "merge"):
             if passes is None or p in passes: PASSES[p](f)

@@ -5,7 +5,7 @@ from .lexer import EmberError, Token, lex
 
 
 # what the checker writes into the tree later; not part of the syntax
-NOTES = {"kind", "line", "col", "ty", "ref", "targs", "locals", "local", "captures", "fty", "vty", "pty", "rty", "gty", "special", "builtin", "variant", "struct", "indirect", "valued", "is_global", "index", "method"}
+NOTES = {"kind", "line", "col", "ty", "callop", "ref", "targs", "locals", "local", "captures", "fty", "vty", "pty", "rty", "gty", "special", "builtin", "variant", "struct", "indirect", "valued", "is_global", "index", "method"}
 
 
 class Node:
@@ -21,6 +21,14 @@ class Node:
 
 
 BINARY = {"or": 1, "and": 2, "==": 4, "!=": 4, "<": 4, "<=": 4, ">": 4, ">=": 4, "|": 5, "^": 6, "&": 7, "<<": 8, ">>": 8, "+": 9, "-": 9, "*": 10, "/": 10, "%": 10}
+OVERLOAD = ("+", "-", "*", "/")
+
+
+def head(t) -> str:
+    """The name of a written type, as the checker spells it when it looks for an operator."""
+    return f"[{head(t.args[0])}]" if t.name == "list" else t.name
+
+
 ASSIGN = ("=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=")
 
 
@@ -81,6 +89,10 @@ class Parser:
             self.next(); name = self.next().text; gen = self.generics(); ps = self.params(True)
             ret = self.type() if self.take("->") else None
             body = self.block(); return Node("Fn", t, name=name, generics=gen, params=ps, ret=ret, body=body)
+        if t.kind == "fn" and self.toks[self.p + 1].kind in OVERLOAD:                     # fn +(a: Vec, b: Vec) -> Vec: what an operator means for own types
+            self.next(); op = self.next().kind; ps = self.params(True); self.expect("->", "'->' and the type of the result"); ret = self.type()
+            if len(ps) != 2 and (op, len(ps)) != ("-", 1): self.fail(f"the operator {op} needs {'one or ' if op == '-' else ''}two parameters", tok=t)
+            return Node("Fn", t, name=" ".join([op] + [head(x) for _, x in ps]), generics=[], params=ps, ret=ret, body=self.block())
         if t.kind == "struct":
             self.next(); name = self.expect("NAME", "the name of the struct").text; gen = self.generics(); self.expect("{"); fs = []; self.newlines()
             while not self.at("}"):

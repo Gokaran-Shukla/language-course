@@ -135,11 +135,12 @@ class Interpreter:
         return Data(n.name, r[2], [])
 
     def x_Un(self, n, env):
+        if hasattr(n, "callop"): return self.expr(n.callop, env)
         a = self.expr(n.a, env)
         return not a if n.op == "not" else ~a if n.op == "~" else -a if isinstance(a, float) else wrap(-a)
 
     def x_Logic(self, n, env): return self.expr(n.a, env) and self.expr(n.b, env) if n.op == "and" else self.expr(n.a, env) or self.expr(n.b, env)
-    def x_Bin(self, n, env): return self.binop(n.op, self.expr(n.a, env), self.expr(n.b, env), n.line)
+    def x_Bin(self, n, env): return self.expr(n.callop, env) if hasattr(n, "callop") else self.binop(n.op, self.expr(n.a, env), self.expr(n.b, env), n.line)
 
     def binop(self, op, a, b, line):
         if op == "+": return wrap(a + b) if type(a) is int else a + b
@@ -207,6 +208,7 @@ class Interpreter:
         if f == "assert":
             if not a[0]: raise Panic("assertion failed: " + a[1], line)
             return None
+        if f[0] == "_" or f == "cores": return {"_thread_start": -1, "cores": 1, "_mon_new": 0, "_mon_wait": False}.get(f)             # tasks run one after the other here
         return {"chr": V.chr_, "chars": list, "pow": V.fpow, "clock": V.clock, "read_line": V.read_line, "read_file": lambda p: V.read_file(p, line)}[f](*a)
 
 

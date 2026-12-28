@@ -35,13 +35,13 @@ def cc(): return next((c for c in ("cc", "gcc", "clang") if shutil.which(c)), No
 def compile_native(core, out: Path, backend="c", level=2):
     f = optimise.optimise(ir.build(core), level); src = out.with_suffix(".c" if backend == "c" else ".s")
     src.write_text(cgen.generate(core, f) if backend == "c" else x86.generate(core, f))
-    r = subprocess.run([cc(), "-O2", "-fwrapv", "-fno-strict-aliasing", "-w", "-I", str(NATIVE), str(src), str(NATIVE / "runtime.c"), "-o", str(out), "-lm"], capture_output=True, text=True); src.unlink()
+    r = subprocess.run([cc(), "-O2", "-fwrapv", "-fno-strict-aliasing", "-w", "-I", str(NATIVE), str(src), str(NATIVE / "runtime.c"), "-o", str(out), "-lm", "-pthread"], capture_output=True, text=True); src.unlink()
     if r.returncode: raise EmberError("the C compiler failed:\n" + r.stderr[:2000])
 
 
 def cvm() -> Path:
     p = Path(tempfile.gettempdir()) / f"embervm-{VERSION}-{int((NATIVE / 'vm.c').stat().st_mtime + (NATIVE / 'runtime.c').stat().st_mtime)}"
-    if not p.exists(): subprocess.run([cc(), "-O2", "-w", str(NATIVE / "vm.c"), str(NATIVE / "runtime.c"), "-o", str(p), "-lm"], check=True)
+    if not p.exists(): subprocess.run([cc(), "-O2", "-w", str(NATIVE / "vm.c"), str(NATIVE / "runtime.c"), "-o", str(p), "-lm", "-pthread"], check=True)
     return p
 
 
