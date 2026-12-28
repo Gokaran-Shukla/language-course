@@ -1,13 +1,12 @@
-/* Runs Python (Pyodide + NumPy + the course's language, ember) in a Web Worker,
+/* Runs Python (Pyodide + the course's language, ember) in a Web Worker,
  * so a long or infinite loop never freezes the page and can be stopped. */
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/";
 importScripts(PYODIDE + "pyodide.js");
 
 let py = null;
-const loaded = new Set(["numpy"]);
+const loaded = new Set();
 const ready = (async () => {
   py = await loadPyodide({ indexURL: PYODIDE });
-  await py.loadPackage(["numpy"]);
   const base = new URL(".", self.location.href).href;
   const v = "?v=" + (self.location.search.slice(3) || "1"), EM = ["__init__", "lexer", "parser", "checker", "values", "interp", "lower", "bytecode", "ir", "optimise", "cgen", "x86", "wasm", "tools", "__main__"].map((n) => "ember/" + n + ".py");
   py.FS.mkdir("/home/pyodide/ember");
@@ -36,6 +35,7 @@ self.onmessage = async (ev) => {
     await ready;
     const want = [];
     const all = code + "\n" + (tests || "");
+    if (/^\s*(import|from)\s+[^\n]*\bnumpy\b/m.test(all) && !loaded.has("numpy")) want.push("numpy");
     if (/^\s*(import|from)\s+[^\n]*\bscipy\b/m.test(all) && !loaded.has("scipy")) want.push("scipy");
     if (/^\s*(import|from)\s+[^\n]*\bmatplotlib\b/m.test(all) && !loaded.has("matplotlib")) want.push("matplotlib");
     if (/^\s*(import|from)\s+[^\n]*\bnetworkx\b/m.test(all) && !loaded.has("networkx")) want.push("networkx");
@@ -53,7 +53,7 @@ self.onmessage = async (ev) => {
     } catch (e) { error = cleanTrace(String(e.message || e)); }
     if (tests != null && !error) {
       try {
-        await py.runPythonAsync("from harness import check, check_close, check_state, check_raises\n" + tests, { globals: ns });
+        await py.runPythonAsync("from harness import check, check_close, check_raises\n" + tests, { globals: ns });
       } catch (e) { error = "The tests stopped with an error (often a missing function, or one that crashes):\n" + cleanTrace(String(e.message || e)); }
     }
     if (tests != null) results = py.runPython("import harness, json; json.dumps(harness._results())");

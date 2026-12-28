@@ -32,7 +32,7 @@ try:
     with contextlib.redirect_stdout(buf):
         exec(compile(CODE, "<code>", "exec"), ns)
         if TESTS is not None:
-            exec(compile("from harness import check, check_close, check_state, check_raises\n" + TESTS, "<tests>", "exec"), ns)
+            exec(compile("from harness import check, check_close, check_raises\n" + TESTS, "<tests>", "exec"), ns)
 except Exception as e:
     import traceback
     err = traceback.format_exc(limit=3)

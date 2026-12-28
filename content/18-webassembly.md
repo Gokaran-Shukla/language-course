@@ -316,11 +316,12 @@ data = Gen(funs).bytes; print(len(data), "bytes:", data[:28].hex(" "), "...")
 logged = []; m = Module(data, logged.append); run = lambda f, *a: m.call(m.exports[f], [(F if isinstance(x, float) else I, x) for x in a])[0][1]
 mine = [run("gcd", 1071, 462), run("fib", 15), run("root", 2.0)]; print("own interpreter:", mine, " Newton's steps:", [round(v, 6) for v in logged[:4]])
 try:
-    import js; from pyodide.ffi import to_js, create_proxy                # only in the browser
+    import js; from pyodide.ffi import to_js, create_proxy; from pyodide.code import run_js            # only in the browser
     log2 = []; proxy = create_proxy(log2.append); mod = js.WebAssembly.Module.new(to_js(data))
     ex = js.WebAssembly.Instance.new(mod, to_js({"host": {"log": proxy}}, dict_converter=js.Object.fromEntries)).exports
-    print("the browser:    ", [int(str(ex.gcd(js.BigInt(1071), js.BigInt(462)))), int(str(ex.fib(js.BigInt(15)))), ex.root(2.0)], " same steps:", log2 == logged)
-    t = time.perf_counter(); r = ex.fib(js.BigInt(32)); print(f"fib(32) = {r} in {(time.perf_counter() - t) * 1000:.0f} ms")
+    call = run_js("(ex, f, ...a) => Number(ex[f](...a.map(x => f == 'root' ? x : BigInt(x))))")         # JavaScript wants BigInt for i64
+    print("the browser:    ", [int(call(ex, "gcd", 1071, 462)), int(call(ex, "fib", 15)), call(ex, "root", 2.0)], " same steps:", log2 == logged)
+    t = time.perf_counter(); r = int(call(ex, "fib", 32)); print(f"fib(32) = {r} in {(time.perf_counter() - t) * 1000:.0f} ms")
 except ImportError: print("(no browser here: only the own interpreter)")
 ```
 
@@ -332,5 +333,5 @@ except ImportError: print("(no browser here: only the own interpreter)")
 
 **`Module`** reads the same file as a browser. Each value carries its type along: a wrong instruction is noticed at once, with a clear message, instead of "invalid module at byte 173".
 
-**In the browser** the last part instantiates the same bytes with the real `WebAssembly`. fib(32), about seven million calls, takes some tens of milliseconds: the interpreter above would need minutes.
+**In the browser** the last part instantiates the same bytes with the real `WebAssembly`. fib(32), about seven million calls, takes some milliseconds: the interpreter above would need minutes.
 :::

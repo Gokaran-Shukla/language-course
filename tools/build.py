@@ -725,7 +725,7 @@ def build() -> None:
   <a href="studio.html"><b>🔥 Ember Studio</b><span>Write a program and look into every stage of its compiler, with a debugger that also steps backwards.</span></a>
   <a href="designer.html"><b>🎨 Language Designer</b><span>Choose the words of your language, in any script, and download it as a compiler in one file.</span></a>
   <a href="benchmarks.html"><b>🏁 Benchmarks</b><span>Ember against C, Rust, Go, Java, JavaScript, Julia and Python: measured, not claimed.</span></a>
-  <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/ember"><b>📦 The source</b><span>The whole language: about 2000 lines of Python and 500 of C. Free to use and to change.</span></a>
+  <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/ember"><b>📦 The source</b><span>The whole language: about 3400 lines of Python and 400 of C. Free to use and to change.</span></a>
 </section>
 {LAYER.home()}
 <h2 class="section-title">The modules</h2>

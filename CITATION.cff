@@ -1,14 +1,14 @@
 cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
 type: software
-title: "Electronics Mastery"
-abstract: "An interactive course on large language models, from the first token to training, serving and research, with every idea built in NumPy."
+title: "Build Your Own Programming Language"
+abstract: "An interactive course on designing and implementing programming languages, with the complete language Ember: lexer, parser, type inference, virtual machine, garbage collector, SSA optimiser, x86-64 and WebAssembly back ends, tools and benchmarks."
 authors:
   - family-names: Shukla
     given-names: Gokaran
     orcid: "https://orcid.org/0000-0001-9332-3332"
-repository-code: "https://github.com/Gokaran-Shukla/electronic-course"
-url: "https://gokaran-shukla.github.io/electronic-course/"
+repository-code: "https://github.com/Gokaran-Shukla/language-course"
+url: "https://gokaran-shukla.github.io/language-course/"
 license:
   - CC-BY-4.0
   - MIT

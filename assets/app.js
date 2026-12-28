@@ -179,7 +179,7 @@
       } catch (e) {
         outEl.className = "output err";
         outEl.innerHTML = "Could not run the program: " + escapeHtml(e.message || String(e)) +
-          ". (Python runs in your browser and needs one download from cdn.jsdelivr.net the first time. You can also run the code on your computer: <code>pip install numpy</code>, save <a href=\"" + ROOT + "assets/tinyspice.py\">tinyspice.py</a> next to it, and run <code>python3 file.py</code>.)";
+          ". (Python runs in your browser and needs one download from cdn.jsdelivr.net the first time. You can also run the code on your computer: copy the folder <a href=\"https://github.com/Gokaran-Shukla/language-course/tree/main/ember\">ember</a> next to it, and run <code>python3 file.py</code>.)";
       } finally { busy = false; runBtn.disabled = false; stopBtn.hidden = true; }
     }
     runBtn.addEventListener("click", execute);

@@ -272,7 +272,7 @@ x, y = results(b, True); print("shrunk to:\n" + program(b) + f"right: {x.strip()
 
 **`measure`** alternates the candidates and checks that all print the same. The ± is the range between the second-smallest and the second-largest of seven runs: a simple, robust measure.
 
-**The first table** compares engines that are all written *in Python*, so of course they're many times slower than Python itself: an interpreter on top of an interpreter. They're for understanding and testing; the speed lives in the back ends that you find in the [big table](../benchmarks.html). Surprise: the tree walker is the fastest here for loops, because it uses Python's own operations in larger bites. A good example that "bytecode is faster" depends on what lies underneath.
+**The first table** compares engines that are all written *in Python*, so of course they're many times slower than Python itself: an interpreter on top of an interpreter. They're for understanding and testing; the speed lives in the back ends that you find in the [big table](../benchmarks.html). Surprise: the tree walker is often as fast as the bytecode here, or faster, because it uses Python's own operations in larger bites. A good example that "bytecode is faster" depends on what lies underneath.
 
 **The exponent**: when n doubles and the number of steps grows eightfold, log₂ 8 = 3. Counting instructions instead of seconds makes the result exact and repeatable: for your own optimisations the better measure.
 
