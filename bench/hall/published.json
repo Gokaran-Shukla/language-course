@@ -107,17 +107,17 @@
      "4.48"
     ],
     [
-     "<b>Bloch</b>, mesh 80³",
-     "<b>7.13</b>",
-     "<b>10.07</b>",
+     "<b>Bloch</b>, mesh 60³",
+     "<b>6.89</b>",
+     "<b>9.83</b>",
      "<b>−2.94</b>",
-     "<b>4.37</b>",
+     "<b>4.36</b>",
      "<b>0.63</b>",
-     "<b>4.25</b>",
+     "<b>4.24</b>",
      "<b>5.81</b>"
     ]
    ],
-   "text": "300 K and η = 0.0259 eV as in the paper; the sign is taken relative to the spin. The total is 7 % off. The atoms-only value is defined differently: the paper integrates inside spheres around the atoms, here it is a projection on the Wannier functions."
+   "text": "300 K and η = 0.0259 eV as in the paper; the sign is taken relative to the spin. The total is 4 % off. The atoms-only value is defined differently: the paper integrates inside spheres around the atoms, here it is a projection on the Wannier functions."
   },
   {
    "title": "Platinum in an exchange field: the same table",
@@ -137,14 +137,14 @@
      "0.16"
     ],
     [
-     "<b>Bloch</b> (total 0.114 μ<sub>B</sub>)",
-     "<b>1.63</b>",
-     "<b>−0.63</b>",
-     "<b>0.90</b>",
+     "<b>Bloch</b> (total 0.108 μ<sub>B</sub>)",
+     "<b>1.67</b>",
+     "<b>−0.67</b>",
+     "<b>0.95</b>",
      "<b>−0.10</b>"
     ]
    ],
-   "text": "Not a real test, so only the shares are shown. The paper applies the field of 0.544 eV only inside spheres around the atoms; here a field of ±0.272 eV acts everywhere, and the moment gets 1.7 times larger. SR and CM are similar; the split into orders of J, which depends on the choice of the Wannier functions, is not."
+   "text": "Not a real test, so only the shares are shown. The paper applies the field of 0.544 eV only inside spheres around the atoms; here a field of ±0.272 eV acts everywhere, and the moment gets 1.6 times larger. SR and CM are similar; the split into orders of J, which depends on the choice of the Wannier functions, is not."
   },
   {
    "title": "Modern orbital Hall conductivity. Sastges and others, arXiv:2604.08280, Table 1",
@@ -175,14 +175,14 @@
     ],
     [
      "Platinum, <b>Bloch</b>",
-     "<b>−8.70</b>",
-     "<b>6.76</b>",
-     "<b>−15.46</b>",
-     "<b>−13.00</b>",
-     "<b>4.30</b>",
-     "<b>−1.55</b>",
-     "<b>−3.31</b>",
-     "<b>−3.84</b>",
+     "<b>−12.18</b>",
+     "<b>3.51</b>",
+     "<b>−15.69</b>",
+     "<b>−15.81</b>",
+     "<b>3.64</b>",
+     "<b>−1.79</b>",
+     "<b>−6.51</b>",
+     "<b>−3.88</b>",
      "<b>0.42</b>"
     ],
     [
@@ -199,13 +199,13 @@
     ],
     [
      "Tungsten, <b>Bloch</b>",
-     "<b>4.70</b>",
-     "<b>8.27</b>",
+     "<b>3.06</b>",
+     "<b>6.63</b>",
      "<b>−3.57</b>",
-     "<b>3.61</b>",
-     "<b>1.09</b>",
-     "<b>6.50</b>",
-     "<b>3.85</b>",
+     "<b>1.81</b>",
+     "<b>1.25</b>",
+     "<b>6.52</b>",
+     "<b>2.20</b>",
      "<b>−5.66</b>",
      "<b>4.83</b>"
     ],
@@ -223,13 +223,13 @@
     ],
     [
      "Vanadium, <b>Bloch</b>",
-     "<b>1.91</b>",
-     "<b>4.30</b>",
+     "<b>1.29</b>",
+     "<b>3.68</b>",
      "<b>−2.39</b>",
-     "<b>1.80</b>",
-     "<b>0.11</b>",
+     "<b>0.86</b>",
+     "<b>0.43</b>",
      "<b>5.35</b>",
-     "<b>2.28</b>",
+     "<b>1.66</b>",
      "<b>−5.72</b>",
      "<b>4.08</b>"
     ],
@@ -247,24 +247,24 @@
     ],
     [
      "Iron, <b>Bloch</b>",
-     "<b>−17.59</b>",
-     "<b>−0.65</b>",
-     "<b>−16.94</b>",
-     "<b>−18.66</b>",
-     "<b>1.07</b>",
+     "<b>−18.89</b>",
+     "<b>−1.93</b>",
+     "<b>−16.96</b>",
+     "<b>−20.22</b>",
+     "<b>1.33</b>",
      "<b>1.79</b>",
-     "<b>−2.34</b>",
+     "<b>−3.64</b>",
      "<b>−17.04</b>",
      "<b>1.91</b>"
     ]
    ],
-   "text": "η = k<sub>B</sub>T = 0.025 eV. Bloch: mesh 60³, refined where a point contributes much; the authors: 250³. Platinum, tungsten and vanadium change by at most 0.15 between the meshes 40³ and 60³, only vanadium’s non-Kubo part by more (0.68 to 0.11). The small non-Kubo part of tungsten has the other sign than the published one. Iron is <b>not</b> converged: over the meshes tried its Kubo part lies between −15.2 and −18.9, its non-Kubo part between −6.9 and 7.8.<br><b>An open question.</b> The non-Kubo part here is the formula as printed. It includes only a part of the change of the occupied states in the field. With the complete change, checked with finite differences (<code>bench/hall/covariant.py</code>), it becomes 15.56 for platinum, 2.41 for tungsten, 1.48 for vanadium. For platinum the total would then be positive."
+   "text": "η = k<sub>B</sub>T = 0.025 eV. Bloch: mesh 60³, refined where a point contributes much; the authors: 250³. <b>What agrees:</b> platinum’s Kubo part and total; the itinerant part (IC) of platinum, tungsten and iron within about 10 %; the order J⁰ within 0.75. <b>What doesn’t:</b> the order J¹ is 1.3 to 2.2 units lower than published in platinum, tungsten and vanadium, and 5 in iron; for platinum the curves below show that this sits in the local part. In tungsten and vanadium, where large parts cancel, the totals suffer from it most. With 52 bands in place of 36, platinum’s Kubo part changes by 0.8, so this is the size of the uncertainty from the DFT side. Iron is <b>not</b> converged: over the meshes tried its Kubo part lies between −16.6 and −20.5, its non-Kubo part between −6.3 and 8.1.<br><b>Corrected on 28 December 2026.</b> A first version of this table had an error that depended on the zero of energy: see “Where is zero?” in <a href=\"modules/31-hall-effects.html\">module 31</a>. It moved platinum’s total from −8.7 to −12.18, tungsten’s from 4.7 to 3.06 and vanadium’s from 1.9 to 1.29.<br><b>An open question.</b> The non-Kubo part here is the formula as printed. It includes only a part of the change of the occupied states in the field. With the complete change, checked with finite differences (<code>bench/hall/covariant.py</code>), it becomes 17.66 for platinum, 4.16 for tungsten, 3.02 for vanadium. For platinum the total would then be positive."
   },
   {
    "scan": true,
    "title": "Platinum over the Fermi energy: Sastges and others, Figure 1",
    "before": "σ<sub>zx</sub>(L<sub>y</sub>) in 10³ ħ/e S/cm over the shift of the Fermi energy in eV. <b>Line</b>: published, read off the figure (at 0 eV this gives back their table within 1 %, or 0.1 units). <b>Dots</b>: Bloch, 41 energies, mesh 40³ with refinement, non-Kubo part as printed.",
-   "text": "A curve is a harder test than one number. The itinerant part and the orders J⁰ and J² of the local part agree over the whole range, with every peak at its place. The orders J¹ and J² of the itinerant part shift something between each other; their sum is right. <b>One piece doesn’t agree</b>: the order J¹ of the local part. Bloch’s Kubo term there is about 2 units positive from −2.5 to +0.5 eV, in the figure it’s close to zero. That also explains the total of the local part. The reason isn’t known yet; the term contains the matrix B, which depends on the states outside the Wannier functions, and those differ between the two DFT programs.<br><b>Which non-Kubo part did the authors use?</b> The one that is printed. Mean difference in the itinerant part: 0.74 with it, 5.3 without any non-Kubo part, 11.2 with the complete change of the occupied states. So Bloch does the same calculation as they did; whether the formula itself is complete remains the open question above."
+   "text": "A curve is a harder test than one number. The itinerant part and the orders J⁰ and J² of the local part agree over the whole range, with every peak at its place. The orders J¹ and J² of the itinerant part shift something between each other; their sum is right. <b>One piece doesn’t agree</b>: the order J¹ of the local part. The published curve has peaks and dips there, Bloch’s doesn’t. Tried without success: a finer Wannier mesh (10³: the same within 0.2 units), more bands (52), a different zero of energy. The reason is open.<br><b>Which non-Kubo part did the authors use?</b> The one that is printed. Mean difference in the itinerant part: 0.74 with it, 5.3 without any non-Kubo part, 11.2 with the complete change of the occupied states. Whether the formula itself is complete remains the open question above."
   },
   {
    "title": "Formula (F3) in metals: no published value to compare",

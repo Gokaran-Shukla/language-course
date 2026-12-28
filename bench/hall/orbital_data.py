@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """NAME_orb.dat for Bloch's modern orbital moment, made from the files of a Wannier90 calculation.
 
-    python3 orbital_data.py NAME [--curl] [--no-uhu]
+    python3 orbital_data.py NAME [--fermi E] [--wannier90] [--curl] [--no-uhu]
 
 reads  NAME_tb.dat, NAME.chk, NAME.mmn, NAME.eig, NAME.uHu (text or binary) and, if there is one, NAME.uIu
 writes NAME_orb.dat with, for each lattice vector R,
     H = <n0|H|mR>, A = <n0|r|mR>, B = <n0|H (r-R)|mR> (x, y, z), C = i <d_a u|H|d_b u> - (a<->b) and F = i <d_a u|d_b u> - (a<->b)
 in eV and nm. Without uHu (VASP has none) C is summed over the calculated bands only; the program says so, because that can be badly wrong.
-F comes from uIu, or else from the curl of A. Orbitals must be spinors or scalars in one cell; use_ws_distance is not used."""
+F comes from uIu, or else from the curl of A.
+
+The zero of energy matters! On a finite mesh the differences that give A are not exactly Hermitian (by some 0.0005 nm). B = <H r> contains the same error times the
+energy, and energies in a DFT program are counted from an arbitrary zero, often 10 to 25 eV below the Fermi level: enough to turn the sign of an orbital Hall
+conductivity. So B is calculated with energies from the Fermi level (--fermi, or fermi_energy in NAME.win), and the rest is added with the Hermitian A.
+--wannier90 leaves this out, to reproduce postw90 digit by digit. For the same reason write uIu, not only uHu.
+ Orbitals must be spinors or scalars in one cell; use_ws_distance is not used."""
 import os, sys, numpy as np
 
 def records(f):                                                            # the records of a Fortran binary file
@@ -35,7 +41,7 @@ def pairs(file, nk, nn, nb):                                               # <u_
         for m in t: yield m
 
 def main():
-    name = [a for a in sys.argv[1:] if a[0] != '-'][0]; c = Checkpoint(name + '.chk'); nb, nk, nn, nw = c.nb, c.nk, c.nn, c.nw
+    name = sys.argv[1]; c = Checkpoint(name + '.chk'); nb, nk, nn, nw = c.nb, c.nk, c.nn, c.nw
     t = np.loadtxt(name + '.eig'); E = t[:, 2].reshape(nk, nb); f = open(name + '.mmn'); f.readline(); f.readline(); S = np.zeros((nk, nn, nb, nb), complex); near = np.zeros((nk, nn), int); G = np.zeros((nk, nn, 3), int)
     for k in range(nk):
         for j in range(nn):
@@ -44,7 +50,13 @@ def main():
     d = np.linalg.norm(b[0], axis=1); shells = np.unique(np.round(d, 4)); M = np.array([[sum(b[0][j, p] * b[0][j, q] for j in range(nn) if abs(d[j] - s) < 1e-3) for s in shells] for p in range(3) for q in range(3)])
     w = np.linalg.lstsq(M, np.eye(3).ravel(), rcond=None)[0]; assert np.allclose(M @ w, np.eye(3).ravel(), atol=1e-5), 'the shells of neighbours do not give a gradient'
     X = np.array([w[np.argmin(abs(shells - x))] for x in d])[None, :, None] * b; V = c.V; Vn = V[near]; Vd = V.conj().transpose(0, 2, 1); W = np.einsum('kjbc,kjcd->kjbd', S, Vn, optimize=True)
-    H = np.einsum('kab,kb,kbc->kac', Vd, E, V); A = 1j * np.einsum('kjx,kab,kjbd->xkad', X, Vd, W, optimize=True); B = 1j * np.einsum('kjx,kab,kb,kjbd->xkad', X, Vd, E, W, optimize=True); A = (A + A.conj().transpose(0, 1, 3, 2)) / 2
+    zero = 0.0
+    if '--wannier90' not in sys.argv:
+        found = [l.split('=')[1].split()[0] for l in open(name + '.win') if l.strip().lower().startswith('fermi_energy') and '=' in l] if os.path.exists(name + '.win') else []
+        if '--fermi' in sys.argv: zero = float(sys.argv[sys.argv.index('--fermi') + 1])
+        elif found: zero = float(found[0].replace('d', 'e'))
+        else: sys.exit('Give the Fermi energy: --fermi E (or fermi_energy in NAME.win), or --wannier90')
+    H = np.einsum('kab,kb,kbc->kac', Vd, E, V); A = 1j * np.einsum('kjx,kab,kjbd->xkad', X, Vd, W, optimize=True); B = 1j * np.einsum('kjx,kab,kb,kjbd->xkad', X, Vd, E - zero, W, optimize=True); A = (A + A.conj().transpose(0, 1, 3, 2)) / 2; B += zero * A
     def curl(T): return np.array([1j * (T[a, q] - T[q, a]) for a, q in ((1, 2), (2, 0), (0, 1))])
     def summed(e): return np.einsum('kix,kiba,kb,kjy,kjbd->xykad', X, W.conj(), e, X, W, optimize=True)
     def exact(file):
@@ -67,5 +79,5 @@ def main():
         o.write('orbital data for Bloch: H A(xyz) B(xyz) C(xyz) F(xyz), eV and nm; C %s; F %s\n' % (how, hf)); o.write('\n'.join(' '.join('%.10f' % v for v in r) for r in cell / 10) + '\n%d\n%d\n' % (nw, nr)); T = np.concatenate([H[:, None], A, B, C, F], axis=1)
         for q in range(nr):
             o.write('%d %d %d\n' % tuple(R[q])); t = T[q].transpose(1, 2, 0).reshape(nw * nw, 13); o.write('\n'.join(' '.join('%.7g' % v for v in np.column_stack([r.real, r.imag]).ravel()) for r in t) + '\n')
-    print(name + '_orb.dat', nw, 'orbitals,', nr, 'vectors R; C', how, '; F', hf)
+    print('B with energies from', zero, 'eV;', name + '_orb.dat', nw, 'orbitals,', nr, 'vectors R; C', how, '; F', hf)
 main()

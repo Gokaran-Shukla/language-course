@@ -18,3 +18,5 @@ Module 31 of the course discusses the differences (1 to 3 %, because Bloch assum
 - `published.json`: all results beside the published ones, shown on the page Benchmarks.
 
 VASP writes no `uHu`. Without it `orbital_data.py` sums over the calculated bands and says so. In the small set of iron data this gives 0.012 in place of 0.039 for the part without J: not usable as it stands. (F3) and the atom-centred moment need only `_tb.dat`.
+
+**The zero of energy.** `orbital_data.py` counts energies from the Fermi level (`fermi_energy` in `NAME.win`, or `--fermi E`), because the finite differences in B are not exactly consistent with those in A. With the absolute energies of a DFT program the orbital Hall conductivity of platinum was wrong by a third. `--wannier90` switches this off, to reproduce `postw90`; the small iron sample is made this way.

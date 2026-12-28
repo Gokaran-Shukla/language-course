@@ -256,31 +256,42 @@ Every number here is calculated with Bloch. The complete list, with all parts, i
 | Orbital magnetisation of iron, 10⁻² Bohr magnetons | total | SR | CM |
 |---|---|---|---|
 | Lee and others, Table I | 6.65 | 10.23 | −3.58 |
-| **Bloch** | **7.13** | **10.07** | **−2.94** |
+| **Bloch** | **6.89** | **9.83** | **−2.94** |
 
 | σ_zx(L_y), 10³ ħ/e S/cm | Total | Kubo | non-Kubo | atoms only |
 |---|---|---|---|---|
 | Platinum, published | −11.75 | −15.84 | 4.09 | 0.33 |
-| Platinum, **Bloch** | **−8.70** | **−13.00** | **4.30** | **0.42** |
+| Platinum, **Bloch** | **−12.18** | **−15.81** | **3.64** | **0.42** |
 | Tungsten, published | 4.05 | 4.35 | −0.30 | 4.62 |
-| Tungsten, **Bloch** | **4.70** | **3.61** | **1.09** | **4.83** |
+| Tungsten, **Bloch** | **3.06** | **1.81** | **1.25** | **4.83** |
 | Vanadium, published | 2.53 | 2.46 | 0.07 | 4.29 |
-| Vanadium, **Bloch** | **1.91** | **1.80** | **0.11** | **4.08** |
+| Vanadium, **Bloch** | **1.29** | **0.86** | **0.43** | **4.08** |
 | Iron, published | −15.56 | −15.30 | −0.26 | 2.54 |
-| Iron, **Bloch** | **−17.59** | **−18.66** | **1.07** | **1.91** |
+| Iron, **Bloch** | **−18.89** | **−20.22** | **1.33** | **1.91** |
 
-**What agrees.** Against *programs with the same input* the agreement is exact: Wannier90's orbital magnetisation of iron in six digits. Against *analytic results* too. Against published tables the DFT itself differs: the papers use FLEUR, a program with all electrons; here it's Quantum ESPRESSO with pseudopotentials and an 8×8×8 mesh. Then the large parts differ by some 5 to 30 %, and their signs agree. Small differences of large numbers, such as tungsten's non-Kubo part, don't. Iron's Hall value isn't converged on these meshes.
+**What agrees.** Against *programs with the same input* the agreement is exact: Wannier90's orbital magnetisation of iron in six digits. Against *analytic results* too. Against published tables the DFT itself differs: the papers use FLEUR, a program with all electrons; here it's Quantum ESPRESSO with pseudopotentials and an 8×8×8 mesh. Platinum comes out within a few per cent, iron's magnetisation too. In tungsten and vanadium large parts of opposite sign cancel, so there a small error in one part becomes a large one in the sum.
 
-**The hardest test** is a whole curve: platinum at 41 Fermi energies against figure 1 of the preprint. [All nine panels](../benchmarks.html#scan). The itinerant part follows the published curve with a correlation of 0.99, the local part with 0.92.
+**The hardest test** is a whole curve: platinum at 41 Fermi energies against figure 1 of the preprint. [All nine panels](../benchmarks.html#scan). The itinerant part follows the published curve with a correlation of 0.99, the local part with 0.94.
 
 **What doesn't.** Don't hide it, name it:
 
-- *One piece of the local part*, the order $J^1$, is about 2 units too high between −2.5 and +0.5 eV. The reason isn't known yet.
+- *One piece of the local part*, the order $J^1$, doesn't follow the published curve of platinum, and the order $J^1$ is too low in the other metals as well. A finer mesh and more bands don't change that. The reason is open.
 - *Platinum with an exchange field.* The paper applies the field only inside spheres around the atoms, here it acts everywhere. The moment comes out larger; the proportions are similar, the order in $J$ isn't.
 - *Graphene.* The new term $g^{II}$ has the published size, but here it *raises* the plateau, and in the figure it lowers it. For MoS₂ both agree. Either there's a hidden difference in conventions, or one of the two signs is wrong.
-- *The non-Kubo part.* The formula as printed in the preprint gives 4.30 for platinum, and the table says 4.09: so the formula is understood correctly. But it takes only a part of the change of the occupied states into account. With the complete change (checked with finite differences) the term becomes 15.56, and the sum even changes its sign. That's an open question, not a result: Bloch prints both.
+- *The non-Kubo part.* The formula as printed in the preprint gives 3.64 for platinum, and the table says 4.09: so the formula is understood correctly. But it takes only a part of the change of the occupied states into account. With the complete change (checked with finite differences) the term becomes 17.66, and the sum even changes its sign. That's an open question, not a result: Bloch prints both.
 
 A benchmark that only shows its good lines isn't one.
+
+**Where is zero? An error that this comparison found.** The first version of these tables was wrong. For platinum it gave −8.7 in place of −12.18, and nothing looked suspicious: all tests on *one* set of data had passed. The hint came from a finer mesh in the DFT step, on which one single piece moved, from 1.09 to 0.08.
+
+The matrix $\langle0|H\,\mathbf r|\mathbf R\rangle$ is a finite difference between neighbouring k-points. So is the position matrix, and there it's made Hermitian afterwards, which removes an error of about 0.0007 nm. In the first matrix the same error stays, *times the energy*. And energies in a DFT program are counted from an arbitrary zero, here 23.4 eV below the Fermi level. $0.0007\times23.4$ is as large as the physics.
+
+| Order $J^1$ of the local part, platinum | mesh 8³ | mesh 10³ |
+|---|---|---|
+| energies as the DFT program prints them | 1.09 | 0.08 |
+| energies counted from the Fermi level | −1.88 | −1.88 |
+
+`orbital_data.py` now counts from the Fermi level. The lesson: *change what mustn't matter* (the zero of energy, the choice of an orbital, the mesh) and see whether the result stays.
 
 ## 31.8 What isn't included
 
