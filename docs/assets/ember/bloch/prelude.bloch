@@ -65,7 +65,9 @@ fn *(z: Complex, a: Matrix) -> Matrix { Matrix(a.n, a.m, z.re * a.re - z.im * a.
 fn /(a: Matrix, s: float) -> Matrix { (1.0 / s) * a }
 fn *(a: Matrix, b: Matrix) -> Matrix {
   if a.m != b.n { panic("can't multiply {a.n} x {a.m} by {b.n} x {b.m}") }
-  let c = zeros(a.n, b.m); let cr = c.re; let ci = c.im; let br = b.re; let bi = b.im; let m = b.m
+  let c = zeros(a.n, b.m)
+  if a.n * a.m * b.m > 10000 and _lapack(3, a.n, b.m, a.m, [a.re, a.im, b.re, b.im, c.re, c.im]) == 1 { return c }
+  let cr = c.re; let ci = c.im; let br = b.re; let bi = b.im; let m = b.m
   for i in 0..a.n { for k in 0..a.m {
     let x = a.re[i * a.m + k]; let y = a.im[i * a.m + k]
     if x != 0.0 or y != 0.0 { for j in 0..m {
@@ -97,6 +99,7 @@ fn sigma_z() -> Matrix { real_matrix([[1.0, 0.0], [0.0, -1.0]]) }
 fn eliminate(a0: Matrix, b0: Matrix) -> Solution {
   if a0.n != a0.m or a0.n != b0.n { panic("this needs a square matrix and a right side with as many rows") }
   let n = a0.n; let a = 1.0 * a0; let b = 1.0 * b0; var det = one
+  if n > 20 { let d = [0.0, 0.0]; if _lapack(2, n, b.m, 0, [a.re, a.im, b.re, b.im, d]) == 1 { return Solution(b, Complex(d[0], d[1])) } }
   for c in 0..n {
     var p = c
     for r in c + 1..n { if abs2(a[r, c]) > abs2(a[p, c]) { p = r } }
@@ -128,6 +131,10 @@ fn inverse(a: Matrix) -> Matrix { solve(a, identity(a.n)) }
 struct Eigen { values: [float], vectors: Matrix }
 fn eigh(h: Matrix) -> Eigen {
   let n = h.n; if n != h.m { panic("eigh needs a square matrix") }
+  if n > 20 {                                                              // large ones: LAPACK, if this computer has it
+    let v = 1.0 * h; let e = [0.0; n]
+    if _lapack(1, n, 0, 0, [v.re, v.im, e]) == 1 { return Eigen(e, v) }
+  }
   let ar = 1.0 * h.re; let ai = 1.0 * h.im; let q = identity(n); let qr = q.re; let qi = q.im
   let vr = [0.0; n]; let vi = [0.0; n]; let pr = [0.0; n]; let pi_ = [0.0; n]
   for k in 0..n - 2 {

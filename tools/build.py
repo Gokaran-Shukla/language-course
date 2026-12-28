@@ -630,7 +630,8 @@ STUDIOS = {
 <p>On your own computer: save the program as <code>name.bloch</code> and run <code>./ember.sh run name.bloch</code>. Pictures become SVG files beside it.</p></details>
 PHYSICS
 <h2>What it is, and what it isn't</h2>
-<p>Bloch shows how far a small language for one field can get: its compiler adds fewer than 200 lines of Python to Ember's, and its library is 200 lines of Bloch. Inside, all quantities are plain numbers in the units nm, eV, fs, e and K. It has dense matrices only, one kind of floating-point number, no sparse solvers and no access to LAPACK: for large matrices Julia and NumPy are faster, as the table shows. <a href="modules/30-physics-language.html">Module 30</a> builds the language step by step.</p>"""),
+<p>Bloch shows how far a small language for one field can get: its compiler adds fewer than 200 lines of Python to Ember's, and its library is 200 lines of Bloch. Inside, all quantities are plain numbers in the units nm, eV, fs, e and K. It has dense matrices only, one kind of floating-point number and no sparse solvers.</p>
+<p><b>Large matrices.</b> On your own computer Bloch looks for LAPACK (OpenBLAS, MKL, Accelerate, or the one that comes with SciPy and NumPy) and uses it for matrices from about 20 rows on. Without it, and here in the browser, its own solver does the work. <code>EMBER_LAPACK=none</code> switches LAPACK off, and a path chooses a library. Eigenvectors are fixed only up to a phase, so the two may show different vectors for the same state; energies and probabilities agree. <a href="modules/30-physics-language.html">Module 30</a> builds the language step by step.</p>"""),
     "designer": ("Language Designer", """<h1>Language Designer</h1>
 <p class="lede">Make a language of your own: choose its name and every one of its words, in any script. Try it here, then download it as a complete compiler in one file.</p>
 <div class="language-designer"></div>
@@ -643,12 +644,12 @@ def physics() -> str:
     """Bloch against C, Julia and Python: bench/physics/results.json is written by bench/physics/run.py."""
     d = json.loads((ROOT / "bench" / "physics" / "results.json").read_text()); o = []
     what = {"haldane": "Chern number of the Haldane model, 1000 × 1000 k-points: complex numbers in loops", "kpm": "Density of states of a disordered lattice with 40 000 sites, 512 Chebyshev moments: large lists of numbers",
-            "bands": "Bands of a graphene ribbon: 100 Hermitian matrices of 64 × 64, all eigenvalues and eigenvectors", "green": "Surface Green's function by decimation: 780 inversions and 4300 products of complex 24 × 24 matrices"}
+            "bands": "Bands of a graphene ribbon: 100 Hermitian matrices of 64 × 64, all eigenvalues and eigenvectors", "green": "Surface Green's function by decimation: 780 inversions and 4300 products of complex 24 × 24 matrices", "large": "One large matrix: 600 lattice sites in a magnetic field with disorder, all eigenvalues and eigenvectors"}
     for n, t in d.items():
         ts = sorted(t.items(), key=lambda x: x[1]); m = ts[-1][1]
-        o.append(f'<h3>{esc(what[n])}</h3><table class="bench">' + "".join(f'<tr{" class=\"own\"" if l == "Bloch" else ""}><th>{esc(l)}</th><td><div class="bbar"><i style="width:{max(0.4, 100 * v / m):.1f}%"></i></div></td><td>{v:.2f} s</td></tr>' for l, v in ts) + "</table>")
+        o.append(f'<h3>{esc(what[n])}</h3><table class="bench">' + "".join(f'<tr{" class=\"own\"" if l.startswith("Bloch") else ""}><th>{esc(l)}</th><td><div class="bbar"><i style="width:{max(0.4, 100 * v / m):.1f}%"></i></div></td><td>{v:.2f} s</td></tr>' for l, v in ts) + "</table>")
     return f"""<h2>Against C, Julia and Python</h2>
-<p>Four tight-binding problems, each with the same result in all languages, best of three runs, one core. The time is that of the whole program with its start. Julia translates while it runs, and Python has to load NumPy; <b>warm</b> is a second run in the same process, without either. In the first two problems all languages do the same calculation in loops (NumPy with whole arrays). In the last two, Julia and NumPy use the professional library LAPACK, Bloch its own solver from this course.</p>
+<p>Five tight-binding problems, each with the same result in all languages, best of three runs, one core. The time is that of the whole program with its start. Julia translates while it runs, and Python has to load NumPy; <b>warm</b> is a second run in the same process, without either. In the first two problems all languages do the same calculation in loops (NumPy with whole arrays). In the last three, Julia and NumPy use the professional library LAPACK. Bloch appears twice there: with its own solver from this course, and with the same LAPACK.</p>
 {"".join(o)}<p class="small muted">Sources: <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/bench/physics">bench/physics</a>. Run them yourself: <code>python3 bench/physics/run.py</code></p>"""
 
 

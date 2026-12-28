@@ -17,7 +17,7 @@ OPS = {"+": "add", "-": "sub", "*": "mul", "/": "div", "%": "rem", "&": "and", "
 COMPARE = {"eq", "ne", "lt", "le", "gt", "ge"}
 RET = {"concat": "p", "streq": "i", "strcmp": "i", "str_i": "p", "str_f": "p", "str_b": "p", "quote": "p", "stridx": "p", "slen": "i", "byte": "i", "slice": "p", "chr": "p", "chars": "p", "push": None, "pop": "i",
        "fill": "p", "map_new": "p", "map_set": None, "map_get": "i", "map_has": "i", "map_del": None, "map_len": "i", "map_keys": "p", "pow": "f", "clock": "f", "read_line": "p", "read_file": "p", "s2f": "f",
-       "panic": None, "print": None, "_thread_start": "i", "_thread_join": None, "cores": "i", "_mon_new": "i", "_mon_enter": None, "_mon_leave": None, "_mon_wait": "i", "_mon_wake": None, "atan2": "f"}
+       "panic": None, "print": None, "_thread_start": "i", "_thread_join": None, "cores": "i", "_mon_new": "i", "_mon_enter": None, "_mon_leave": None, "_mon_wait": "i", "_mon_wake": None, "atan2": "f", "_lapack": "i"}
 
 
 def kind(e, fn):

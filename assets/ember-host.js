@@ -28,7 +28,7 @@
       pow: Math.pow, atan2: Math.atan2, clock: () => performance.now() / 1000, sin: Math.sin, cos: Math.cos, exp: Math.exp, log: Math.log, read_line: () => text((root.prompt && root.prompt("Input:")) || ""), read_file: (p, l) => panic("files can't be read in the browser", l),
       s2f: (s, l) => { const t = str(s).trim(), x = Number(t); if (!t || x !== x) panic(quote(str(s)) + " isn't a number", l); return x; }, panic: (s, l) => panic(str(s), l), print: (s) => out(str(s) + "\n"),
       refill: (c) => gc.refill(N(c)), big: (n) => gc.big(N(n)), collect: () => gc.collect(), deep: () => { const p = new Panic("too many nested calls"); p.line = 0; throw p; },
-      _thread_start: () => -1n, _thread_join: () => {}, cores: () => 1n, _mon_new: () => 0n, _mon_enter: () => {}, _mon_leave: () => {}, _mon_wait: () => 0n, _mon_wake: () => {},
+      _thread_start: () => -1n, _thread_join: () => {}, cores: () => 1n, _lapack: () => 0n, _mon_new: () => 0n, _mon_enter: () => {}, _mon_leave: () => {}, _mon_wait: () => 0n, _mon_wake: () => {},
       bounds: (i, n, l) => panic(`index ${i} is outside of a list with length ${n}`, l), divzero: (l) => panic("division by zero", l),
     };
     /* ---- the collector. Cells: classes 1..128 are 16, 32 ... 2048 bytes with pointers, 130..257 the same without (texts), 0 is for maps */

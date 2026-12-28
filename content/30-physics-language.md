@@ -192,22 +192,33 @@ check(ssh(1.0, 1.0, 100) < 1e-9, "v = w: a metal")
 
 ## 30.6 How fast is it?
 
-Four typical tasks, each written in the same way in Bloch, C, Julia and Python (sources in [bench/physics](https://github.com/Gokaran-Shukla/language-course/tree/main/bench/physics), all numbers on the [Bloch page](../bloch.html)):
+Five typical tasks, each written in the same way in Bloch, C, Julia and Python (sources in [bench/physics](https://github.com/Gokaran-Shukla/language-course/tree/main/bench/physics), all numbers on the [Bloch page](../bloch.html)):
 
 - **Haldane model**, Chern number with a million k-points: Bloch 0.29 s, C 0.17 s, Julia 0.16 s (0.69 s with its start), NumPy 0.31 s, Python alone 2.5 s.
 - **Density of states** with Chebyshev polynomials, 40 000 sites: Bloch 0.06 s, C 0.04 s, Julia 0.11 s, NumPy 0.09 s.
-- **Bands of a ribbon**, 100 matrices of 64 × 64: Bloch 0.13 s, NumPy 0.04 s, Julia 0.10 s.
+- **Bands of a ribbon**, 100 matrices of 64 × 64: Bloch with its own solver 0.13 s, NumPy 0.03 s, Julia 0.09 s.
 - **Surface Green's function**, matrix products and inversions, 24 × 24: Bloch 0.17 s, NumPy 0.03 s, Julia 0.07 s.
+- **One matrix of 600 × 600**, all eigenvalues and vectors: Bloch 1.29 s, NumPy 0.23 s, Julia 0.17 s.
 
-**Read it honestly.** In loops Bloch keeps up, because the compiler of this course is good at loops. In *linear algebra* it loses by a factor of two to five: LAPACK and OpenBLAS contain decades of work on caches and vector instructions, and the distance grows with the size of the matrix. In 2000 × 2000 matrices nobody should use our `eigh`. Bloch's advantage lies elsewhere: it starts at once (Julia first has to load and to translate), checks units, and is small enough that you understand every line.
+**Read it honestly.** In loops Bloch keeps up, because the compiler of this course is good at loops. In *linear algebra* it loses by a factor of two to eight: LAPACK and OpenBLAS contain decades of work on caches and vector instructions, and the distance grows with the size of the matrix. Bloch's own advantages lie elsewhere: it starts at once (Julia first has to load and to translate), checks units, and is small enough that you understand every line.
+
+**So borrow it.** Good languages don't do everything themselves: Julia, NumPy, MATLAB and R all call LAPACK, a library that has grown since 1992. Bloch does so too, with about 70 lines of C in the runtime:
+
+1. While the program runs, look for a library (`dlopen`) and in it for the functions `zheevd`, `zgesv`, `zgemm` (`dlsym`). So nothing extra is needed for compiling (Module 20).
+2. Turn our two lists, row by row, into what Fortran expects: column by column, real and imaginary part side by side.
+3. Call it, turn the result back, and return 1. If there's no library, return 0, and `eigh` goes on with its own method: in the browser that's always so.
+
+Copying costs $n^2$ steps, calculating $n^3$: from about 10 rows on it's worthwhile; Bloch waits until 20, because loading the library takes some milliseconds as well. With it: ribbon 0.04 s, Green's function 0.10 s, the large matrix 0.26 s: near NumPy each time, since the same code does the work.
+
+**A trap from practice.** One library returned a wrong determinant. The reason: our `det` asked to solve *zero* equations and wanted only the factors of the matrix; this version of OpenBLAS saw "nothing to solve" and did nothing at all. Now we give it one equation with zeros. Test with *several* libraries, not only with the one on your own desk.
 
 :::quiz single
-What would be the most sensible next step to make Bloch fast for large matrices?
-- [x] Call LAPACK from the runtime, and keep the own version for small matrices and for the browser
-- [ ] Rewrite the parser
-- [ ] Unroll all loops by hand
-- [ ] Give up units
-> Good languages don't do everything themselves. Julia, NumPy, MATLAB and R all call the same library here.
+A test compares eigenvectors calculated with LAPACK and with the own solver, number by number. They differ, although both are right. Why?
+- [x] An eigenvector is fixed only up to a phase (and more, if energies coincide): so compare energies, probabilities, or $H v - E v$
+- [ ] LAPACK rounds differently, so all digits are different
+- [ ] One of the two must have an error
+- [ ] Eigenvectors depend on the size of the cache
+> Tests should ask for what's *defined*, not for what happens to come out.
 :::
 
 ## Challenge questions

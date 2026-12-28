@@ -210,7 +210,7 @@ class Interpreter:
         if f == "assert":
             if not a[0]: raise Panic("assertion failed: " + a[1], line)
             return None
-        if f[0] == "_" or f == "cores": return {"_thread_start": -1, "cores": 1, "_mon_new": 0, "_mon_wait": False}.get(f)             # tasks run one after the other here
+        if f[0] == "_" or f == "cores": return {"_thread_start": -1, "cores": 1, "_lapack": 0, "_mon_new": 0, "_mon_wait": False}.get(f)             # tasks run one after the other here
         return {"atan2": V.atan2, "chr": V.chr_, "chars": list, "pow": V.fpow, "clock": V.clock, "read_line": V.read_line, "read_file": lambda p: V.read_file(p, line)}[f](*a)
 
 

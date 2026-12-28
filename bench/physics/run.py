@@ -1,17 +1,18 @@
-"""Bloch against C, Julia and Python on four tight-binding problems:  python3 bench/physics/run.py [--rounds=3]
+"""Bloch against C, Julia and Python on five tight-binding problems:  python3 bench/physics/run.py [--rounds=3]
 Whole run of each program with its start; compiling isn't counted for C and Bloch (Julia compiles while it runs)."""
 import json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent.parent))
 from ember import check  # noqa: E402
-from ember.__main__ import compile_native  # noqa: E402
+from ember.__main__ import compile_native, lapack  # noqa: E402
 from ember.lower import lower  # noqa: E402
 
 rounds = next((int(a[9:]) for a in sys.argv if a.startswith("--rounds=")), 3); d = Path(tempfile.mkdtemp()); out = {}
-env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "JULIA_NUM_THREADS": "1"}
-for name in ("haldane", "kpm", "bands", "green"):
-    cmd = {}; core = lower(check((HERE / f"{name}.bloch").read_text(), dialect="bloch")); compile_native(core, d / name); cmd["Bloch"] = [str(d / name)]
+lapack(); env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "JULIA_NUM_THREADS": "1"}
+for name in ("haldane", "kpm", "bands", "green", "large"):
+    cmd = {}; core = lower(check((HERE / f"{name}.bloch").read_text(), dialect="bloch")); compile_native(core, d / name); cmd["Bloch"] = ["env", "EMBER_LAPACK=none", str(d / name)]
+    if name in ("bands", "green", "large"): cmd["Bloch with LAPACK"] = [str(d / name)]
     if (HERE / f"{name}.c").exists() and shutil.which("gcc"): subprocess.run(["gcc", "-O2", str(HERE / f"{name}.c"), "-o", str(d / f"{name}_c"), "-lm"], check=True); cmd["C"] = [str(d / f"{name}_c")]
     if shutil.which("julia"): cmd["Julia"] = ["julia", "--startup-file=no", str(HERE / f"{name}.jl")]
     cmd["Python + NumPy"] = [sys.executable, str(HERE / f"{name}_np.py")]

@@ -1,0 +1,12 @@
+// One large matrix: 24 x 25 lattice sites in a magnetic field, with disorder. 600 x 600 numbers, all eigenvalues and eigenvectors.
+fn main() {
+  let w = 24; let l = 25; let n = w * l; let h = zeros(n, n); var x = 42
+  for a in 0..w { for b in 0..l {
+    let i = a * l + b; x = (x * 1103515245 + 12345) % 2147483648; h[i, i] = Complex(float(x) / 2147483648.0 - 0.5, 0.0)
+    if a + 1 < w { let j = i + l; h[i, j] = Complex(-1.0, 0.0); h[j, i] = Complex(-1.0, 0.0) }
+    if b + 1 < l { let j = i + 1; let t = -1.0 * cis(2.0 * pi * float(a) / 8.0); h[i, j] = t; h[j, i] = conj(t) }
+  } }
+  let e = eigh(h); var p = 0.0; for z in column(e.vectors, 0) { p += abs2(z) * abs2(z) }
+  let round = |v: float| floor(v * 10000.0 + 0.5) / 10000.0
+  print(round(e.values[0]), round(e.values[n / 2]), round(p))
+}

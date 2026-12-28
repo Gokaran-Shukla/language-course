@@ -1,6 +1,7 @@
 """The command line of Ember:  python3 -m ember COMMAND file.em"""
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -37,21 +38,31 @@ def cc(): return next((c for c in ("cc", "gcc", "clang") if shutil.which(c)), No
 def compile_native(core, out: Path, backend="c", level=2):
     f = optimise.optimise(ir.build(core), level); src = out.with_suffix(".c" if backend == "c" else ".s")
     src.write_text(cgen.generate(core, f) if backend == "c" else x86.generate(core, f))
-    r = subprocess.run([cc(), "-O2", "-fwrapv", "-fno-strict-aliasing", "-w", "-I", str(NATIVE), str(src), str(NATIVE / "runtime.c"), "-o", str(out), "-lm", "-pthread"], capture_output=True, text=True); src.unlink()
+    r = subprocess.run([cc(), "-O2", "-fwrapv", "-fno-strict-aliasing", "-w", "-I", str(NATIVE), str(src), str(NATIVE / "runtime.c"), "-o", str(out), "-lm", "-pthread", "-ldl"], capture_output=True, text=True); src.unlink()
     if r.returncode: raise EmberError("the C compiler failed:\n" + r.stderr[:2000])
 
 
 def cvm() -> Path:
     p = Path(tempfile.gettempdir()) / f"embervm-{VERSION}-{int((NATIVE / 'vm.c').stat().st_mtime + (NATIVE / 'runtime.c').stat().st_mtime)}"
-    if not p.exists(): subprocess.run([cc(), "-O2", "-w", str(NATIVE / "vm.c"), str(NATIVE / "runtime.c"), "-o", str(p), "-lm", "-pthread"], check=True)
+    if not p.exists(): subprocess.run([cc(), "-O2", "-w", str(NATIVE / "vm.c"), str(NATIVE / "runtime.c"), "-o", str(p), "-lm", "-pthread", "-ldl"], check=True)
     return p
+
+
+def lapack():
+    """If the system has no LAPACK of its own: SciPy and NumPy bring a very fast one with them."""
+    if "EMBER_LAPACK" in os.environ: return
+    import ctypes.util, importlib.util                                       # noqa: E401
+    if ctypes.util.find_library("openblas"): return
+    for name in ("scipy", "numpy"):
+        s = importlib.util.find_spec(name); home = Path(s.origin).parent if s and s.origin else None
+        for lib in sorted(home.parent.glob(f"{name}.libs/*openblas*")) + sorted(home.glob(".dylibs/*openblas*")) if home else []: os.environ["EMBER_LAPACK"] = str(lib); return
 
 
 def run_native(cmd, path):
     """Run a program. The lines with which Bloch draws become files: name1.svg, name2.svg ..."""
     if path.suffix != ".bloch": return subprocess.run(cmd).returncode
     from .bloch import draw
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="surrogateescape"); n = 0
+    lapack(); p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="surrogateescape"); n = 0
     for ln in p.stdout:
         if ln[:6] == "@plot " or ln[:5] == "@map ": n += 1; f = path.with_name(f"{path.stem}{n}.svg"); f.write_text(draw.svg(ln), encoding="utf-8"); ln = f"[picture: {f.name}]\n"
         print(ln, end="", flush=True)
@@ -98,6 +109,7 @@ def main(argv) -> int:
         if cmd == "bytecode": print(listing(Compiler(core).codes)); return 0
         if cmd == "run" and engine == "vm": VM(core).run(); return 0
         if cmd == "run" and engine == "cvm":
+            if path.suffix == ".bloch": lapack()
             with tempfile.NamedTemporaryFile(suffix=".emb") as t: t.write(dump(core, Compiler(core).codes)); t.flush(); return subprocess.run([cvm(), t.name]).returncode
         if cmd == "run":
             with tempfile.TemporaryDirectory() as d: compile_native(core, Path(d) / "program", engine, level); return run_native([str(Path(d) / "program")], path)

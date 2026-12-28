@@ -11,7 +11,7 @@ BUILTINS = {
     "push": ((("list", T), T), UNIT), "pop": ((("list", T),), T), "byte": ((STR, INT), INT), "slice": ((STR, INT, INT), STR), "chr": ((INT,), STR), "chars": ((STR,), ("list", STR)),
     "sqrt": ((FLOAT,), FLOAT), "sin": ((FLOAT,), FLOAT), "cos": ((FLOAT,), FLOAT), "exp": ((FLOAT,), FLOAT), "log": ((FLOAT,), FLOAT), "floor": ((FLOAT,), FLOAT), "pow": ((FLOAT, FLOAT), FLOAT),
     "has": ((("map", K, V), K), BOOL), "remove": ((("map", K, V), K), UNIT), "keys": ((("map", K, V),), ("list", K)), "clock": ((), FLOAT), "read_line": ((), STR), "read_file": ((STR,), STR), "panic": ((STR,), NEVER),
-    "assert": ((BOOL, STR), UNIT), "cores": ((), INT), "atan2": ((FLOAT, FLOAT), FLOAT), "_thread_start": ((("fn", (), UNIT),), INT), "_thread_join": ((INT,), UNIT),
+    "assert": ((BOOL, STR), UNIT), "cores": ((), INT), "_lapack": ((INT, INT, INT, INT, ("list", ("list", FLOAT))), INT), "atan2": ((FLOAT, FLOAT), FLOAT), "_thread_start": ((("fn", (), UNIT),), INT), "_thread_join": ((INT,), UNIT),
     "_mon_new": ((), INT), "_mon_enter": ((INT,), UNIT), "_mon_leave": ((INT,), UNIT), "_mon_wait": ((INT,), BOOL), "_mon_wake": ((INT,), UNIT),
 }
 QUANTITY = str                                                             # how a type with a physical unit is called (see ember/bloch)

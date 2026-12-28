@@ -53,6 +53,7 @@ static i64 *runtime(i64 id, i64 *sp) {
     case 34: case 35: case 37: return sp - 1;
     case 36: sp[0] = 0; return sp;
     case 38: sp[-1] = em_b(em_atan2(em_f(sp[-1]), em_f(sp[0]))); return sp - 1;
+    case 39: sp[-4] = em__lapack(sp[-4], sp[-3], sp[-2], sp[-1], sp[0]); return sp - 4;
   }
   return sp;
 }

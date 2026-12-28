@@ -6,6 +6,7 @@
    have to tell where its pointers are. */
 #define _GNU_SOURCE
 #include "runtime.h"
+#include <dlfcn.h>
 #include <math.h>
 #include <pthread.h>
 #include <sched.h>
@@ -277,3 +278,60 @@ void em__mon_enter(i64 x) { pthread_mutex_lock(&((Monitor *)x)->lock); }
 void em__mon_leave(i64 x) { pthread_mutex_unlock(&((Monitor *)x)->lock); }
 i64 em__mon_wait(i64 x) { Monitor *m = (Monitor *)x; unsigned r = m->round; pthread_mutex_lock(&world); m->waiting++; asleep++; deadlock(); pthread_mutex_unlock(&world); while (r == m->round) pthread_cond_wait(&m->changed, &m->lock); return 1; }
 void em__mon_wake(i64 x) { Monitor *m = (Monitor *)x; if (!m->waiting) return; pthread_mutex_lock(&world); asleep -= m->waiting; m->waiting = 0; m->round++; pthread_mutex_unlock(&world); pthread_cond_broadcast(&m->changed); }
+
+/* ---- LAPACK, if this computer has it. Nothing is needed for compiling: the library is looked for while the program runs. If there's none, the
+   answer is 0, and the library of Bloch calculates by itself. EMBER_LAPACK is the path of a library, or "none".
+   Whole numbers are passed as 64 bits with small values: on little-endian machines that's right for libraries with 32 bits as well. */
+typedef void (*Fortran)();
+static Fortran zheevd, zgesv, zgemm; static pthread_once_t looked = PTHREAD_ONCE_INIT;
+static Fortran symbol(void *lib, const char *name) {
+  const char *form[] = {"%s_", "scipy_%s_", "scipy_%s_64_", "%s_64_", "%s"}; char s[64];
+  for (int i = 0; i < 5; i++) { snprintf(s, sizeof s, form[i], name); void *p = dlsym(lib, s); if (p) return (Fortran)p; }
+  return 0;
+}
+static void find_lapack(void) {
+  const char *own = getenv("EMBER_LAPACK"), *names[] = {"libopenblas.so.0", "libopenblas.so", "libmkl_rt.so", "liblapack.so.3", "liblapack.so", "libopenblas.dylib", "/System/Library/Frameworks/Accelerate.framework/Accelerate"};
+  if (own && !strcmp(own, "none")) return;
+  for (int i = own && *own ? -1 : 0; i < 7; i++) {
+    void *lib = dlopen(i < 0 ? own : names[i], RTLD_NOW | RTLD_LOCAL); if (!lib) continue;
+    zheevd = symbol(lib, "zheevd"); zgesv = symbol(lib, "zgesv"); zgemm = symbol(lib, "zgemm"); if (zheevd && zgesv) return;
+  }
+}
+/* two lists (real and imaginary parts, row by row) <-> one array as Fortran wants it: column by column, real and imaginary part side by side */
+static double *pack(List *re, List *im, i64 rows, i64 cols) {
+  double *z = malloc(16 * (rows * cols + 1)); if (!z) die("no memory"); double *x = (double *)re->at, *y = (double *)im->at;
+  for (i64 i = 0; i < rows; i++) for (i64 j = 0; j < cols; j++) { double *p = z + 2 * (j * rows + i); p[0] = x[i * cols + j]; p[1] = y[i * cols + j]; }
+  return z;
+}
+static void unpack(double *z, List *re, List *im, i64 rows, i64 cols) {
+  double *x = (double *)re->at, *y = (double *)im->at;
+  for (i64 i = 0; i < rows; i++) for (i64 j = 0; j < cols; j++) { double *p = z + 2 * (j * rows + i); x[i * cols + j] = p[0]; y[i * cols + j] = p[1]; }
+}
+/* 1: eigenvalues of a (n x n), parts = [re, im, values]; the vectors replace a.   2: a x = b, b is n x m, parts = [a.re, a.im, b.re, b.im, det]; x replaces b.
+   3: c = a b with n x k times k x m, parts = [a.re, a.im, b.re, b.im, c.re, c.im]. Returns 1 if it was done. */
+i64 em__lapack(i64 op, i64 n, i64 m, i64 k, i64 parts) {
+  pthread_once(&looked, find_lapack); if (op == 3 ? !zgemm : !zheevd) return 0;
+  List **p = (List **)((List *)parts)->at; volatile i64 seen = parts; i64 info = 0; (void)seen;
+  if (op == 1) {
+    double *a = pack(p[0], p[1], n, n), w1[2], r1; i64 l = -1, i1 = 0;
+    zheevd("V", "L", &n, a, &n, (double *)p[2]->at, w1, &l, &r1, &l, &i1, &l, &info, (i64)1, (i64)1);          /* first question: how much room do you need? */
+    i64 lw = (i64)w1[0] + 1, lr = (i64)r1 + 1, li = (int32_t)i1 + 1; double *w = malloc(16 * lw), *r = malloc(8 * lr); i64 *iw = malloc(8 * li); if (!w || !r || !iw) die("no memory");
+    zheevd("V", "L", &n, a, &n, (double *)p[2]->at, w, &lw, r, &lr, iw, &li, &info, (i64)1, (i64)1);
+    if (!info) unpack(a, p[0], p[1], n, n); free(a); free(w); free(r); free(iw);
+  } else if (op == 2) {
+    double *a = pack(p[0], p[1], n, n), *b = m ? pack(p[2], p[3], n, m) : calloc(n + 1, 16), *d = (double *)p[4]->at; i64 *piv = calloc(n + 1, 8), one = m ? m : 1;                           /* without a right side: one of zeros, because some libraries do nothing at all for none */
+    int32_t *p32 = (int32_t *)piv;
+    zgesv(&n, &one, a, &n, piv, b, &n, &info);
+    d[0] = 1; d[1] = 0; int wide = n > 1 && p32[1] == 0;                                                       /* 64-bit numbers? then every second half is 0, but no row has the number 0 */
+    for (i64 i = 0; i < n; i++) {
+      double x = a[2 * (i * n + i)], y = a[2 * (i * n + i) + 1], u = d[0] * x - d[1] * y; d[1] = d[0] * y + d[1] * x; d[0] = u;
+      if ((wide ? piv[i] : n > 1 ? p32[i] : 1) != i + 1) d[0] = -d[0], d[1] = -d[1];
+    }
+    if (!info) unpack(b, p[2], p[3], n, m); else if (info > 0 && info <= n) d[0] = d[1] = 0, info = 0;         /* singular */
+    free(a); free(b); free(piv);
+  } else {
+    double *a = pack(p[0], p[1], n, k), *b = pack(p[2], p[3], k, m), *c = malloc(16 * (n * m + 1)), one[] = {1, 0}, zero[] = {0, 0}; if (!c) die("no memory");
+    zgemm("N", "N", &n, &m, &k, one, a, &n, b, &k, zero, c, &n, (i64)1, (i64)1); unpack(c, p[4], p[5], n, m); free(a); free(b); free(c);
+  }
+  return info == 0;
+}
