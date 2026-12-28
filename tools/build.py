@@ -658,10 +658,25 @@ def physics() -> str:
 {"".join(o)}<p class="small muted">Sources: <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/bench/physics">bench/physics</a>. Run them yourself: <code>python3 bench/physics/run.py</code></p>"""
 
 
+def scan_panels() -> str:
+    """bench/hall/pt_scan.json: platinum's curves over the Fermi energy, published (line) and from Bloch (dots)"""
+    d = json.loads((ROOT / "bench" / "hall" / "pt_scan.json").read_text()); o = []
+    for p in d["panels"]:
+        ys = [y for _, y in p["published"]] + p["ours"] + [0]; lo, hi = min(ys), max(ys); m = 0.06 * (hi - lo); lo -= m; hi += m
+        X = lambda e: 44 + (e + 7) / 10 * 246; Y = lambda v: 10 + (hi - v) / (hi - lo) * 140; step = next(s for s in (500, 1000, 2000, 5000, 10000, 20000) if (hi - lo) / s < 5.5)
+        grid = "".join(f'<line x1="44" x2="290" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="g"/><text x="40" y="{Y(v) + 3.5:.1f}" text-anchor="end">{v / 1000:g}</text>' for v in range(int(-(-lo // step) * step), int(hi) + 1, step))
+        grid += "".join(f'<text x="{X(e):.1f}" y="166" text-anchor="middle">{str(e).replace("-", "−")}</text>' for e in (-6, -4, -2, 0, 2)) + f'<line x1="{X(0):.1f}" x2="{X(0):.1f}" y1="10" y2="150" class="g f"/>'
+        path = " ".join(f'{"M" if i == 0 or e - p["published"][i - 1][0] > 0.2 else "L"}{X(e):.1f} {Y(v):.1f}' for i, (e, v) in enumerate(p["published"]))
+        dots = "".join(f'<circle cx="{X(e):.1f}" cy="{Y(v):.1f}" r="2.6"/>' for e, v in zip(d["energies"], p["ours"]))
+        o.append(f'<figure><figcaption>{p["title"]} <small>(correlation {p["r"]:.2f})</small></figcaption><svg viewBox="0 0 296 170" role="img" aria-label="{p["title"]}: published curve and values from Bloch">{grid}<path d="{path}"/>{dots}</svg></figure>')
+    return '<div class="scan">' + "".join(o) + "</div>"
+
+
 def hall_benchmark() -> str:
     """bench/hall/published.json: numbers calculated with Bloch beside published ones"""
     d = json.loads((ROOT / "bench" / "hall" / "published.json").read_text()); o = [f"<p>{d['note']}</p>"]
     for t in d["tables"]:
+        if t.get("scan"): o.append(f'<h3 id="scan">{t["title"]}</h3><p>{t["before"]}</p>{scan_panels()}<p>{t["text"]}</p>'); continue
         rows = "".join("<tr>" + "".join(f"<{'th' if i == 0 else 'td'}>{c}</{'th' if i == 0 else 'td'}>" for i, c in enumerate(r)) + "</tr>" for r in t["rows"])
         o.append(f'<h3>{t["title"]}</h3><div class="table-wrap"><table><thead><tr>{"".join(f"<th>{h}</th>" for h in t["head"])}</tr></thead><tbody>{rows}</tbody></table></div><p>{t["text"]}</p>')
     return "".join(o) + '<p class="small muted">Inputs and programs: <a href="https://github.com/Gokaran-Shukla/language-course/tree/main/bench/hall">bench/hall</a>. Discussion: <a href="modules/31-hall-effects.html">module 31</a>.</p>'

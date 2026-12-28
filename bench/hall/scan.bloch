@@ -1,0 +1,5 @@
+// Platinum's modern orbital Hall conductivity over the Fermi energy (figure 1 of arXiv:2604.08280). Needs pt/w_orb.dat from dft.py and orbital_data.py; about 40 s per energy on two cores.
+let o = modern("bench/hall/pt/w_orb.dat"); let l = moment(o.m, ["s", "p", "d"], 1, "interleaved"); let fermi = 23.4137
+print("shift (eV) | Kubo [LC, IC][order in J] | non-Kubo, as printed | non-Kubo, complete | atoms only")
+for x in linspace(-7.0, 3.0, 41) { let r = modern_hall(o, 1, 2, 0, [40, 40, 40], "xyz", Refine(3, 1.0), fermi + x, 0.025, 0.025); let a = hall(o.m, [l], 2, 0, [40, 40, 40], [fermi + x], 0.025)
+  print("{x} | {r.kubo} | {r.extra} | {r.covariant} | {a.values[0][0]}") }

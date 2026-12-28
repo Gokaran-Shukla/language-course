@@ -271,8 +271,11 @@ Every number here is calculated with Bloch. The complete list, with all parts, i
 
 **What agrees.** Against *programs with the same input* the agreement is exact: Wannier90's orbital magnetisation of iron in six digits. Against *analytic results* too. Against published tables the DFT itself differs: the papers use FLEUR, a program with all electrons; here it's Quantum ESPRESSO with pseudopotentials and an 8×8×8 mesh. Then the large parts differ by some 5 to 30 %, and their signs agree. Small differences of large numbers, such as tungsten's non-Kubo part, don't. Iron's Hall value isn't converged on these meshes.
 
+**The hardest test** is a whole curve: platinum at 41 Fermi energies against figure 1 of the preprint. [All nine panels](../benchmarks.html#scan). The itinerant part follows the published curve with a correlation of 0.99, the local part with 0.92.
+
 **What doesn't.** Don't hide it, name it:
 
+- *One piece of the local part*, the order $J^1$, is about 2 units too high between −2.5 and +0.5 eV. The reason isn't known yet.
 - *Platinum with an exchange field.* The paper applies the field only inside spheres around the atoms, here it acts everywhere. The moment comes out larger; the proportions are similar, the order in $J$ isn't.
 - *Graphene.* The new term $g^{II}$ has the published size, but here it *raises* the plateau, and in the figure it lowers it. For MoS₂ both agree. Either there's a hidden difference in conventions, or one of the two signs is wrong.
 - *The non-Kubo part.* The formula as printed in the preprint gives 4.30 for platinum, and the table says 4.09: so the formula is understood correctly. But it takes only a part of the change of the occupied states into account. With the complete change (checked with finite differences) the term becomes 15.56, and the sum even changes its sign. That's an open question, not a result: Bloch prints both.

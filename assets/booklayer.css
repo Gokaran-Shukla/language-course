@@ -39,3 +39,7 @@ body.bl-first .bl-second > *:not(h2):not(.bl-second-note) { display: none; }
 body.bl-first .bl-second.open > * { display: revert; }
 .content { overflow-x: clip; }
 .content :not(pre) > code { overflow-wrap: anywhere; }
+.scan { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin: 14px 0; }
+.scan figure { margin: 0; } .scan figcaption { font-weight: 700; font-size: 14px; } .scan small { font-weight: 400; color: var(--muted); }
+.scan svg { width: 100%; height: auto; } .scan path { fill: none; stroke: currentColor; stroke-width: 1.4; } .scan circle { fill: var(--accent); }
+.scan .g { stroke: var(--line); stroke-width: 1; } .scan .f { stroke: var(--muted); stroke-dasharray: 3 3; } .scan text { font-size: 10px; fill: var(--muted); }

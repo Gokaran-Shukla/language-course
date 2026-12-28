@@ -261,6 +261,12 @@
    "text": "η = k<sub>B</sub>T = 0.025 eV. Bloch: mesh 60³, refined where a point contributes much; the authors: 250³. Platinum, tungsten and vanadium change by at most 0.15 between the meshes 40³ and 60³, only vanadium’s non-Kubo part by more (0.68 to 0.11). The small non-Kubo part of tungsten has the other sign than the published one. Iron is <b>not</b> converged: over the meshes tried its Kubo part lies between −15.2 and −18.9, its non-Kubo part between −6.9 and 7.8.<br><b>An open question.</b> The non-Kubo part here is the formula as printed. It includes only a part of the change of the occupied states in the field. With the complete change, checked with finite differences (<code>bench/hall/covariant.py</code>), it becomes 15.56 for platinum, 2.41 for tungsten, 1.48 for vanadium. For platinum the total would then be positive."
   },
   {
+   "scan": true,
+   "title": "Platinum over the Fermi energy: Sastges and others, Figure 1",
+   "before": "σ<sub>zx</sub>(L<sub>y</sub>) in 10³ ħ/e S/cm over the shift of the Fermi energy in eV. <b>Line</b>: published, read off the figure (at 0 eV this gives back their table within 1 %, or 0.1 units). <b>Dots</b>: Bloch, 41 energies, mesh 40³ with refinement, non-Kubo part as printed.",
+   "text": "A curve is a harder test than one number. The itinerant part and the orders J⁰ and J² of the local part agree over the whole range, with every peak at its place. The orders J¹ and J² of the itinerant part shift something between each other; their sum is right. <b>One piece doesn’t agree</b>: the order J¹ of the local part. Bloch’s Kubo term there is about 2 units positive from −2.5 to +0.5 eV, in the figure it’s close to zero. That also explains the total of the local part. The reason isn’t known yet; the term contains the matrix B, which depends on the states outside the Wannier functions, and those differ between the two DFT programs.<br><b>Which non-Kubo part did the authors use?</b> The one that is printed. Mean difference in the itinerant part: 0.74 with it, 5.3 without any non-Kubo part, 11.2 with the complete change of the occupied states. So Bloch does the same calculation as they did; whether the formula itself is complete remains the open question above."
+  },
+  {
    "title": "Formula (F3) in metals: no published value to compare",
    "head": [
     "σ<sub>zx</sub>(L<sub>y</sub>) in 10³ ħ/e S/cm",

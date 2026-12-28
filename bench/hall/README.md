@@ -14,6 +14,7 @@ Module 31 of the course discusses the differences (1 to 3 %, because Bloch assum
 - `dft.py`: the DFT for iron, platinum, vanadium and tungsten with Quantum ESPRESSO and Wannier90; `orbital_data.py`: turns the result into `NAME_orb.dat` for Bloch (needs NumPy).
 - `moments.bloch`: orbital magnetisation and modern orbital Hall conductivity of one material: `./ember.sh run bench/hall/moments.bloch`, after setting the file and the Fermi energy.
 - `covariant.py`: the same formulas in NumPy, the test of gauge invariance (orbitals moved by lattice vectors) and the check of the derivatives by finite differences.
+- `scan.bloch`: platinum over 41 Fermi energies; `pt_scan.json`: the result beside the published curves, read off the figure.
 - `published.json`: all results beside the published ones, shown on the page Benchmarks.
 
 VASP writes no `uHu`. Without it `orbital_data.py` sums over the calculated bands and says so. In the small set of iron data this gives 0.012 in place of 0.039 for the part without J: not usable as it stands. (F3) and the atom-centred moment need only `_tb.dat`.
