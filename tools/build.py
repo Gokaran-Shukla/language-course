@@ -250,7 +250,7 @@ class Renderer:
         hl = highlight(code, lexer, HtmlFormatter(nowrap=True)).replace('<span class="err">', "<span>")
         body = "".join(f'<span class="ln">{l}\n</span>' for l in hl.rstrip("\n").split("\n"))
         runnable = lang == "python" and mode in ("", "error")
-        label = {"python": "Python", "text": "Output", "bash": "Shell", "qasm": "OpenQASM 2.0", "json": "JSON", "c": "C", "cpp": "C++", "ember": "Ember", "asm": "Assembly", "json": "JSON", "javascript": "JavaScript"}.get(lang, lang)
+        label = {"python": "Python", "text": "Text", "bash": "Shell", "qasm": "OpenQASM 2.0", "json": "JSON", "c": "C", "cpp": "C++", "ember": "Ember", "asm": "Assembly", "nasm": "Assembly", "javascript": "JavaScript"}.get(lang, lang)
         if lang == "python" and mode == "norun":
             label += " · display only" if "qiskit" not in code and "cirq" not in code and "pennylane" not in code else " · run it on your own computer"
         if mode == "error":
@@ -347,7 +347,7 @@ class Renderer:
                 f'<div class="ex-editor-wrap"></div>'
                 f'<div class="ex-actions"><button class="btn ex-run">▶ Run tests</button>'
                 f'<button class="btn ghost ex-reset">↺ Reset</button>'
-                f'<span class="hint">Ctrl+Enter runs the tests · Python with NumPy and the course simulators runs in your browser · your code is saved in this browser</span></div>'
+                f'<span class="hint">Ctrl+Enter runs the tests · Python runs in your browser, with <code>import ember</code> if you like · your code is saved in this browser</span></div>'
                 f'<div class="ex-results" hidden></div>'
                 f'<details class="answer"><summary>{check_label}</summary>'
                 f'<div class="answer-body"><ul>{"".join(f"<li>{esc(x)}</li>" for x in labels)}</ul>'
@@ -464,12 +464,12 @@ def page(title: str, body: str, nav: str, depth: str = "", extra_head: str = "",
     <div id="search-results" class="search-results" hidden></div>
   </div>
   <nav class="top-links">
-    <a href="{depth}book-map.html">Book Map</a>
+    <a href="{depth}book-map.html">Books</a>
     <a href="{depth}glossary.html">Glossary</a>
-    <a href="{depth}studio.html">Ember Studio</a>
-    <a href="{depth}designer.html">Language Designer</a>
+    <a href="{depth}studio.html">Studio</a>
+    <a href="{depth}designer.html">Designer</a>
     <a href="{depth}benchmarks.html">Benchmarks</a>
-    <a href="{depth}arena.html">Practice Arena</a>
+    <a href="{depth}arena.html">Arena</a>
     <a href="{depth}progress.html">Progress</a>
   </nav>
   <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
@@ -684,7 +684,7 @@ def build() -> None:
         body = f"""
 <article class="module" data-module="{m['id']}">
   <div class="module-hero">
-    <div class="kicker">Module {m['num']:02d} {focus}{tm}<span class="pill">{r.quiz_count} quiz{'zes' if r.quiz_count != 1 else ''}</span><span class="pill">{len(r.exercises) - nch} exercise{'s' if len(r.exercises) - nch != 1 else ''}</span>{f'<span class="pill">{nch} challenge{"s" if nch != 1 else ""}</span>' if nch else ""}<span class="pill">{r.n_widgets} interactive</span></div>
+    <div class="kicker">Module {m['num']:02d} {focus}{tm}<span class="pill">{r.quiz_count} quiz{'zes' if r.quiz_count != 1 else ''}</span><span class="pill">{len(r.exercises) - nch} exercise{'s' if len(r.exercises) - nch != 1 else ''}</span>{f'<span class="pill">{nch} challenge{"s" if nch != 1 else ""}</span>' if nch else ""}{f'<span class="pill">{r.n_widgets} interactive</span>' if r.n_widgets else ''}</div>
     <h1>{esc(m['title'])}</h1>
     <p class="lede">{esc(m['summary'])}</p>
     <div class="mod-score" data-mod="{m['id']}"></div>

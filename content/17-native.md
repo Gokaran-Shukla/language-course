@@ -3,7 +3,7 @@ title: "Machine Code: x86-64"
 part: Part VII · Down to the Metal
 focus: ★★ Core
 time: 8 h
-summary: No machine in between any more - your compiler writes instructions for the processor itself. Sixteen registers, the rules for calls, how a+b becomes two bytes, and the central puzzle - hundreds of values, but few registers. Live ranges, linear scan and colouring. Project - a back end with a register allocator, and a small simulated processor on which you count what memory accesses cost.
+summary: No machine in between any more - your compiler writes instructions for the processor itself. Sixteen registers, the rules for calls, how a+b becomes three bytes, and the central puzzle - hundreds of values, but few registers. Live ranges, linear scan and colouring. Project - a back end with a register allocator, and a small simulated processor on which you count what memory accesses cost.
 ---
 
 ## 17.1 A machine in one page
