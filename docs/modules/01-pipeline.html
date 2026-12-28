@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Language in One Hour · Build Your Own Programming Language</title>
+<meta name="description" content="Design a programming language and build everything around it: lexer, parser, types, virtual machine, garbage collector, optimiser, native compiler, WebAssembly, tools and benchmarks. With a complete language, Ember, that runs in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4431b'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='serif' font-weight='bold' font-size='54'>E</text></svg>">
+<script>try{var t=localStorage.getItem('language-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/katex/katex.min.css?v=2251cec0b3">
+<link rel="stylesheet" href="../assets/style.css?v=2251cec0b3">
+<link rel="stylesheet" href="../assets/pygments.css?v=2251cec0b3">
+<link rel="stylesheet" href="../assets/booklayer.css?v=2251cec0b3">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">🔥</span> <span>Build Your Own Programming Language</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../book-map.html">Book Map</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../studio.html">Ember Studio</a>
+    <a href="../designer.html">Language Designer</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Before the First Line</li><li class="active"><a href="../modules/01-pipeline.html" data-mod="01-pipeline"><span class="mnum">1</span><span class="mtitle">A Language in One Hour</span><span class="mprog" data-mod="01-pipeline"></span></a></li><li class=""><a href="../modules/02-design.html" data-mod="02-design"><span class="mnum">2</span><span class="mtitle">Designing a Language</span><span class="mprog" data-mod="02-design"></span></a></li><li class="side-part">Part II · The Front End</li><li class=""><a href="../modules/03-lexer.html" data-mod="03-lexer"><span class="mnum">3</span><span class="mtitle">The Lexer: Characters to Words</span><span class="mprog" data-mod="03-lexer"></span></a></li><li class=""><a href="../modules/04-parser.html" data-mod="04-parser"><span class="mnum">4</span><span class="mtitle">The Parser: Words to Trees</span><span class="mprog" data-mod="04-parser"></span></a></li><li class=""><a href="../modules/05-errors.html" data-mod="05-errors"><span class="mnum">5</span><span class="mtitle">Error Messages That Help</span><span class="mprog" data-mod="05-errors"></span></a></li><li class=""><a href="../modules/06-parsing-theory.html" data-mod="06-parsing-theory"><span class="mnum">6</span><span class="mtitle">Parsing Theory: Tables That Parse</span><span class="mprog" data-mod="06-parsing-theory"></span></a></li><li class="side-part">Part III · Making It Run</li><li class=""><a href="../modules/07-interpreter.html" data-mod="07-interpreter"><span class="mnum">7</span><span class="mtitle">The Interpreter: Making It Run</span><span class="mprog" data-mod="07-interpreter"></span></a></li><li class=""><a href="../modules/08-data-patterns.html" data-mod="08-data-patterns"><span class="mnum">8</span><span class="mtitle">Data and Pattern Matching</span><span class="mprog" data-mod="08-data-patterns"></span></a></li><li class="side-part">Part IV · Types</li><li class=""><a href="../modules/09-type-checker.html" data-mod="09-type-checker"><span class="mnum">9</span><span class="mtitle">The Type Checker</span><span class="mprog" data-mod="09-type-checker"></span></a></li><li class=""><a href="../modules/10-inference.html" data-mod="10-inference"><span class="mnum">10</span><span class="mtitle">Inference and Generics</span><span class="mprog" data-mod="10-inference"></span></a></li><li class=""><a href="../modules/11-modules-errors-library.html" data-mod="11-modules-errors-library"><span class="mnum">11</span><span class="mtitle">Modules, Errors and the Library</span><span class="mprog" data-mod="11-modules-errors-library"></span></a></li><li class="side-part">Part V · A Machine of Your Own</li><li class=""><a href="../modules/12-bytecode-vm.html" data-mod="12-bytecode-vm"><span class="mnum">12</span><span class="mtitle">Bytecode and a Virtual Machine</span><span class="mprog" data-mod="12-bytecode-vm"></span></a></li><li class=""><a href="../modules/13-fast-vm.html" data-mod="13-fast-vm"><span class="mnum">13</span><span class="mtitle">The Fast Machine: C Under the Hood</span><span class="mprog" data-mod="13-fast-vm"></span></a></li><li class=""><a href="../modules/14-garbage-collection.html" data-mod="14-garbage-collection"><span class="mnum">14</span><span class="mtitle">Garbage Collection</span><span class="mprog" data-mod="14-garbage-collection"></span></a></li><li class="side-part">Part VI · Optimisation</li><li class=""><a href="../modules/15-ir-ssa.html" data-mod="15-ir-ssa"><span class="mnum">15</span><span class="mtitle">Intermediate Code and SSA</span><span class="mprog" data-mod="15-ir-ssa"></span></a></li><li class=""><a href="../modules/16-optimisation.html" data-mod="16-optimisation"><span class="mnum">16</span><span class="mtitle">Optimisation</span><span class="mprog" data-mod="16-optimisation"></span></a></li><li class="side-part">Part VII · Down to the Metal</li><li class=""><a href="../modules/17-native.html" data-mod="17-native"><span class="mnum">17</span><span class="mtitle">Machine Code: x86-64</span><span class="mprog" data-mod="17-native"></span></a></li><li class=""><a href="../modules/18-webassembly.html" data-mod="18-webassembly"><span class="mnum">18</span><span class="mtitle">WebAssembly: Your Language in the Browser</span><span class="mprog" data-mod="18-webassembly"></span></a></li><li class=""><a href="../modules/19-jit.html" data-mod="19-jit"><span class="mnum">19</span><span class="mtitle">Just in Time</span><span class="mprog" data-mod="19-jit"></span></a></li><li class=""><a href="../modules/20-linking.html" data-mod="20-linking"><span class="mnum">20</span><span class="mtitle">Linking, Files and Talking to C</span><span class="mprog" data-mod="20-linking"></span></a></li><li class="side-part">Part VIII · A Complete Language</li><li class=""><a href="../modules/21-concurrency.html" data-mod="21-concurrency"><span class="mnum">21</span><span class="mtitle">Doing Several Things at Once</span><span class="mprog" data-mod="21-concurrency"></span></a></li><li class=""><a href="../modules/22-tools.html" data-mod="22-tools"><span class="mnum">22</span><span class="mtitle">Tools: What Makes a Language Pleasant</span><span class="mprog" data-mod="22-tools"></span></a></li><li class=""><a href="../modules/23-benchmarks.html" data-mod="23-benchmarks"><span class="mnum">23</span><span class="mtitle">Benchmarks and Trust</span><span class="mprog" data-mod="23-benchmarks"></span></a></li><li class="side-part">Part IX · Your Own Language</li><li class=""><a href="../modules/24-bootstrapping.html" data-mod="24-bootstrapping"><span class="mnum">24</span><span class="mtitle">Programs That Write Programs</span><span class="mprog" data-mod="24-bootstrapping"></span></a></li><li class=""><a href="../modules/25-your-language.html" data-mod="25-your-language"><span class="mnum">25</span><span class="mtitle">Your Own Language</span><span class="mprog" data-mod="25-your-language"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../book-map.html">Book map</a> · <a href="../glossary.html">Glossary</a> <br><a href="../studio.html">Ember Studio</a> · <a href="../designer.html">Language Designer</a> · <a href="../benchmarks.html">Benchmarks</a> · <a href="../lab.html">Python lab</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="01-pipeline">
+  <div class="module-hero">
+    <div class="kicker">Module 01 <span class="pill focus">★ Start here</span><span class="pill">⏱ 3 h</span><span class="pill">2 quizzes</span><span class="pill">2 exercises</span><span class="pill">0 interactive</span></div>
+    <h1>A Language in One Hour</h1>
+    <p class="lede">What happens between the text that you write and the machine that does it? Not magic, but five simple translations, one after the other. In this module you build all of them in a hundred lines - words, tree, meaning, instructions, machine - for a tiny language that you can use at the end. Project - your first complete compiler.</p>
+    <div class="mod-score" data-mod="01-pipeline"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#1-1-what-is-a-programming-language">1.1 What is a programming language?</a></li><li><a href="#1-2-the-way-of-a-program">1.2 The way of a program</a></li><li><a href="#1-3-words">1.3 Words</a></li><li><a href="#1-4-the-tree">1.4 The tree</a></li><li><a href="#1-5-instructions-instead-of-a-tree">1.5 Instructions instead of a tree</a></li><li><a href="#1-6-how-this-course-works">1.6 How this course works</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-complete-compiler">Plan your project: a complete compiler</a></li><li><a href="#twenty-five-books-one-chapter">Twenty-five books, one chapter</a></li></ol></details>
+  <div class="startcard" data-second="1.5"><div class="sc-h">In plain words</div><p>A program is only a text. Five small translations turn it into something that a machine can carry out, and each of them is short.</p><div class="sc-h">When you finish, you can</div><ul><li>explain what lexer, parser, checker and machine do</li><li>turn a formula into a tree and the tree into instructions</li><li>build a tiny but complete compiler</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="token">token</button><button type="button" class="gl chip" data-g="syntax-tree">syntax tree</button><button type="button" class="gl chip" data-g="interpreter">interpreter</button><button type="button" class="gl chip" data-g="compiler">compiler</button><button type="button" class="gl chip" data-g="stack-machine">stack machine</button><button type="button" class="gl chip" data-g="backpatching">backpatching</button></div></div>
+
+<h2 id="1-1-what-is-a-programming-language"><a class="anchor" href="#1-1-what-is-a-programming-language">#</a>1.1 What is a programming language?</h2>
+<p>Three things together:</p>
+<ol>
+<li><strong>A set of texts</strong> that are allowed (the <em>syntax</em>): <code>x = 3 + 4</code> is, <code>= 3 x +</code> isn't.</li>
+<li><strong>A meaning</strong> for each of them (the <em>semantics</em>): afterwards x has the value 7.</li>
+<li><strong>A program that carries the meaning out</strong> (the <em>implementation</em>). That's what we build.</li>
+</ol>
+<p>The implementation is itself only a program. It reads a text and does something with it, like a program that counts words. Whoever can write a loop, a function and a dictionary can write a programming language. You need no mathematics beyond school, and no "low-level" knowledge: where it's needed, this course brings it along.</p>
+<p><strong>What you'll have at the end.</strong> This course builds a complete language, called <strong>Ember</strong>. It has types that are found by themselves, functions as values, pattern matching, generic functions, a garbage collector, a debugger, and it translates to machine code that runs about as fast as C or Rust (<a href="../benchmarks.html">measured</a>). Try it right here:</p>
+<div class="code" data-lang="ember" data-mode=""><div class="code-head"><span class="code-label">Ember</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">fn</span><span class="w"> </span><span class="nf">fib</span><span class="p">(</span><span class="n">n</span><span class="p">:</span><span class="w"> </span><span class="nc">int</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">int</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">for</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="mi">0</span><span class="o">..</span><span class="mi">10</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">print</span><span class="p">(</span><span class="s">"fib({i}) ="</span><span class="p">,</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">i</span><span class="p">))</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>fn fib(n: int) -&gt; int { if n &lt; 2 { n } else { fib(n - 1) + fib(n - 2) } }
+
+for i in 0..10 { print(&quot;fib({i}) =&quot;, fib(i)) }</textarea></div>
+<p>The whole compiler has under 4000 lines, and you'll have understood every one of them. In the last module you use it as the starting point for <em>your own</em> language. If you're impatient: the <a href="../designer.html">Language Designer</a> lets you choose other words, even in Hindi or Arabic, and download the result.</p>
+<h2 id="1-2-the-way-of-a-program"><a class="anchor" href="#1-2-the-way-of-a-program">#</a>1.2 The way of a program</h2>
+<p>Look at the line <code>total = price * 2 + 5</code>. A computer sees only characters. So it goes step by step:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Input</th>
+<th>Output</th>
+<th>Module</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Lexer</strong></td>
+<td>characters</td>
+<td>words: <code>total</code> <code>=</code> <code>price</code> <code>*</code> <code>2</code> <code>+</code> <code>5</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><strong>Parser</strong></td>
+<td>words</td>
+<td>a tree: the + has two children, the * and the 5</td>
+<td>4–6</td>
+</tr>
+<tr>
+<td><strong>Checker</strong></td>
+<td>tree</td>
+<td>a tree with types; or an error message</td>
+<td>9–10</td>
+</tr>
+<tr>
+<td><strong>Translator</strong></td>
+<td>tree</td>
+<td>simple instructions</td>
+<td>12, 15</td>
+</tr>
+<tr>
+<td><strong>Optimiser</strong></td>
+<td>instructions</td>
+<td>fewer instructions</td>
+<td>16</td>
+</tr>
+<tr>
+<td><strong>Machine</strong></td>
+<td>instructions</td>
+<td>the result</td>
+<td>7, 12–18</td>
+</tr>
+</tbody>
+</table>
+<p>Each step makes the next one easy. This is the whole secret of the trade: <strong>don't solve a hard problem; translate it into a slightly less hard one, several times.</strong></p>
+<p>If the last step runs the instructions itself, one says <em>interpreter</em>; if it writes a program for another machine, <em>compiler</em>. The boundary isn't sharp: Python, Java and JavaScript do both.</p>
+<div class="quiz" data-qid="01-pipeline-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which step notices that in <code>(3 + 4</code> a bracket is missing?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="01-pipeline-q1"><span class="opt-text">The lexer</span></label><label class="opt" data-correct="1"><input type="radio" name="01-pipeline-q1"><span class="opt-text">The parser</span></label><label class="opt" data-correct="0"><input type="radio" name="01-pipeline-q1"><span class="opt-text">The checker</span></label><label class="opt" data-correct="0"><input type="radio" name="01-pipeline-q1"><span class="opt-text">The machine</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The lexer sees five perfectly good words. Only the parser knows how words may be combined.</p></div></div>
+<h2 id="1-3-words"><a class="anchor" href="#1-3-words">#</a>1.3 Words</h2>
+<p>The first step cuts the text into words, called <strong>tokens</strong>. For our tiny language there are three kinds: numbers, names, and signs. In Python a single pattern does it:</p>
+<div class="code runnable" data-lang="python" data-mode=""><div class="code-head"><span class="code-label">Python</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">tokens</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d+|[a-z]+|\S"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nb">print</span><span class="p">(</span><span class="n">tokens</span><span class="p">(</span><span class="s2">"total = price * 2 + 5"</span><span class="p">))</span>
+</span></code></pre><textarea class="raw" hidden>import re
+
+def tokens(text):
+    return re.findall(r&quot;\d+|[a-z]+|\S&quot;, text)
+
+print(tokens(&quot;total = price * 2 + 5&quot;))</textarea></div>
+<p><code>\d+</code> is a run of digits, <code>[a-z]+</code> a run of letters, <code>\S</code> any single sign that isn't a space. Spaces belong to no word, so they disappear.</p>
+<h2 id="1-4-the-tree"><a class="anchor" href="#1-4-the-tree">#</a>1.4 The tree</h2>
+<p><code>price * 2 + 5</code> must mean <code>(price * 2) + 5</code>. The nicest way to write this down is a tree:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">        +
+</span><span class="ln">       / \
+</span><span class="ln">      *   5
+</span><span class="ln">     / \
+</span><span class="ln"> price  2
+</span></code></pre><textarea class="raw" hidden>        +
+       / \
+      *   5
+     / \
+ price  2</textarea></div>
+<p>A <strong>recursive descent parser</strong> has one function for each level. A <em>sum</em> consists of <em>products</em>; a <em>product</em> consists of <em>atoms</em>; an <em>atom</em> is a number, a name, or a sum in brackets. Read the code aloud: it's almost the same sentence.</p>
+<div class="code runnable" data-lang="python" data-mode=""><div class="code-head"><span class="code-label">Python</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">tokens</span><span class="p">(</span><span class="n">text</span><span class="p">):</span> <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d+|[a-z]+|\S"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">parse</span><span class="p">(</span><span class="n">words</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">words</span> <span class="o">=</span> <span class="n">words</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"end"</span><span class="p">]</span>
+</span><span class="ln">    <span class="n">place</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span class="ln">    <span class="k">def</span><span class="w"> </span><span class="nf">take</span><span class="p">():</span>
+</span><span class="ln">        <span class="k">nonlocal</span> <span class="n">place</span>
+</span><span class="ln">        <span class="n">place</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span class="ln">        <span class="k">return</span> <span class="n">words</span><span class="p">[</span><span class="n">place</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+</span><span class="ln">    <span class="k">def</span><span class="w"> </span><span class="nf">total</span><span class="p">():</span>                                      <span class="c1"># product { (+|-) product }</span>
+</span><span class="ln">        <span class="n">a</span> <span class="o">=</span> <span class="n">product</span><span class="p">()</span>
+</span><span class="ln">        <span class="k">while</span> <span class="n">words</span><span class="p">[</span><span class="n">place</span><span class="p">]</span> <span class="ow">in</span> <span class="s2">"+-"</span><span class="p">:</span> <span class="n">a</span> <span class="o">=</span> <span class="p">(</span><span class="n">take</span><span class="p">(),</span> <span class="n">a</span><span class="p">,</span> <span class="n">product</span><span class="p">())</span>
+</span><span class="ln">        <span class="k">return</span> <span class="n">a</span>
+</span><span class="ln">    <span class="k">def</span><span class="w"> </span><span class="nf">product</span><span class="p">():</span>                                    <span class="c1"># atom { (*|/) atom }</span>
+</span><span class="ln">        <span class="n">a</span> <span class="o">=</span> <span class="n">atom</span><span class="p">()</span>
+</span><span class="ln">        <span class="k">while</span> <span class="n">words</span><span class="p">[</span><span class="n">place</span><span class="p">]</span> <span class="ow">in</span> <span class="s2">"*/"</span><span class="p">:</span> <span class="n">a</span> <span class="o">=</span> <span class="p">(</span><span class="n">take</span><span class="p">(),</span> <span class="n">a</span><span class="p">,</span> <span class="n">atom</span><span class="p">())</span>
+</span><span class="ln">        <span class="k">return</span> <span class="n">a</span>
+</span><span class="ln">    <span class="k">def</span><span class="w"> </span><span class="nf">atom</span><span class="p">():</span>
+</span><span class="ln">        <span class="n">w</span> <span class="o">=</span> <span class="n">take</span><span class="p">()</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">w</span> <span class="o">==</span> <span class="s2">"("</span><span class="p">:</span>
+</span><span class="ln">            <span class="n">a</span> <span class="o">=</span> <span class="n">total</span><span class="p">()</span>
+</span><span class="ln">            <span class="k">if</span> <span class="n">take</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">")"</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">SyntaxError</span><span class="p">(</span><span class="s2">"a closing bracket is missing"</span><span class="p">)</span>
+</span><span class="ln">            <span class="k">return</span> <span class="n">a</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">w</span><span class="o">.</span><span class="n">isdigit</span><span class="p">():</span> <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">w</span><span class="o">.</span><span class="n">isalpha</span><span class="p">()</span> <span class="ow">and</span> <span class="n">w</span> <span class="o">!=</span> <span class="s2">"end"</span><span class="p">:</span> <span class="k">return</span> <span class="n">w</span>
+</span><span class="ln">        <span class="k">raise</span> <span class="ne">SyntaxError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"did not expect </span><span class="si">{</span><span class="n">w</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span class="ln">    <span class="n">tree</span> <span class="o">=</span> <span class="n">total</span><span class="p">()</span>
+</span><span class="ln">    <span class="k">if</span> <span class="n">words</span><span class="p">[</span><span class="n">place</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"end"</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">SyntaxError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"did not expect </span><span class="si">{</span><span class="n">words</span><span class="p">[</span><span class="n">place</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">tree</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nb">print</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="n">tokens</span><span class="p">(</span><span class="s2">"price * 2 + 5"</span><span class="p">)))</span>
+</span><span class="ln"><span class="nb">print</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="n">tokens</span><span class="p">(</span><span class="s2">"2 * (3 + 4) - x"</span><span class="p">)))</span>
+</span></code></pre><textarea class="raw" hidden>import re
+
+def tokens(text): return re.findall(r&quot;\d+|[a-z]+|\S&quot;, text)
+
+def parse(words):
+    words = words + [&quot;end&quot;]
+    place = 0
+    def take():
+        nonlocal place
+        place += 1
+        return words[place - 1]
+    def total():                                      # product { (+|-) product }
+        a = product()
+        while words[place] in &quot;+-&quot;: a = (take(), a, product())
+        return a
+    def product():                                    # atom { (*|/) atom }
+        a = atom()
+        while words[place] in &quot;*/&quot;: a = (take(), a, atom())
+        return a
+    def atom():
+        w = take()
+        if w == &quot;(&quot;:
+            a = total()
+            if take() != &quot;)&quot;: raise SyntaxError(&quot;a closing bracket is missing&quot;)
+            return a
+        if w.isdigit(): return int(w)
+        if w.isalpha() and w != &quot;end&quot;: return w
+        raise SyntaxError(f&quot;did not expect {w!r}&quot;)
+    tree = total()
+    if words[place] != &quot;end&quot;: raise SyntaxError(f&quot;did not expect {words[place]!r}&quot;)
+    return tree
+
+print(parse(tokens(&quot;price * 2 + 5&quot;)))
+print(parse(tokens(&quot;2 * (3 + 4) - x&quot;)))</textarea></div>
+<p>Why does <code>*</code> bind more strongly than <code>+</code>? Because <code>total</code> asks <code>product</code> for its parts, and <code>product</code> greedily collects all multiplications before it returns. Precedence is nothing but <em>who calls whom</em>.</p>
+<div class="exercise" data-eid="01-pipeline-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Walk over the tree</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>run(tree, vars)</code>: the value of a tree made by <code>parse</code>. Numbers are Python numbers, names are texts that you look up in the dictionary <code>vars</code>, everything else is a tuple <code>(sign, left, right)</code>. <code>/</code> is division of whole numbers (<code>//</code>). An unknown name raises <code>NameError</code>.</p></div><textarea class="ex-starter" hidden>def run(tree, vars):
+    if isinstance(tree, int): return tree
+    sign, a, b = tree
+    if sign == &quot;+&quot;: return a + b</textarea><textarea class="ex-tests" hidden>check(run((&quot;+&quot;, (&quot;*&quot;, &quot;price&quot;, 2), 5), {&quot;price&quot;: 10}) == 25, &quot;price * 2 + 5 with price = 10&quot;)
+check(run((&quot;-&quot;, 10, (&quot;-&quot;, 4, 3)), {}) == 9, &quot;10 - (4 - 3)&quot;)
+check(run((&quot;/&quot;, 17, 5), {}) == 3, &quot;whole numbers&quot;)
+try: run(&quot;cat&quot;, {}); check(False, &quot;an unknown name&quot;)
+except NameError: check(True, &quot;an unknown name&quot;)</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · Python with NumPy and the course simulators runs in your browser · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li>price * 2 + 5 with price = 10</li><li>10 - (4 - 3)</li><li>whole numbers</li><li>an unknown name</li><li>an unknown name</li></ul><div class="code" data-lang="python" data-mode="norun"><div class="code-head"><span class="code-label">Python · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">run</span><span class="p">((</span><span class="s2">"+"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"*"</span><span class="p">,</span> <span class="s2">"price"</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="mi">5</span><span class="p">),</span> <span class="p">{</span><span class="s2">"price"</span><span class="p">:</span> <span class="mi">10</span><span class="p">})</span> <span class="o">==</span> <span class="mi">25</span><span class="p">,</span> <span class="s2">"price * 2 + 5 with price = 10"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">run</span><span class="p">((</span><span class="s2">"-"</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">3</span><span class="p">)),</span> <span class="p">{})</span> <span class="o">==</span> <span class="mi">9</span><span class="p">,</span> <span class="s2">"10 - (4 - 3)"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">run</span><span class="p">((</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">17</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="p">{})</span> <span class="o">==</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"whole numbers"</span><span class="p">)</span>
+</span><span class="ln"><span class="k">try</span><span class="p">:</span> <span class="n">run</span><span class="p">(</span><span class="s2">"cat"</span><span class="p">,</span> <span class="p">{});</span> <span class="n">check</span><span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="s2">"an unknown name"</span><span class="p">)</span>
+</span><span class="ln"><span class="k">except</span> <span class="ne">NameError</span><span class="p">:</span> <span class="n">check</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="s2">"an unknown name"</span><span class="p">)</span>
+</span></code></pre><textarea class="raw" hidden>check(run((&quot;+&quot;, (&quot;*&quot;, &quot;price&quot;, 2), 5), {&quot;price&quot;: 10}) == 25, &quot;price * 2 + 5 with price = 10&quot;)
+check(run((&quot;-&quot;, 10, (&quot;-&quot;, 4, 3)), {}) == 9, &quot;10 - (4 - 3)&quot;)
+check(run((&quot;/&quot;, 17, 5), {}) == 3, &quot;whole numbers&quot;)
+try: run(&quot;cat&quot;, {}); check(False, &quot;an unknown name&quot;)
+except NameError: check(True, &quot;an unknown name&quot;)</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="python" data-mode="norun"><div class="code-head"><span class="code-label">Python · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="nb">vars</span><span class="p">):</span>
+</span><span class="ln">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span> <span class="k">return</span> <span class="n">tree</span>
+</span><span class="ln">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">tree</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">vars</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">NameError</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
+</span><span class="ln">        <span class="k">return</span> <span class="nb">vars</span><span class="p">[</span><span class="n">tree</span><span class="p">]</span>
+</span><span class="ln">    <span class="n">sign</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">tree</span>
+</span><span class="ln">    <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="nb">vars</span><span class="p">),</span> <span class="n">run</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="nb">vars</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">if</span> <span class="n">sign</span> <span class="o">==</span> <span class="s2">"+"</span><span class="p">:</span> <span class="k">return</span> <span class="n">a</span> <span class="o">+</span> <span class="n">b</span>
+</span><span class="ln">    <span class="k">if</span> <span class="n">sign</span> <span class="o">==</span> <span class="s2">"-"</span><span class="p">:</span> <span class="k">return</span> <span class="n">a</span> <span class="o">-</span> <span class="n">b</span>
+</span><span class="ln">    <span class="k">if</span> <span class="n">sign</span> <span class="o">==</span> <span class="s2">"*"</span><span class="p">:</span> <span class="k">return</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">a</span> <span class="o">//</span> <span class="n">b</span>
+</span></code></pre><textarea class="raw" hidden>def run(tree, vars):
+    if isinstance(tree, int): return tree
+    if isinstance(tree, str):
+        if tree not in vars: raise NameError(tree)
+        return vars[tree]
+    sign, a, b = tree
+    a, b = run(a, vars), run(b, vars)
+    if sign == &quot;+&quot;: return a + b
+    if sign == &quot;-&quot;: return a - b
+    if sign == &quot;*&quot;: return a * b
+    return a // b</textarea></div><p><strong>Line by line.</strong> The function mirrors the tree: a number is its own value; a name is looked up; for an operation first the two <em>subtrees</em> are calculated, by the same function. The starter forgets this and tries to add the subtrees themselves. This one recursive idea is the heart of every interpreter: Module 7 only adds more kinds of nodes.</p></div></details></div>
+<h2 id="1-5-instructions-instead-of-a-tree"><a class="anchor" href="#1-5-instructions-instead-of-a-tree">#</a>1.5 Instructions instead of a tree</h2>
+<p>Walking over a tree again and again costs time. A real machine prefers a flat list of tiny steps. The simplest such machine has a <strong>stack</strong>, a pile of numbers: <code>push 3</code> puts one on top, <code>add</code> takes two off and puts their sum back.</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">price * 2 + 5     →     load price
+</span><span class="ln">                        push 2
+</span><span class="ln">                        mul
+</span><span class="ln">                        push 5
+</span><span class="ln">                        add
+</span></code></pre><textarea class="raw" hidden>price * 2 + 5     →     load price
+                        push 2
+                        mul
+                        push 5
+                        add</textarea></div>
+<p>Compare with the tree: first the left child, then the right one, then the sign. Translating a tree into stack instructions is one line of recursion.</p>
+<div class="exercise" data-eid="01-pipeline-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">From tree to stack</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>code(tree)</code>: a list of instructions <code>("push", 3)</code>, <code>("load", "x")</code>, <code>("+",)</code>, <code>("-",)</code>, <code>("*",)</code>, <code>("/",)</code>. And <code>machine(program, vars)</code>: runs them and returns the number that's left.</p></div><textarea class="ex-starter" hidden>def code(tree):
+    if isinstance(tree, int): return [(&quot;push&quot;, tree)]
+    return []
+
+def machine(program, vars):
+    stack = []
+    for step in program:
+        if step[0] == &quot;push&quot;: stack.append(step[1])
+    return stack</textarea><textarea class="ex-tests" hidden>t = (&quot;-&quot;, (&quot;*&quot;, 2, (&quot;+&quot;, 3, 4)), &quot;x&quot;)
+check(code(t) == [(&quot;push&quot;, 2), (&quot;push&quot;, 3), (&quot;push&quot;, 4), (&quot;+&quot;,), (&quot;*&quot;,), (&quot;load&quot;, &quot;x&quot;), (&quot;-&quot;,)], &quot;2 * (3 + 4) - x&quot;)
+check(machine(code(t), {&quot;x&quot;: 1}) == 13, &quot;and its value&quot;)
+check(machine(code((&quot;-&quot;, 10, 3)), {}) == 7, &quot;the order of the operands&quot;)
+check(machine(code((&quot;/&quot;, 20, (&quot;/&quot;, 9, 2))), {}) == 5, &quot;nested division&quot;)</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · Python with NumPy and the course simulators runs in your browser · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li>2 * (3 + 4) - x</li><li>and its value</li><li>the order of the operands</li><li>nested division</li></ul><div class="code" data-lang="python" data-mode="norun"><div class="code-head"><span class="code-label">Python · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="n">t</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"*"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="p">(</span><span class="s2">"+"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">)),</span> <span class="s2">"x"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">code</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="o">==</span> <span class="p">[(</span><span class="s2">"push"</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="s2">"push"</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="p">(</span><span class="s2">"push"</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="p">(</span><span class="s2">"+"</span><span class="p">,),</span> <span class="p">(</span><span class="s2">"*"</span><span class="p">,),</span> <span class="p">(</span><span class="s2">"load"</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"-"</span><span class="p">,)],</span> <span class="s2">"2 * (3 + 4) - x"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">machine</span><span class="p">(</span><span class="n">code</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="p">{</span><span class="s2">"x"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span> <span class="o">==</span> <span class="mi">13</span><span class="p">,</span> <span class="s2">"and its value"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">machine</span><span class="p">(</span><span class="n">code</span><span class="p">((</span><span class="s2">"-"</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">3</span><span class="p">)),</span> <span class="p">{})</span> <span class="o">==</span> <span class="mi">7</span><span class="p">,</span> <span class="s2">"the order of the operands"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">machine</span><span class="p">(</span><span class="n">code</span><span class="p">((</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">2</span><span class="p">))),</span> <span class="p">{})</span> <span class="o">==</span> <span class="mi">5</span><span class="p">,</span> <span class="s2">"nested division"</span><span class="p">)</span>
+</span></code></pre><textarea class="raw" hidden>t = (&quot;-&quot;, (&quot;*&quot;, 2, (&quot;+&quot;, 3, 4)), &quot;x&quot;)
+check(code(t) == [(&quot;push&quot;, 2), (&quot;push&quot;, 3), (&quot;push&quot;, 4), (&quot;+&quot;,), (&quot;*&quot;,), (&quot;load&quot;, &quot;x&quot;), (&quot;-&quot;,)], &quot;2 * (3 + 4) - x&quot;)
+check(machine(code(t), {&quot;x&quot;: 1}) == 13, &quot;and its value&quot;)
+check(machine(code((&quot;-&quot;, 10, 3)), {}) == 7, &quot;the order of the operands&quot;)
+check(machine(code((&quot;/&quot;, 20, (&quot;/&quot;, 9, 2))), {}) == 5, &quot;nested division&quot;)</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="python" data-mode="norun"><div class="code-head"><span class="code-label">Python · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">code</span><span class="p">(</span><span class="n">tree</span><span class="p">):</span>
+</span><span class="ln">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span> <span class="k">return</span> <span class="p">[(</span><span class="s2">"push"</span><span class="p">,</span> <span class="n">tree</span><span class="p">)]</span>
+</span><span class="ln">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span> <span class="k">return</span> <span class="p">[(</span><span class="s2">"load"</span><span class="p">,</span> <span class="n">tree</span><span class="p">)]</span>
+</span><span class="ln">    <span class="n">sign</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">tree</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">code</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">code</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="o">+</span> <span class="p">[(</span><span class="n">sign</span><span class="p">,)]</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">machine</span><span class="p">(</span><span class="n">program</span><span class="p">,</span> <span class="nb">vars</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">stack</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span class="ln">    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">program</span><span class="p">:</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">step</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"push"</span><span class="p">:</span> <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">step</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+</span><span class="ln">        <span class="k">elif</span> <span class="n">step</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"load"</span><span class="p">:</span> <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">vars</span><span class="p">[</span><span class="n">step</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span>
+</span><span class="ln">        <span class="k">else</span><span class="p">:</span>
+</span><span class="ln">            <span class="n">b</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">();</span> <span class="n">a</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+</span><span class="ln">            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span> <span class="k">if</span> <span class="n">step</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"+"</span> <span class="k">else</span> <span class="n">a</span> <span class="o">-</span> <span class="n">b</span> <span class="k">if</span> <span class="n">step</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"-"</span> <span class="k">else</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span> <span class="k">if</span> <span class="n">step</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"*"</span> <span class="k">else</span> <span class="n">a</span> <span class="o">//</span> <span class="n">b</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+</span></code></pre><textarea class="raw" hidden>def code(tree):
+    if isinstance(tree, int): return [(&quot;push&quot;, tree)]
+    if isinstance(tree, str): return [(&quot;load&quot;, tree)]
+    sign, a, b = tree
+    return code(a) + code(b) + [(sign,)]
+
+def machine(program, vars):
+    stack = []
+    for step in program:
+        if step[0] == &quot;push&quot;: stack.append(step[1])
+        elif step[0] == &quot;load&quot;: stack.append(vars[step[1]])
+        else:
+            b = stack.pop(); a = stack.pop()
+            stack.append(a + b if step[0] == &quot;+&quot; else a - b if step[0] == &quot;-&quot; else a * b if step[0] == &quot;*&quot; else a // b)
+    return stack.pop()</textarea></div><p><strong>Line by line.</strong> <code>code(a) + code(b) + [(sign,)]</code>: the value of a lies on the stack, then that of b on top of it, then the operation. Therefore <code>pop</code> gives b <em>first</em>. Whoever swaps the two gets 3 − 10. All stack machines in the world, from the Java machine to WebAssembly, work exactly like this.</p></div></details></div>
+<h2 id="1-6-how-this-course-works"><a class="anchor" href="#1-6-how-this-course-works">#</a>1.6 How this course works</h2>
+<ul>
+<li>Each module has explanations, quizzes, exercises that check themselves, questions to think about, and a project with a full solution. The Python code runs in this page.</li>
+<li>We write the language in <strong>Python</strong>, because it's short and runs everywhere. Module 13 rewrites the core of the machine in C, and Modules 17 and 18 produce machine code: there the speed comes from.</li>
+<li>Beside your small versions there's always the real one: the folder <code>ember</code> in the <a href="https://github.com/Gokaran-Shukla/language-course">repository</a>. <a href="../studio.html">Ember Studio</a> shows what each stage does with <em>your</em> program.</li>
+</ul>
+<div class="quiz" data-qid="01-pipeline-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are right?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-pipeline-q2"><span class="opt-text">An interpreter and a compiler share the first steps</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-pipeline-q2"><span class="opt-text">The precedence of operators can be expressed by which function calls which</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-pipeline-q2"><span class="opt-text">A compiler must be written in the language that it compiles</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-pipeline-q2"><span class="opt-text">A stack machine needs the operands before the operation</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Compilers <em>can</em> be written in their own language (Module 24), but none begins that way.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Left or right?</strong> In the parser above, replace the <code>while</code> loop of <code>total</code> by a recursion: "a sum is a product, or a product + a sum". Which result does <code>10 - 4 - 3</code> have then, and why?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>9 instead of 3. The recursion builds the tree from the right: <code>10 - (4 - 3)</code>. The loop builds it from the left: <code>(10 - 4) - 3</code>. Subtraction and division must associate to the <em>left</em>. For exponentiation one wants the right: <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><msup><mn>3</mn><mn>2</mn></msup></msup><mo>=</mo><msup><mn>2</mn><mn>9</mn></msup></mrow><annotation encoding="application/x-tex">2^{3^2}=2^9</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9869em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9869em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight">3</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">9</span></span></span></span></span></span></span></span></span></span></span>. So the shape of the code (loop or recursion) decides the meaning. Module 4 makes both possible with a single small change of a number.</p></div></details>
+<ol start="2">
+<li><strong>Is a spreadsheet a programming language?</strong> Check it with the three parts of Section 1.1.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Yes. Syntax: <code>=SUM(A1:A9)*2</code>. Semantics: the value of a cell follows from the formulas; there's no order of execution, the program finds it by itself from the dependencies. Implementation: the spreadsheet program. It's a <em>functional</em>, <em>declarative</em> language without loops, and probably the one with the most users in the world. The same test shows that HTML is a formal language, but not one for calculating. "Language" is a wide notion, and your own may be small and special: a language for knitting patterns, for tax rules or for crystal structures can be more useful than the hundredth general one.</p></div></details>
+<h2 id="plan-your-project-a-complete-compiler"><a class="anchor" href="#plan-your-project-a-complete-compiler">#</a>Plan your project: a complete compiler</h2>
+<p>A language with assignments, <code>print</code>, <code>while</code> and calculations. A program is a list of lines:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">n = 10
+</span><span class="ln">sum = 0
+</span><span class="ln">while n
+</span><span class="ln">  sum = sum + n
+</span><span class="ln">  n = n - 1
+</span><span class="ln">end
+</span><span class="ln">print sum
+</span></code></pre><textarea class="raw" hidden>n = 10
+sum = 0
+while n
+  sum = sum + n
+  n = n - 1
+end
+print sum</textarea></div>
+<p><strong>What to build.</strong> (1) The parser of Section 1.4 for expressions. (2) A translator from lines to stack instructions; <code>while</code> becomes a conditional jump and a jump back. (3) The machine, with a program counter. (4) For fun, a second translator that writes Python instead: then you have a compiler to another language.</p>
+<p><strong>Milestones.</strong> The sum of 1 to 10 is 55; a factorial works; nested loops work; the translated Python gives the same.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="python" data-mode=""><div class="code-head"><span class="code-label">Python</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">tokens</span><span class="p">(</span><span class="n">text</span><span class="p">):</span> <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d+|[a-z]+|\S"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">parse</span><span class="p">(</span><span class="n">words</span><span class="p">):</span>                                      <span class="c1"># as in Section 1.4</span>
+</span><span class="ln">    <span class="n">words</span> <span class="o">=</span> <span class="n">words</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"end"</span><span class="p">];</span> <span class="n">place</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span class="ln">    <span class="k">def</span><span class="w"> </span><span class="nf">take</span><span class="p">():</span>
+</span><span class="ln">        <span class="k">nonlocal</span> <span class="n">place</span>
+</span><span class="ln">        <span class="n">place</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span class="ln">        <span class="k">return</span> <span class="n">words</span><span class="p">[</span><span class="n">place</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+</span><span class="ln">    <span class="k">def</span><span class="w"> </span><span class="nf">total</span><span class="p">():</span>
+</span><span class="ln">        <span class="n">a</span> <span class="o">=</span> <span class="n">product</span><span class="p">()</span>
+</span><span class="ln">        <span class="k">while</span> <span class="n">words</span><span class="p">[</span><span class="n">place</span><span class="p">]</span> <span class="ow">in</span> <span class="s2">"+-"</span><span class="p">:</span> <span class="n">a</span> <span class="o">=</span> <span class="p">(</span><span class="n">take</span><span class="p">(),</span> <span class="n">a</span><span class="p">,</span> <span class="n">product</span><span class="p">())</span>
+</span><span class="ln">        <span class="k">return</span> <span class="n">a</span>
+</span><span class="ln">    <span class="k">def</span><span class="w"> </span><span class="nf">product</span><span class="p">():</span>
+</span><span class="ln">        <span class="n">a</span> <span class="o">=</span> <span class="n">atom</span><span class="p">()</span>
+</span><span class="ln">        <span class="k">while</span> <span class="n">words</span><span class="p">[</span><span class="n">place</span><span class="p">]</span> <span class="ow">in</span> <span class="s2">"*/"</span><span class="p">:</span> <span class="n">a</span> <span class="o">=</span> <span class="p">(</span><span class="n">take</span><span class="p">(),</span> <span class="n">a</span><span class="p">,</span> <span class="n">atom</span><span class="p">())</span>
+</span><span class="ln">        <span class="k">return</span> <span class="n">a</span>
+</span><span class="ln">    <span class="k">def</span><span class="w"> </span><span class="nf">atom</span><span class="p">():</span>
+</span><span class="ln">        <span class="n">w</span> <span class="o">=</span> <span class="n">take</span><span class="p">()</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">w</span> <span class="o">==</span> <span class="s2">"("</span><span class="p">:</span>
+</span><span class="ln">            <span class="n">a</span> <span class="o">=</span> <span class="n">total</span><span class="p">()</span>
+</span><span class="ln">            <span class="k">if</span> <span class="n">take</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">")"</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">SyntaxError</span><span class="p">(</span><span class="s2">"a closing bracket is missing"</span><span class="p">)</span>
+</span><span class="ln">            <span class="k">return</span> <span class="n">a</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">w</span><span class="o">.</span><span class="n">isdigit</span><span class="p">():</span> <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">w</span><span class="o">.</span><span class="n">isalpha</span><span class="p">()</span> <span class="ow">and</span> <span class="n">w</span> <span class="o">!=</span> <span class="s2">"end"</span><span class="p">:</span> <span class="k">return</span> <span class="n">w</span>
+</span><span class="ln">        <span class="k">raise</span> <span class="ne">SyntaxError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"did not expect </span><span class="si">{</span><span class="n">w</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span class="ln">    <span class="n">tree</span> <span class="o">=</span> <span class="n">total</span><span class="p">()</span>
+</span><span class="ln">    <span class="k">if</span> <span class="n">words</span><span class="p">[</span><span class="n">place</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"end"</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">SyntaxError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"did not expect </span><span class="si">{</span><span class="n">words</span><span class="p">[</span><span class="n">place</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">tree</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">code</span><span class="p">(</span><span class="n">tree</span><span class="p">):</span>
+</span><span class="ln">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span> <span class="k">return</span> <span class="p">[(</span><span class="s2">"push"</span><span class="p">,</span> <span class="n">tree</span><span class="p">)]</span>
+</span><span class="ln">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span> <span class="k">return</span> <span class="p">[(</span><span class="s2">"load"</span><span class="p">,</span> <span class="n">tree</span><span class="p">)]</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">code</span><span class="p">(</span><span class="n">tree</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="n">code</span><span class="p">(</span><span class="n">tree</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span> <span class="o">+</span> <span class="p">[(</span><span class="n">tree</span><span class="p">[</span><span class="mi">0</span><span class="p">],)]</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">compile_program</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">out</span><span class="p">,</span> <span class="n">loops</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span class="ln">    <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">),</span> <span class="mi">1</span><span class="p">):</span>
+</span><span class="ln">        <span class="n">w</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span class="ln">        <span class="k">try</span><span class="p">:</span>
+</span><span class="ln">            <span class="k">if</span> <span class="ow">not</span> <span class="n">w</span><span class="p">:</span> <span class="k">continue</span>
+</span><span class="ln">            <span class="k">if</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"print"</span><span class="p">:</span> <span class="n">out</span> <span class="o">+=</span> <span class="n">code</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span> <span class="o">+</span> <span class="p">[(</span><span class="s2">"print"</span><span class="p">,)]</span>
+</span><span class="ln">            <span class="k">elif</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"while"</span><span class="p">:</span>
+</span><span class="ln">                <span class="n">loops</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">out</span><span class="p">))</span>                 <span class="c1"># here the condition begins</span>
+</span><span class="ln">                <span class="n">out</span> <span class="o">+=</span> <span class="n">code</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span> <span class="o">+</span> <span class="p">[(</span><span class="s2">"exit?"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)]</span>
+</span><span class="ln">                <span class="n">loops</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>             <span class="c1"># this jump gets its target later</span>
+</span><span class="ln">            <span class="k">elif</span> <span class="n">w</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"end"</span><span class="p">]:</span>
+</span><span class="ln">                <span class="n">jump</span><span class="p">,</span> <span class="n">start</span> <span class="o">=</span> <span class="n">loops</span><span class="o">.</span><span class="n">pop</span><span class="p">(),</span> <span class="n">loops</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+</span><span class="ln">                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"goto"</span><span class="p">,</span> <span class="n">start</span><span class="p">));</span> <span class="n">out</span><span class="p">[</span><span class="n">jump</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"exit?"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">out</span><span class="p">))</span>
+</span><span class="ln">            <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"="</span><span class="p">:</span> <span class="n">out</span> <span class="o">+=</span> <span class="n">code</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="n">w</span><span class="p">[</span><span class="mi">2</span><span class="p">:]))</span> <span class="o">+</span> <span class="p">[(</span><span class="s2">"store"</span><span class="p">,</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">])]</span>
+</span><span class="ln">            <span class="k">else</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">SyntaxError</span><span class="p">(</span><span class="s2">"this is not a statement"</span><span class="p">)</span>
+</span><span class="ln">        <span class="k">except</span> <span class="p">(</span><span class="ne">SyntaxError</span><span class="p">,</span> <span class="ne">IndexError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">SyntaxError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span class="ln">    <span class="k">if</span> <span class="n">loops</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">SyntaxError</span><span class="p">(</span><span class="s2">"a while has no end"</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">out</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">machine</span><span class="p">(</span><span class="n">program</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">stack</span><span class="p">,</span> <span class="nb">vars</span><span class="p">,</span> <span class="n">pc</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="n">shown</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">{},</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="p">[]</span>
+</span><span class="ln">    <span class="k">while</span> <span class="n">pc</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">program</span><span class="p">):</span>
+</span><span class="ln">        <span class="n">op</span><span class="p">,</span> <span class="o">*</span><span class="n">arg</span> <span class="o">=</span> <span class="n">program</span><span class="p">[</span><span class="n">pc</span><span class="p">];</span> <span class="n">pc</span> <span class="o">+=</span> <span class="mi">1</span><span class="p">;</span> <span class="n">steps</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"push"</span><span class="p">:</span> <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">arg</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span class="ln">        <span class="k">elif</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"load"</span><span class="p">:</span> <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">vars</span><span class="p">[</span><span class="n">arg</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
+</span><span class="ln">        <span class="k">elif</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"store"</span><span class="p">:</span> <span class="nb">vars</span><span class="p">[</span><span class="n">arg</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+</span><span class="ln">        <span class="k">elif</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"print"</span><span class="p">:</span> <span class="n">shown</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">())</span>
+</span><span class="ln">        <span class="k">elif</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"goto"</span><span class="p">:</span> <span class="n">pc</span> <span class="o">=</span> <span class="n">arg</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span class="ln">        <span class="k">elif</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"exit?"</span><span class="p">:</span>
+</span><span class="ln">            <span class="k">if</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span> <span class="n">pc</span> <span class="o">=</span> <span class="n">arg</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span class="ln">        <span class="k">else</span><span class="p">:</span>
+</span><span class="ln">            <span class="n">b</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">();</span> <span class="n">a</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+</span><span class="ln">            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span> <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"+"</span> <span class="k">else</span> <span class="n">a</span> <span class="o">-</span> <span class="n">b</span> <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"-"</span> <span class="k">else</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span> <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"*"</span> <span class="k">else</span> <span class="n">a</span> <span class="o">//</span> <span class="n">b</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">shown</span><span class="p">,</span> <span class="n">steps</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">to_python</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>                                   <span class="c1"># the second back end: another language</span>
+</span><span class="ln">    <span class="n">show</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">show</span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'//'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s1">'/'</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">show</span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span><span class="si">}</span><span class="s2">)"</span>
+</span><span class="ln">    <span class="n">out</span><span class="p">,</span> <span class="n">pad</span> <span class="o">=</span> <span class="p">[],</span> <span class="s2">""</span>
+</span><span class="ln">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">):</span>
+</span><span class="ln">        <span class="n">w</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span class="ln">        <span class="k">if</span> <span class="ow">not</span> <span class="n">w</span><span class="p">:</span> <span class="k">continue</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"print"</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pad</span><span class="si">}</span><span class="s2">shown.append(</span><span class="si">{</span><span class="n">show</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</span><span class="ln">        <span class="k">elif</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"while"</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pad</span><span class="si">}</span><span class="s2">while </span><span class="si">{</span><span class="n">show</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span><span class="si">}</span><span class="s2">:"</span><span class="p">);</span> <span class="n">pad</span> <span class="o">+=</span> <span class="s2">"    "</span>
+</span><span class="ln">        <span class="k">elif</span> <span class="n">w</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"end"</span><span class="p">]:</span> <span class="n">pad</span> <span class="o">=</span> <span class="n">pad</span><span class="p">[</span><span class="mi">4</span><span class="p">:]</span>
+</span><span class="ln">        <span class="k">else</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pad</span><span class="si">}{</span><span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">show</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="n">w</span><span class="p">[</span><span class="mi">2</span><span class="p">:]))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">source</span> <span class="o">=</span> <span class="s2">"""</span>
+</span><span class="ln"><span class="s2">n = 10</span>
+</span><span class="ln"><span class="s2">sum = 0</span>
+</span><span class="ln"><span class="s2">fact = 1</span>
+</span><span class="ln"><span class="s2">while n</span>
+</span><span class="ln"><span class="s2">  sum = sum + n</span>
+</span><span class="ln"><span class="s2">  fact = fact * n</span>
+</span><span class="ln"><span class="s2">  n = n - 1</span>
+</span><span class="ln"><span class="s2">end</span>
+</span><span class="ln"><span class="s2">print sum</span>
+</span><span class="ln"><span class="s2">print fact</span>
+</span><span class="ln"><span class="s2">rows = 3</span>
+</span><span class="ln"><span class="s2">while rows</span>
+</span><span class="ln"><span class="s2">  c = rows</span>
+</span><span class="ln"><span class="s2">  while c</span>
+</span><span class="ln"><span class="s2">    print rows * 10 + c</span>
+</span><span class="ln"><span class="s2">    c = c - 1</span>
+</span><span class="ln"><span class="s2">  end</span>
+</span><span class="ln"><span class="s2">  rows = rows - 1</span>
+</span><span class="ln"><span class="s2">end</span>
+</span><span class="ln"><span class="s2">"""</span>
+</span><span class="ln"><span class="n">program</span> <span class="o">=</span> <span class="n">compile_program</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+</span><span class="ln"><span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">program</span><span class="p">[:</span><span class="mi">14</span><span class="p">]):</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="s1">' '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span><span class="w"> </span><span class="n">step</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">print</span><span class="p">(</span><span class="s2">"..."</span><span class="p">)</span>
+</span><span class="ln"><span class="n">shown</span><span class="p">,</span> <span class="n">steps</span> <span class="o">=</span> <span class="n">machine</span><span class="p">(</span><span class="n">program</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">print</span><span class="p">(</span><span class="s2">"output:"</span><span class="p">,</span> <span class="n">shown</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">steps</span><span class="si">}</span><span class="s2"> steps)"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">py</span> <span class="o">=</span> <span class="n">to_python</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">print</span><span class="p">(</span><span class="n">py</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"rows"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span><span class="ln"><span class="n">box</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"shown"</span><span class="p">:</span> <span class="p">[]}</span>
+</span><span class="ln"><span class="n">exec</span><span class="p">(</span><span class="n">py</span><span class="p">,</span> <span class="n">box</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">print</span><span class="p">(</span><span class="s2">"the same from the second back end:"</span><span class="p">,</span> <span class="n">box</span><span class="p">[</span><span class="s2">"shown"</span><span class="p">]</span> <span class="o">==</span> <span class="n">shown</span><span class="p">)</span>
+</span><span class="ln"><span class="k">try</span><span class="p">:</span> <span class="n">compile_program</span><span class="p">(</span><span class="s2">"a = 1</span><span class="se">\n</span><span class="s2">b = (a + 2"</span><span class="p">)</span>
+</span><span class="ln"><span class="k">except</span> <span class="ne">SyntaxError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span> <span class="nb">print</span><span class="p">(</span><span class="s2">"error message:"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+</span></code></pre><textarea class="raw" hidden>import re
+
+def tokens(text): return re.findall(r&quot;\d+|[a-z]+|\S&quot;, text)
+
+def parse(words):                                      # as in Section 1.4
+    words = words + [&quot;end&quot;]; place = 0
+    def take():
+        nonlocal place
+        place += 1
+        return words[place - 1]
+    def total():
+        a = product()
+        while words[place] in &quot;+-&quot;: a = (take(), a, product())
+        return a
+    def product():
+        a = atom()
+        while words[place] in &quot;*/&quot;: a = (take(), a, atom())
+        return a
+    def atom():
+        w = take()
+        if w == &quot;(&quot;:
+            a = total()
+            if take() != &quot;)&quot;: raise SyntaxError(&quot;a closing bracket is missing&quot;)
+            return a
+        if w.isdigit(): return int(w)
+        if w.isalpha() and w != &quot;end&quot;: return w
+        raise SyntaxError(f&quot;did not expect {w!r}&quot;)
+    tree = total()
+    if words[place] != &quot;end&quot;: raise SyntaxError(f&quot;did not expect {words[place]!r}&quot;)
+    return tree
+
+def code(tree):
+    if isinstance(tree, int): return [(&quot;push&quot;, tree)]
+    if isinstance(tree, str): return [(&quot;load&quot;, tree)]
+    return code(tree[1]) + code(tree[2]) + [(tree[0],)]
+
+def compile_program(text):
+    out, loops = [], []
+    for number, line in enumerate(text.strip().split(&quot;\n&quot;), 1):
+        w = tokens(line)
+        try:
+            if not w: continue
+            if w[0] == &quot;print&quot;: out += code(parse(w[1:])) + [(&quot;print&quot;,)]
+            elif w[0] == &quot;while&quot;:
+                loops.append(len(out))                 # here the condition begins
+                out += code(parse(w[1:])) + [(&quot;exit?&quot;, None)]
+                loops.append(len(out) - 1)             # this jump gets its target later
+            elif w == [&quot;end&quot;]:
+                jump, start = loops.pop(), loops.pop()
+                out.append((&quot;goto&quot;, start)); out[jump] = (&quot;exit?&quot;, len(out))
+            elif len(w) &gt; 2 and w[1] == &quot;=&quot;: out += code(parse(w[2:])) + [(&quot;store&quot;, w[0])]
+            else: raise SyntaxError(&quot;this is not a statement&quot;)
+        except (SyntaxError, IndexError) as e: raise SyntaxError(f&quot;line {number}: {e}&quot;) from None
+    if loops: raise SyntaxError(&quot;a while has no end&quot;)
+    return out
+
+def machine(program):
+    stack, vars, pc, steps, shown = [], {}, 0, 0, []
+    while pc &lt; len(program):
+        op, *arg = program[pc]; pc += 1; steps += 1
+        if op == &quot;push&quot;: stack.append(arg[0])
+        elif op == &quot;load&quot;: stack.append(vars[arg[0]])
+        elif op == &quot;store&quot;: vars[arg[0]] = stack.pop()
+        elif op == &quot;print&quot;: shown.append(stack.pop())
+        elif op == &quot;goto&quot;: pc = arg[0]
+        elif op == &quot;exit?&quot;:
+            if stack.pop() == 0: pc = arg[0]
+        else:
+            b = stack.pop(); a = stack.pop()
+            stack.append(a + b if op == &quot;+&quot; else a - b if op == &quot;-&quot; else a * b if op == &quot;*&quot; else a // b)
+    return shown, steps
+
+def to_python(text):                                   # the second back end: another language
+    show = lambda t: str(t) if not isinstance(t, tuple) else f&quot;({show(t[1])} {&#x27;//&#x27; if t[0] == &#x27;/&#x27; else t[0]} {show(t[2])})&quot;
+    out, pad = [], &quot;&quot;
+    for line in text.strip().split(&quot;\n&quot;):
+        w = tokens(line)
+        if not w: continue
+        if w[0] == &quot;print&quot;: out.append(f&quot;{pad}shown.append({show(parse(w[1:]))})&quot;)
+        elif w[0] == &quot;while&quot;: out.append(f&quot;{pad}while {show(parse(w[1:]))}:&quot;); pad += &quot;    &quot;
+        elif w == [&quot;end&quot;]: pad = pad[4:]
+        else: out.append(f&quot;{pad}{w[0]} = {show(parse(w[2:]))}&quot;)
+    return &quot;\n&quot;.join(out)
+
+source = &quot;&quot;&quot;
+n = 10
+sum = 0
+fact = 1
+while n
+  sum = sum + n
+  fact = fact * n
+  n = n - 1
+end
+print sum
+print fact
+rows = 3
+while rows
+  c = rows
+  while c
+    print rows * 10 + c
+    c = c - 1
+  end
+  rows = rows - 1
+end
+&quot;&quot;&quot;
+program = compile_program(source)
+for i, step in enumerate(program[:14]): print(f&quot;{i:3d}  {&#x27; &#x27;.join(map(str, step))}&quot;)
+print(&quot;...&quot;)
+shown, steps = machine(program)
+print(&quot;output:&quot;, shown, f&quot;({steps} steps)&quot;)
+py = to_python(source)
+print(py.split(&quot;rows&quot;)[0])
+box = {&quot;shown&quot;: []}
+exec(py, box)
+print(&quot;the same from the second back end:&quot;, box[&quot;shown&quot;] == shown)
+try: compile_program(&quot;a = 1\nb = (a + 2&quot;)
+except SyntaxError as e: print(&quot;error message:&quot;, e)</textarea></div>
+<p><strong><code>compile_program</code></strong> translates line by line. Expressions reuse everything from before: that's the reward for clean steps.</p>
+<p><strong>Loops.</strong> When <code>while</code> comes, we don't yet know where the loop will end. So we write a jump with the target <code>None</code>, remember its place, and fill it in when <code>end</code> appears. This is called <strong>backpatching</strong>, and real compilers do the same. The list <code>loops</code> works as a stack: so nested loops close in the right order.</p>
+<p><strong><code>machine</code></strong> has a <strong>program counter</strong> <code>pc</code>. Normally it goes on by one; a jump simply sets it. More isn't behind any loop in any language.</p>
+<p><strong><code>to_python</code></strong> uses the same trees but writes text. A language with several back ends needs only one front end: that's why the big compilers are built in two halves.</p>
+<p><strong>What's missing?</strong> Functions, texts, types, good error messages, speed. That's the plan for the next 24 modules.</p></div></details>
+<h2 id="twenty-five-books-one-chapter"><a class="anchor" href="#twenty-five-books-one-chapter">#</a>Twenty-five books, one chapter</h2>
+<div class="mergebox"><div class="sc-h">What they agree on</div><p>Translate in several small steps, each with a clear input and output.</p><div class="sc-h">What each book adds</div><ul class="mergelist"><li><a href="../book-map.html#book-nystrom"><b>Nystrom</b></a> draws the whole journey as a mountain, up to the meaning and down to the machine.<div class="chaps"><span class="chap">Ch. 2: A Map of the Territory <span class="muted">→ 1.2</span></span><span class="chap">Ch. 6: Parsing Expressions <span class="muted">→ 1.4</span></span></div></li><li><a href="../book-map.html#book-dragon"><b>Aho, Lam, Sethi &amp; Ullman</b></a> already builds a small translator in its second chapter.<div class="chaps"><span class="chap">Ch. 1: Introduction <span class="muted">→ 1.2</span></span><span class="chap">Ch. 2: A Simple Syntax-Directed Translator <span class="muted">→ 1.4, 1.5</span></span></div></li><li><a href="../book-map.html#book-thain"><b>Thain</b></a> gives a quick tour on ten pages before any theory.<div class="chaps"><span class="chap">Ch. 1: Introduction <span class="muted">→ 1.1</span></span><span class="chap">Ch. 2: A Quick Tour <span class="muted">→ 1.2</span></span></div></li><li><a href="../book-map.html#book-siek"><b>Siek</b></a> goes down to x86 in the first lesson and grows the language afterwards.<div class="chaps"></div></li><li><a href="../book-map.html#book-sicp"><b>Abelson &amp; Sussman</b></a> shows that evaluating a language is itself an ordinary program.<div class="chaps"></div></li></ul><details class="morebooks"><summary>3 more books with a chapter on this</summary><ul class="mergelist"><li><a href="../book-map.html#book-cooper"><b>Cooper &amp; Torczon</b></a><div class="chaps"><span class="chap">Ch. 1: Overview of Compilation <span class="muted">→ 1.2</span></span></div></li><li><a href="../book-map.html#book-ballcomp"><b>Ball (2)</b></a><div class="chaps"><span class="chap">Ch. 3: Compiling Expressions <span class="muted">→ 1.5</span></span></div></li><li><a href="../book-map.html#book-scott"><b>Scott</b></a><div class="chaps"><span class="chap">Ch. 1: Introduction <span class="muted">→ 1.1</span></span></div></li></ul></details><div class="sc-h">Where they differ</div><p>Classical books spend their first third on theory of the front end. Here everything runs after an hour, and the theory comes when it's needed.</p><p class="small muted">"Ch. 3 → 5.1" means: the main topics of Chapter 3 of that book are taught in section 5.1 here.</p></div>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="01-pipeline">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><span></span><a class="next" href="02-design.html">02. Designing a Language →</a></nav>
+</article><footer class="tenfoot"><details><summary><b>The twenty-five books behind this course</b></summary><ol><li><a href="../book-map.html#book-nystrom">Crafting Interpreters</a> <span class="muted">Robert Nystrom</span></li><li><a href="../book-map.html#book-dragon">Compilers: Principles, Techniques, and Tools</a> <span class="muted">Alfred V. Aho, Monica S. Lam, Ravi Sethi, Jeffrey D. Ullman</span></li><li><a href="../book-map.html#book-cooper">Engineering a Compiler</a> <span class="muted">Keith D. Cooper, Linda Torczon</span></li><li><a href="../book-map.html#book-appel">Modern Compiler Implementation in ML</a> <span class="muted">Andrew W. Appel</span></li><li><a href="../book-map.html#book-muchnick">Advanced Compiler Design and Implementation</a> <span class="muted">Steven S. Muchnick</span></li><li><a href="../book-map.html#book-thain">Introduction to Compilers and Language Design</a> <span class="muted">Douglas Thain</span></li><li><a href="../book-map.html#book-siek">Essentials of Compilation</a> <span class="muted">Jeremy G. Siek</span></li><li><a href="../book-map.html#book-ballint">Writing an Interpreter in Go</a> <span class="muted">Thorsten Ball</span></li><li><a href="../book-map.html#book-ballcomp">Writing a Compiler in Go</a> <span class="muted">Thorsten Ball</span></li><li><a href="../book-map.html#book-sicp">Structure and Interpretation of Computer Programs</a> <span class="muted">Harold Abelson, Gerald Jay Sussman, Julie Sussman</span></li><li><a href="../book-map.html#book-plai">Programming Languages: Application and Interpretation</a> <span class="muted">Shriram Krishnamurthi</span></li><li><a href="../book-map.html#book-tapl">Types and Programming Languages</a> <span class="muted">Benjamin C. Pierce</span></li><li><a href="../book-map.html#book-harper">Practical Foundations for Programming Languages</a> <span class="muted">Robert Harper</span></li><li><a href="../book-map.html#book-scott">Programming Language Pragmatics</a> <span class="muted">Michael L. Scott</span></li><li><a href="../book-map.html#book-grune">Parsing Techniques: A Practical Guide</a> <span class="muted">Dick Grune, Ceriel J. H. Jacobs</span></li><li><a href="../book-map.html#book-parr">Language Implementation Patterns</a> <span class="muted">Terence Parr</span></li><li><a href="../book-map.html#book-spa">Static Program Analysis</a> <span class="muted">Anders Møller, Michael I. Schwartzbach</span></li><li><a href="../book-map.html#book-ssabook">SSA-based Compiler Design</a> <span class="muted">Fabrice Rastello, Florent Bouchez Tichadou (editors)</span></li><li><a href="../book-map.html#book-gcbook">The Garbage Collection Handbook</a> <span class="muted">Richard Jones, Antony Hosking, Eliot Moss</span></li><li><a href="../book-map.html#book-smith">Virtual Machines: Versatile Platforms for Systems and Processes</a> <span class="muted">James E. Smith, Ravi Nair</span></li><li><a href="../book-map.html#book-csapp">Computer Systems: A Programmer&#x27;s Perspective</a> <span class="muted">Randal E. Bryant, David R. O&#x27;Hallaron</span></li><li><a href="../book-map.html#book-levine">Linkers and Loaders</a> <span class="muted">John R. Levine</span></li><li><a href="../book-map.html#book-sletten">WebAssembly: The Definitive Guide</a> <span class="muted">Brian Sletten</span></li><li><a href="../book-map.html#book-herlihy">The Art of Multiprocessor Programming</a> <span class="muted">Maurice Herlihy, Nir Shavit</span></li><li><a href="../book-map.html#book-gregg">Systems Performance</a> <span class="muted">Brendan Gregg</span></li></ol></details></footer></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=2251cec0b3" defer></script>
+<script src="../assets/ember-host.js?v=2251cec0b3" defer></script>
+<script src="../assets/ember-studio.js?v=2251cec0b3" defer></script>
+<script src="../assets/app.js?v=2251cec0b3" defer></script>
+<script src="../assets/glossary.js?v=2251cec0b3" defer></script>
+<script src="../assets/booklayer.js?v=2251cec0b3" defer></script>
+</body>
+</html>

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designing a Language · Build Your Own Programming Language</title>
+<meta name="description" content="Design a programming language and build everything around it: lexer, parser, types, virtual machine, garbage collector, optimiser, native compiler, WebAssembly, tools and benchmarks. With a complete language, Ember, that runs in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4431b'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='serif' font-weight='bold' font-size='54'>E</text></svg>">
+<script>try{var t=localStorage.getItem('language-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/katex/katex.min.css?v=2251cec0b3">
+<link rel="stylesheet" href="../assets/style.css?v=2251cec0b3">
+<link rel="stylesheet" href="../assets/pygments.css?v=2251cec0b3">
+<link rel="stylesheet" href="../assets/booklayer.css?v=2251cec0b3">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">🔥</span> <span>Build Your Own Programming Language</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../book-map.html">Book Map</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../studio.html">Ember Studio</a>
+    <a href="../designer.html">Language Designer</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Before the First Line</li><li class=""><a href="../modules/01-pipeline.html" data-mod="01-pipeline"><span class="mnum">1</span><span class="mtitle">A Language in One Hour</span><span class="mprog" data-mod="01-pipeline"></span></a></li><li class="active"><a href="../modules/02-design.html" data-mod="02-design"><span class="mnum">2</span><span class="mtitle">Designing a Language</span><span class="mprog" data-mod="02-design"></span></a></li><li class="side-part">Part II · The Front End</li><li class=""><a href="../modules/03-lexer.html" data-mod="03-lexer"><span class="mnum">3</span><span class="mtitle">The Lexer: Characters to Words</span><span class="mprog" data-mod="03-lexer"></span></a></li><li class=""><a href="../modules/04-parser.html" data-mod="04-parser"><span class="mnum">4</span><span class="mtitle">The Parser: Words to Trees</span><span class="mprog" data-mod="04-parser"></span></a></li><li class=""><a href="../modules/05-errors.html" data-mod="05-errors"><span class="mnum">5</span><span class="mtitle">Error Messages That Help</span><span class="mprog" data-mod="05-errors"></span></a></li><li class=""><a href="../modules/06-parsing-theory.html" data-mod="06-parsing-theory"><span class="mnum">6</span><span class="mtitle">Parsing Theory: Tables That Parse</span><span class="mprog" data-mod="06-parsing-theory"></span></a></li><li class="side-part">Part III · Making It Run</li><li class=""><a href="../modules/07-interpreter.html" data-mod="07-interpreter"><span class="mnum">7</span><span class="mtitle">The Interpreter: Making It Run</span><span class="mprog" data-mod="07-interpreter"></span></a></li><li class=""><a href="../modules/08-data-patterns.html" data-mod="08-data-patterns"><span class="mnum">8</span><span class="mtitle">Data and Pattern Matching</span><span class="mprog" data-mod="08-data-patterns"></span></a></li><li class="side-part">Part IV · Types</li><li class=""><a href="../modules/09-type-checker.html" data-mod="09-type-checker"><span class="mnum">9</span><span class="mtitle">The Type Checker</span><span class="mprog" data-mod="09-type-checker"></span></a></li><li class=""><a href="../modules/10-inference.html" data-mod="10-inference"><span class="mnum">10</span><span class="mtitle">Inference and Generics</span><span class="mprog" data-mod="10-inference"></span></a></li><li class=""><a href="../modules/11-modules-errors-library.html" data-mod="11-modules-errors-library"><span class="mnum">11</span><span class="mtitle">Modules, Errors and the Library</span><span class="mprog" data-mod="11-modules-errors-library"></span></a></li><li class="side-part">Part V · A Machine of Your Own</li><li class=""><a href="../modules/12-bytecode-vm.html" data-mod="12-bytecode-vm"><span class="mnum">12</span><span class="mtitle">Bytecode and a Virtual Machine</span><span class="mprog" data-mod="12-bytecode-vm"></span></a></li><li class=""><a href="../modules/13-fast-vm.html" data-mod="13-fast-vm"><span class="mnum">13</span><span class="mtitle">The Fast Machine: C Under the Hood</span><span class="mprog" data-mod="13-fast-vm"></span></a></li><li class=""><a href="../modules/14-garbage-collection.html" data-mod="14-garbage-collection"><span class="mnum">14</span><span class="mtitle">Garbage Collection</span><span class="mprog" data-mod="14-garbage-collection"></span></a></li><li class="side-part">Part VI · Optimisation</li><li class=""><a href="../modules/15-ir-ssa.html" data-mod="15-ir-ssa"><span class="mnum">15</span><span class="mtitle">Intermediate Code and SSA</span><span class="mprog" data-mod="15-ir-ssa"></span></a></li><li class=""><a href="../modules/16-optimisation.html" data-mod="16-optimisation"><span class="mnum">16</span><span class="mtitle">Optimisation</span><span class="mprog" data-mod="16-optimisation"></span></a></li><li class="side-part">Part VII · Down to the Metal</li><li class=""><a href="../modules/17-native.html" data-mod="17-native"><span class="mnum">17</span><span class="mtitle">Machine Code: x86-64</span><span class="mprog" data-mod="17-native"></span></a></li><li class=""><a href="../modules/18-webassembly.html" data-mod="18-webassembly"><span class="mnum">18</span><span class="mtitle">WebAssembly: Your Language in the Browser</span><span class="mprog" data-mod="18-webassembly"></span></a></li><li class=""><a href="../modules/19-jit.html" data-mod="19-jit"><span class="mnum">19</span><span class="mtitle">Just in Time</span><span class="mprog" data-mod="19-jit"></span></a></li><li class=""><a href="../modules/20-linking.html" data-mod="20-linking"><span class="mnum">20</span><span class="mtitle">Linking, Files and Talking to C</span><span class="mprog" data-mod="20-linking"></span></a></li><li class="side-part">Part VIII · A Complete Language</li><li class=""><a href="../modules/21-concurrency.html" data-mod="21-concurrency"><span class="mnum">21</span><span class="mtitle">Doing Several Things at Once</span><span class="mprog" data-mod="21-concurrency"></span></a></li><li class=""><a href="../modules/22-tools.html" data-mod="22-tools"><span class="mnum">22</span><span class="mtitle">Tools: What Makes a Language Pleasant</span><span class="mprog" data-mod="22-tools"></span></a></li><li class=""><a href="../modules/23-benchmarks.html" data-mod="23-benchmarks"><span class="mnum">23</span><span class="mtitle">Benchmarks and Trust</span><span class="mprog" data-mod="23-benchmarks"></span></a></li><li class="side-part">Part IX · Your Own Language</li><li class=""><a href="../modules/24-bootstrapping.html" data-mod="24-bootstrapping"><span class="mnum">24</span><span class="mtitle">Programs That Write Programs</span><span class="mprog" data-mod="24-bootstrapping"></span></a></li><li class=""><a href="../modules/25-your-language.html" data-mod="25-your-language"><span class="mnum">25</span><span class="mtitle">Your Own Language</span><span class="mprog" data-mod="25-your-language"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../book-map.html">Book map</a> · <a href="../glossary.html">Glossary</a> <br><a href="../studio.html">Ember Studio</a> · <a href="../designer.html">Language Designer</a> · <a href="../benchmarks.html">Benchmarks</a> · <a href="../lab.html">Python lab</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="02-design">
+  <div class="module-hero">
+    <div class="kicker">Module 02 <span class="pill focus">★ Start here</span><span class="pill">⏱ 5 h</span><span class="pill">2 quizzes</span><span class="pill">2 exercises</span><span class="pill">0 interactive</span></div>
+    <h1>Designing a Language</h1>
+    <p class="lede">Before the first line of code come the decisions. For whom is the language, and what should become easy? Values that change or don&#x27;t, types that are written or found, errors that stop or are returned. How to write a grammar that people and programs can read, how to find its traps before they find you - and why every feature costs more than it seems. Project - a program that tests grammars.</p>
+    <div class="mod-score" data-mod="02-design"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#2-1-for-whom-and-for-what">2.1 For whom, and for what?</a></li><li><a href="#2-2-the-big-decisions">2.2 The big decisions</a></li><li><a href="#2-3-the-budget-of-strangeness">2.3 The budget of strangeness</a></li><li><a href="#2-4-writing-a-grammar">2.4 Writing a grammar</a></li><li><a href="#2-5-semantics-saying-what-it-means">2.5 Semantics: saying what it means</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-the-grammar-tester">Plan your project: the grammar tester</a></li><li><a href="#twenty-five-books-one-chapter">Twenty-five books, one chapter</a></li></ol></details>
+  <div class="startcard"><div class="sc-h">In plain words</div><p>The hardest part of a language isn't the programming, but deciding. Write down for whom it is, what it means, and which texts are allowed.</p><div class="sc-h">When you finish, you can</div><ul><li>state the purpose of a language in one sentence</li><li>write a grammar and find its traps</li><li>answer the unpleasant questions of meaning in advance</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="grammar">grammar</button><button type="button" class="gl chip" data-g="ebnf">EBNF</button><button type="button" class="gl chip" data-g="ambiguity">ambiguity</button><button type="button" class="gl chip" data-g="first-set">FIRST set</button><button type="button" class="gl chip" data-g="semantics">semantics</button><button type="button" class="gl chip" data-g="fixed-point">fixed point</button></div></div>
+
+<h2 id="2-1-for-whom-and-for-what"><a class="anchor" href="#2-1-for-whom-and-for-what">#</a>2.1 For whom, and for what?</h2>
+<p>Every successful language made <em>one</em> thing much easier than before:</p>
+<table>
+<thead>
+<tr>
+<th>Language</th>
+<th>What became easy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fortran (1957)</td>
+<td>writing formulas instead of machine instructions</td>
+</tr>
+<tr>
+<td>C (1972)</td>
+<td>writing an operating system that runs on other machines too</td>
+</tr>
+<tr>
+<td>SQL (1974)</td>
+<td>asking questions about tables without saying how to search</td>
+</tr>
+<tr>
+<td>Python (1991)</td>
+<td>reading a program that somebody else wrote</td>
+</tr>
+<tr>
+<td>Java (1995)</td>
+<td>one program for all computers</td>
+</tr>
+<tr>
+<td>JavaScript (1995)</td>
+<td>making a web page react</td>
+</tr>
+<tr>
+<td>Rust (2015)</td>
+<td>programs without a garbage collector that don't crash</td>
+</tr>
+</tbody>
+</table>
+<p>Write such a sentence for your language <em>first</em>: "It makes ___ easy for ___." It decides all later questions. For Ember the sentence is: <em>it makes understanding a compiler easy, for people who learn, and is still good enough for real calculations.</em> That's why it has few words, no surprises, and types.</p>
+<h2 id="2-2-the-big-decisions"><a class="anchor" href="#2-2-the-big-decisions">#</a>2.2 The big decisions</h2>
+<p>There's no free choice: each has a price.</p>
+<p><strong>Types: checked before or during the run?</strong> Static types find mistakes early and make programs fast (Module 17), but the compiler must be cleverer. Dynamic types are easier to build and more flexible. Ember: static, but <strong>inferred</strong>: you rarely write them.</p>
+<p><strong>Can values change?</strong> If nothing changes, programs are easier to understand. But loops and arrays want change. Ember: <code>let</code> is fixed, <code>var</code> may change; the contents of lists and records may change.</p>
+<p><strong>Expressions or statements?</strong> In Ember <code>if</code> and <code>match</code> have a value: <code>let s = if x &lt; 0 { "minus" } else { "plus" }</code>. This saves many temporary variables.</p>
+<p><strong>What if something goes wrong?</strong> Exceptions (Python, Java), error values (Go, Rust), stop (assertions). Ember: <code>Option</code> and <code>Result</code> for what may happen, <code>panic</code> for what must not.</p>
+<p><strong>Who cleans up memory?</strong> The programmer (C), the compiler (Rust), the language while it runs (Module 14). Ember: a garbage collector.</p>
+<p><strong>Is there a null?</strong> Its inventor, Tony Hoare, called it his "billion-dollar mistake": every value may suddenly be missing. Ember has none; who needs it writes <code>Option[T]</code>, and the checker forces everyone to think of <code>None</code>.</p>
+<div class="quiz" data-qid="02-design-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A team wants a language for spreadsheet experts who write short rules for tax calculations. Which property matters most?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-design-q1"><span class="opt-text">Manual control of memory</span></label><label class="opt" data-correct="1"><input type="radio" name="02-design-q1"><span class="opt-text">Errors that are found and explained before the calculation</span></label><label class="opt" data-correct="0"><input type="radio" name="02-design-q1"><span class="opt-text">The highest possible speed</span></label><label class="opt" data-correct="0"><input type="radio" name="02-design-q1"><span class="opt-text">As many features as possible</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The users are experts in taxes, not in debugging. A wrong result costs money, and the calculations are small.</p></div></div>
+<h2 id="2-3-the-budget-of-strangeness"><a class="anchor" href="#2-3-the-budget-of-strangeness">#</a>2.3 The budget of strangeness</h2>
+<p>People learn a new language by comparing it with an old one. Every unusual thing costs them effort: that's your <strong>strangeness budget</strong>. Spend it where your language is <em>really</em> new, and nowhere else. If yours is about physical units, then units may be unusual, but comments should be <code>//</code> or <code>#</code>, calls should be <code>f(x)</code>, and <code>=</code> should assign.</p>
+<p>Three tests before you add a feature:</p>
+<ol>
+<li><strong>Can it be expressed with what's there?</strong> Then it belongs in the library.</li>
+<li><strong>How does it work together with all others?</strong> Ten features have 45 pairs. Lambdas <em>and</em> changeable variables: what happens when a lambda changes a captured variable? (Ember: forbidden, a lambda copies. A one-line rule saved us a chapter of trouble.)</li>
+<li><strong>Can you explain it in one sentence?</strong> If not, wait.</li>
+</ol>
+<p>"Perfection is achieved not when there is nothing more to add": Ember has 20 keywords, C has 32 (in 1989), C++ over 90.</p>
+<h2 id="2-4-writing-a-grammar"><a class="anchor" href="#2-4-writing-a-grammar">#</a>2.4 Writing a grammar</h2>
+<p>A <strong>grammar</strong> is a list of rules that says which texts are allowed. The notation (<strong>EBNF</strong>) is quickly learned: <code>|</code> or, <code>{ }</code> any number of times, <code>[ ]</code> perhaps, quotes for signs that appear literally.</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">program    = { function | struct | enum | statement } ;
+</span><span class="ln">function   = "fn" name "(" [ parameter { "," parameter } ] ")" [ "-&gt;" type ] block ;
+</span><span class="ln">parameter  = name ":" type ;
+</span><span class="ln">block      = "{" { statement } "}" ;
+</span><span class="ln">statement  = ( "let" | "var" ) name [ ":" type ] "=" expression
+</span><span class="ln">           | "while" expression block
+</span><span class="ln">           | "for" name "in" expression [ ".." expression ] block
+</span><span class="ln">           | "return" [ expression ] | "break" | "continue"
+</span><span class="ln">           | place ( "=" | "+=" | "-=" | "*=" | "/=" ) expression
+</span><span class="ln">           | expression ;
+</span><span class="ln">expression = operand { operator operand } ;           (* precedence: see the table *)
+</span><span class="ln">operand    = [ "-" | "not" | "~" ] atom { "(" arguments ")" | "[" expression "]" | "." name } ;
+</span><span class="ln">atom       = number | text | name | "(" expression ")" | list | map | lambda | if | match ;
+</span></code></pre><textarea class="raw" hidden>program    = { function | struct | enum | statement } ;
+function   = &quot;fn&quot; name &quot;(&quot; [ parameter { &quot;,&quot; parameter } ] &quot;)&quot; [ &quot;-&gt;&quot; type ] block ;
+parameter  = name &quot;:&quot; type ;
+block      = &quot;{&quot; { statement } &quot;}&quot; ;
+statement  = ( &quot;let&quot; | &quot;var&quot; ) name [ &quot;:&quot; type ] &quot;=&quot; expression
+           | &quot;while&quot; expression block
+           | &quot;for&quot; name &quot;in&quot; expression [ &quot;..&quot; expression ] block
+           | &quot;return&quot; [ expression ] | &quot;break&quot; | &quot;continue&quot;
+           | place ( &quot;=&quot; | &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; ) expression
+           | expression ;
+expression = operand { operator operand } ;           (* precedence: see the table *)
+operand    = [ &quot;-&quot; | &quot;not&quot; | &quot;~&quot; ] atom { &quot;(&quot; arguments &quot;)&quot; | &quot;[&quot; expression &quot;]&quot; | &quot;.&quot; name } ;
+atom       = number | text | name | &quot;(&quot; expression &quot;)&quot; | list | map | lambda | if | match ;</textarea></div>
+<p>This is most of Ember. Each rule becomes one function of the parser (Module 4). If a rule is hard to write down, it will be hard to implement and hard to learn: the grammar is the cheapest place to notice that.</p>
+<p><strong>Traps.</strong> A grammar is <strong>ambiguous</strong> if one text has two trees:</p>
+<ul>
+<li><code>a - b - c</code>: from the left or from the right? (Say it.)</li>
+<li><code>if a if b x else y</code>: to which <code>if</code> does the <code>else</code> belong? (The "dangling else". Ember demands braces: no question arises.)</li>
+<li><code>a &lt; b &gt; (c)</code>: a comparison, or a call of a generic function? (C++ and C# struggle with it. Ember writes type parameters in <code>[ ]</code>.)</li>
+<li><code>x (y)</code> over two lines: one call or two statements? (JavaScript's famous semicolon trap. Ember: a line that can end, ends.)</li>
+</ul>
+<div class="exercise" data-eid="02-design-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Which words can come first?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>A parser that reads from left to right must decide by the <em>next word</em> which rule to take. The set of possible first words of a rule is called <strong>FIRST</strong>. Grammar: a dictionary from names to lists of alternatives; an alternative is a list of symbols; whatever isn't a key is a literal word; an empty alternative <code>[]</code> means "nothing". Write <code>first(grammar)</code>: for each name the set of words it can begin with; the set contains <code>""</code> if the rule can be empty.</p></div><textarea class="ex-starter" hidden>def first(grammar):
+    out = {}
+    for name, alternatives in grammar.items():
+        out[name] = {a[0] for a in alternatives if a}
+    return out</textarea><textarea class="ex-tests" hidden>g = {&quot;sum&quot;: [[&quot;product&quot;, &quot;more&quot;]], &quot;more&quot;: [[&quot;+&quot;, &quot;product&quot;, &quot;more&quot;], []], &quot;product&quot;: [[&quot;number&quot;], [&quot;(&quot;, &quot;sum&quot;, &quot;)&quot;]]}
+f = first(g)
+check(f[&quot;product&quot;] == {&quot;number&quot;, &quot;(&quot;}, &quot;a product begins with a number or a bracket&quot;)
+check(f[&quot;sum&quot;] == {&quot;number&quot;, &quot;(&quot;}, &quot;a sum begins like its product&quot;)
+check(f[&quot;more&quot;] == {&quot;+&quot;, &quot;&quot;}, &quot;&#x27;more&#x27; may be empty&quot;)
+check(first({&quot;a&quot;: [[&quot;b&quot;, &quot;c&quot;]], &quot;b&quot;: [[], [&quot;x&quot;]], &quot;c&quot;: [[&quot;y&quot;]]})[&quot;a&quot;] == {&quot;x&quot;, &quot;y&quot;}, &quot;if the first part can be empty, the second counts too&quot;)
+check(first({&quot;list&quot;: [[&quot;list&quot;, &quot;x&quot;], [&quot;x&quot;]]})[&quot;list&quot;] == {&quot;x&quot;}, &quot;a rule that begins with itself&quot;)</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · Python with NumPy and the course simulators runs in your browser · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li>a product begins with a number or a bracket</li><li>a sum begins like its product</li><li>&#x27;more&#x27; may be empty</li><li>if the first part can be empty, the second counts too</li><li>a rule that begins with itself</li></ul><div class="code" data-lang="python" data-mode="norun"><div class="code-head"><span class="code-label">Python · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="n">g</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"sum"</span><span class="p">:</span> <span class="p">[[</span><span class="s2">"product"</span><span class="p">,</span> <span class="s2">"more"</span><span class="p">]],</span> <span class="s2">"more"</span><span class="p">:</span> <span class="p">[[</span><span class="s2">"+"</span><span class="p">,</span> <span class="s2">"product"</span><span class="p">,</span> <span class="s2">"more"</span><span class="p">],</span> <span class="p">[]],</span> <span class="s2">"product"</span><span class="p">:</span> <span class="p">[[</span><span class="s2">"number"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"("</span><span class="p">,</span> <span class="s2">"sum"</span><span class="p">,</span> <span class="s2">")"</span><span class="p">]]}</span>
+</span><span class="ln"><span class="n">f</span> <span class="o">=</span> <span class="n">first</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">"product"</span><span class="p">]</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"number"</span><span class="p">,</span> <span class="s2">"("</span><span class="p">},</span> <span class="s2">"a product begins with a number or a bracket"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">"sum"</span><span class="p">]</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"number"</span><span class="p">,</span> <span class="s2">"("</span><span class="p">},</span> <span class="s2">"a sum begins like its product"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">"more"</span><span class="p">]</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"+"</span><span class="p">,</span> <span class="s2">""</span><span class="p">},</span> <span class="s2">"'more' may be empty"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">first</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="p">[[</span><span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]],</span> <span class="s2">"b"</span><span class="p">:</span> <span class="p">[[],</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">]],</span> <span class="s2">"c"</span><span class="p">:</span> <span class="p">[[</span><span class="s2">"y"</span><span class="p">]]})[</span><span class="s2">"a"</span><span class="p">]</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">},</span> <span class="s2">"if the first part can be empty, the second counts too"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">first</span><span class="p">({</span><span class="s2">"list"</span><span class="p">:</span> <span class="p">[[</span><span class="s2">"list"</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">]]})[</span><span class="s2">"list"</span><span class="p">]</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"x"</span><span class="p">},</span> <span class="s2">"a rule that begins with itself"</span><span class="p">)</span>
+</span></code></pre><textarea class="raw" hidden>g = {&quot;sum&quot;: [[&quot;product&quot;, &quot;more&quot;]], &quot;more&quot;: [[&quot;+&quot;, &quot;product&quot;, &quot;more&quot;], []], &quot;product&quot;: [[&quot;number&quot;], [&quot;(&quot;, &quot;sum&quot;, &quot;)&quot;]]}
+f = first(g)
+check(f[&quot;product&quot;] == {&quot;number&quot;, &quot;(&quot;}, &quot;a product begins with a number or a bracket&quot;)
+check(f[&quot;sum&quot;] == {&quot;number&quot;, &quot;(&quot;}, &quot;a sum begins like its product&quot;)
+check(f[&quot;more&quot;] == {&quot;+&quot;, &quot;&quot;}, &quot;&#x27;more&#x27; may be empty&quot;)
+check(first({&quot;a&quot;: [[&quot;b&quot;, &quot;c&quot;]], &quot;b&quot;: [[], [&quot;x&quot;]], &quot;c&quot;: [[&quot;y&quot;]]})[&quot;a&quot;] == {&quot;x&quot;, &quot;y&quot;}, &quot;if the first part can be empty, the second counts too&quot;)
+check(first({&quot;list&quot;: [[&quot;list&quot;, &quot;x&quot;], [&quot;x&quot;]]})[&quot;list&quot;] == {&quot;x&quot;}, &quot;a rule that begins with itself&quot;)</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="python" data-mode="norun"><div class="code-head"><span class="code-label">Python · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">first</span><span class="p">(</span><span class="n">grammar</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="nb">set</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">grammar</span><span class="p">}</span>
+</span><span class="ln">    <span class="n">changed</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span class="ln">    <span class="k">while</span> <span class="n">changed</span><span class="p">:</span>                                       <span class="c1"># repeat until nothing new appears</span>
+</span><span class="ln">        <span class="n">changed</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span class="ln">        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">alternatives</span> <span class="ow">in</span> <span class="n">grammar</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span class="ln">            <span class="k">for</span> <span class="n">alt</span> <span class="ow">in</span> <span class="n">alternatives</span><span class="p">:</span>
+</span><span class="ln">                <span class="n">new</span><span class="p">,</span> <span class="n">empty</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(),</span> <span class="kc">True</span>
+</span><span class="ln">                <span class="k">for</span> <span class="n">symbol</span> <span class="ow">in</span> <span class="n">alt</span><span class="p">:</span>
+</span><span class="ln">                    <span class="n">f</span> <span class="o">=</span> <span class="n">out</span><span class="p">[</span><span class="n">symbol</span><span class="p">]</span> <span class="k">if</span> <span class="n">symbol</span> <span class="ow">in</span> <span class="n">grammar</span> <span class="k">else</span> <span class="p">{</span><span class="n">symbol</span><span class="p">}</span>
+</span><span class="ln">                    <span class="n">new</span> <span class="o">|=</span> <span class="n">f</span> <span class="o">-</span> <span class="p">{</span><span class="s2">""</span><span class="p">}</span>
+</span><span class="ln">                    <span class="k">if</span> <span class="s2">""</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span> <span class="n">empty</span> <span class="o">=</span> <span class="kc">False</span><span class="p">;</span> <span class="k">break</span>
+</span><span class="ln">                <span class="k">if</span> <span class="n">empty</span><span class="p">:</span> <span class="n">new</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+</span><span class="ln">                <span class="k">if</span> <span class="ow">not</span> <span class="n">new</span> <span class="o">&lt;=</span> <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]:</span> <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">|=</span> <span class="n">new</span><span class="p">;</span> <span class="n">changed</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">out</span>
+</span></code></pre><textarea class="raw" hidden>def first(grammar):
+    out = {name: set() for name in grammar}
+    changed = True
+    while changed:                                       # repeat until nothing new appears
+        changed = False
+        for name, alternatives in grammar.items():
+            for alt in alternatives:
+                new, empty = set(), True
+                for symbol in alt:
+                    f = out[symbol] if symbol in grammar else {symbol}
+                    new |= f - {&quot;&quot;}
+                    if &quot;&quot; not in f: empty = False; break
+                if empty: new.add(&quot;&quot;)
+                if not new &lt;= out[name]: out[name] |= new; changed = True
+    return out</textarea></div><p><strong>Line by line.</strong> The rules refer to each other in circles, so one pass isn't enough: we begin with empty sets and repeat until nothing changes. This pattern, a <strong>fixed point</strong>, appears again and again: in type inference, in liveness, in garbage collection. The inner loop goes on to the next symbol only while everything so far can be empty.</p></div></details></div>
+<h2 id="2-5-semantics-saying-what-it-means"><a class="anchor" href="#2-5-semantics-saying-what-it-means">#</a>2.5 Semantics: saying what it means</h2>
+<p>"What does <code>-7 / 2</code> give?" C, Java and Rust say −3, Python says −4. Whoever doesn't decide it, decides it by accident. Make a list of such questions <em>before</em> you build, and answer each with one sentence and one test:</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Ember's answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Whole numbers too large?</td>
+<td>64 bits, wrap around</td>
+</tr>
+<tr>
+<td>Division by zero?</td>
+<td>whole numbers: panic; floating point: <code>inf</code></td>
+</tr>
+<tr>
+<td><code>-7 / 2</code>, <code>-7 % 2</code></td>
+<td>−3, −1: cut towards zero</td>
+</tr>
+<tr>
+<td>Index outside of a list?</td>
+<td>panic with the line</td>
+</tr>
+<tr>
+<td>In which order are arguments calculated?</td>
+<td>from left to right</td>
+</tr>
+<tr>
+<td>Is an argument copied?</td>
+<td>numbers, bools: yes; lists, records, maps: the same object</td>
+</tr>
+<tr>
+<td><code>"é"</code> has which length?</td>
+<td>2 bytes; <code>chars</code> gives letters</td>
+</tr>
+<tr>
+<td>What does <code>let</code> in a loop mean?</td>
+<td>a new variable in each round</td>
+</tr>
+</tbody>
+</table>
+<p>Such a table, a grammar, and a test for each row <em>are</em> the definition of the language. The file <code>tests/all.em</code> in the repository is Ember's: six different engines must print exactly the same.</p>
+<div class="code" data-lang="ember" data-mode=""><div class="code-head"><span class="code-label">Ember</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="n">print</span><span class="p">(</span><span class="o">-</span><span class="mi">7</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">7</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">9223372036854775807</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">(</span><span class="s">"é"</span><span class="p">),</span><span class="w"> </span><span class="n">chars</span><span class="p">(</span><span class="s">"é"</span><span class="p">))</span>
+</span></code></pre><textarea class="raw" hidden>print(-7 / 2, -7 % 2, 9223372036854775807 + 1, 1.0 / 0.0, len(&quot;é&quot;), chars(&quot;é&quot;))</textarea></div>
+<div class="exercise" data-eid="02-design-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Two meanings of division</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>cut(a, b)</code> and <code>rest(a, b)</code>: division towards zero, as in C and Ember, using only Python's own operators (which round <em>down</em>). Always <code>cut(a, b) * b + rest(a, b) == a</code>. No floating-point numbers: they'd be wrong for large values.</p></div><textarea class="ex-starter" hidden>def cut(a, b):
+    return int(a / b)
+
+def rest(a, b):
+    return a % b</textarea><textarea class="ex-tests" hidden>check([cut(7, 2), cut(-7, 2), cut(7, -2), cut(-7, -2)] == [3, -3, -3, 3], &quot;towards zero&quot;)
+check([rest(7, 2), rest(-7, 2), rest(7, -2), rest(-7, -2)] == [1, -1, 1, -1], &quot;the rest has the sign of the first number&quot;)
+check(cut(9007199254740993, 1) == 9007199254740993, &quot;a large number: int(a / b) loses the last digit&quot;)
+check(all(cut(a, b) * b + rest(a, b) == a for a in range(-9, 10) for b in (-4, -1, 3)), &quot;both fit together&quot;)</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · Python with NumPy and the course simulators runs in your browser · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li>towards zero</li><li>the rest has the sign of the first number</li><li>a large number: int(a / b) loses the last digit</li><li>both fit together</li></ul><div class="code" data-lang="python" data-mode="norun"><div class="code-head"><span class="code-label">Python · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="n">check</span><span class="p">([</span><span class="n">cut</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">cut</span><span class="p">(</span><span class="o">-</span><span class="mi">7</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">cut</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">),</span> <span class="n">cut</span><span class="p">(</span><span class="o">-</span><span class="mi">7</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">)]</span> <span class="o">==</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="s2">"towards zero"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">([</span><span class="n">rest</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">rest</span><span class="p">(</span><span class="o">-</span><span class="mi">7</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">rest</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">),</span> <span class="n">rest</span><span class="p">(</span><span class="o">-</span><span class="mi">7</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">)]</span> <span class="o">==</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="s2">"the rest has the sign of the first number"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="n">cut</span><span class="p">(</span><span class="mi">9007199254740993</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="o">==</span> <span class="mi">9007199254740993</span><span class="p">,</span> <span class="s2">"a large number: int(a / b) loses the last digit"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">check</span><span class="p">(</span><span class="nb">all</span><span class="p">(</span><span class="n">cut</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="o">*</span> <span class="n">b</span> <span class="o">+</span> <span class="n">rest</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="o">==</span> <span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="o">-</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="mi">4</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)),</span> <span class="s2">"both fit together"</span><span class="p">)</span>
+</span></code></pre><textarea class="raw" hidden>check([cut(7, 2), cut(-7, 2), cut(7, -2), cut(-7, -2)] == [3, -3, -3, 3], &quot;towards zero&quot;)
+check([rest(7, 2), rest(-7, 2), rest(7, -2), rest(-7, -2)] == [1, -1, 1, -1], &quot;the rest has the sign of the first number&quot;)
+check(cut(9007199254740993, 1) == 9007199254740993, &quot;a large number: int(a / b) loses the last digit&quot;)
+check(all(cut(a, b) * b + rest(a, b) == a for a in range(-9, 10) for b in (-4, -1, 3)), &quot;both fit together&quot;)</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="python" data-mode="norun"><div class="code-head"><span class="code-label">Python · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">cut</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">q</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">//</span> <span class="nb">abs</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">q</span> <span class="k">if</span> <span class="p">(</span><span class="n">a</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">b</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="k">else</span> <span class="o">-</span><span class="n">q</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">rest</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">a</span> <span class="o">-</span> <span class="n">cut</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="o">*</span> <span class="n">b</span>
+</span></code></pre><textarea class="raw" hidden>def cut(a, b):
+    q = abs(a) // abs(b)
+    return q if (a &lt; 0) == (b &lt; 0) else -q
+
+def rest(a, b):
+    return a - cut(a, b) * b</textarea></div><p><strong>Line by line.</strong> Divide the absolute values, then repair the sign. The rest follows from the rule that both must fit together, not from a formula of its own. The starter's <code>a / b</code> is a floating-point number with 53 bits: above <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mn>53</mn></msup></mrow><annotation encoding="application/x-tex">2^{53}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">53</span></span></span></span></span></span></span></span></span></span></span></span> it goes wrong. A language implementer meets such corners every day, and tests them first.</p></div></details></div>
+<div class="quiz" data-qid="02-design-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are good reasons to put something into the library and not into the language?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-design-q2"><span class="opt-text">It can be written with existing means</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-design-q2"><span class="opt-text">Users can then exchange or improve it</span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-design-q2"><span class="opt-text">The library is always slower, and that teaches patience</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-design-q2"><span class="opt-text">The grammar stays small</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>With a good optimiser (Module 16) a library function costs nothing extra: <code>map</code> in Ember is an ordinary function and disappears by inlining.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Significant spaces.</strong> Python uses indentation instead of braces. Collect three arguments for it and three against, from the view of (a) the reader, (b) the parser, (c) the tools.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><em>For</em>: the reader sees the structure anyway from the indentation, so it can't lie (the famous bug <code>if (x) a(); b();</code> with a wrong indentation is impossible); fewer lines with only a brace; uniform style. <em>Against</em>: copying code from a web page or a chat can destroy the meaning; mixtures of tabs and spaces; one-line lambdas with several statements have no place; generated code must count spaces. For the parser it's a small effort: the lexer keeps a stack of indentations and emits the words INDENT and DEDENT, and the grammar uses them like braces (you build it in Module 3). For tools: a formatter can't repair indentation, because it <em>is</em> the meaning. Neither side is right; but the decision must fit the audience.</p></div></details>
+<ol start="2">
+<li><strong>The cost of one keyword.</strong> You want to add <code>unless</code> (the opposite of <code>if</code>) to a language with a million users. List what has to be changed.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The lexer; the parser; the documentation, all books and courses; the formatter; the syntax colouring of five editors; the language server; the linters; the programs that already use <code>unless</code> as a name (they break: so an edition or a warning period is needed); the translation of error messages; tests; and every user must learn to read it, even those who never write it. In return, <code>not</code> is saved in some places. This is why old languages add features so hesitantly, and why <em>you</em> should try things out now, while you have no users. Words that you may need later can be reserved from the beginning.</p></div></details>
+<h2 id="plan-your-project-the-grammar-tester"><a class="anchor" href="#plan-your-project-the-grammar-tester">#</a>Plan your project: the grammar tester</h2>
+<p>A program that reads a grammar in EBNF-like text and finds its problems, before a parser exists.</p>
+<p><strong>What to build.</strong> (1) A reader for rules like <code>sum = product more ;</code>. (2) FIRST and FOLLOW (which words can come <em>after</em> a rule). (3) Three warnings: names that aren't defined; rules that call themselves on the left (a recursive descent parser would never end); alternatives that begin with the same word (one word of look-ahead isn't enough). (4) A generator of random sentences: the quickest way to see what your grammar <em>really</em> allows.</p>
+<p><strong>Milestones.</strong> A clean grammar passes; a left-recursive one and one with a dangling else are found; ten random sentences of the calculator look sensible.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="python" data-mode=""><div class="code-head"><span class="code-label">Python</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">random</span><span class="o">,</span><span class="w"> </span><span class="nn">re</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+</span><span class="ln"><span class="w">    </span><span class="sd">"""name = a b | c ;     words in quotes are literal, NAME and NUMBER are classes of words"""</span>
+</span><span class="ln">    <span class="n">rules</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span class="ln">    <span class="k">for</span> <span class="n">rule</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">";"</span><span class="p">):</span>
+</span><span class="ln">        <span class="k">if</span> <span class="ow">not</span> <span class="n">rule</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span> <span class="k">continue</span>
+</span><span class="ln">        <span class="n">name</span><span class="p">,</span> <span class="n">body</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"="</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</span><span class="ln">        <span class="n">rules</span><span class="p">[</span><span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span> <span class="o">=</span> <span class="p">[</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s1">'"[^"]+"|\w+'</span><span class="p">,</span> <span class="n">alt</span><span class="p">)</span> <span class="k">for</span> <span class="n">alt</span> <span class="ow">in</span> <span class="n">body</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)]</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">rules</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">is_word</span><span class="p">(</span><span class="n">symbol</span><span class="p">):</span> <span class="k">return</span> <span class="n">symbol</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'"'</span> <span class="ow">or</span> <span class="n">symbol</span><span class="o">.</span><span class="n">isupper</span><span class="p">()</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">first_of</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">first</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">out</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span class="ln">    <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">seq</span><span class="p">:</span>
+</span><span class="ln">        <span class="n">f</span> <span class="o">=</span> <span class="p">{</span><span class="n">s</span><span class="p">}</span> <span class="k">if</span> <span class="n">is_word</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">else</span> <span class="n">first</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span>
+</span><span class="ln">        <span class="n">out</span> <span class="o">|=</span> <span class="n">f</span> <span class="o">-</span> <span class="p">{</span><span class="s2">""</span><span class="p">}</span>
+</span><span class="ln">        <span class="k">if</span> <span class="s2">""</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span> <span class="k">return</span> <span class="n">out</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">out</span> <span class="o">|</span> <span class="p">{</span><span class="s2">""</span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">analyse</span><span class="p">(</span><span class="n">rules</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">first</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="nb">set</span><span class="p">()</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">rules</span><span class="p">};</span> <span class="n">follow</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="nb">set</span><span class="p">()</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">rules</span><span class="p">}</span>
+</span><span class="ln">    <span class="n">follow</span><span class="p">[</span><span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">rules</span><span class="p">))]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"END"</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>                                              <span class="c1"># a fixed point for both tables at once</span>
+</span><span class="ln">        <span class="n">before</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">first</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">follow</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+</span><span class="ln">        <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">alts</span> <span class="ow">in</span> <span class="n">rules</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span class="ln">            <span class="k">for</span> <span class="n">alt</span> <span class="ow">in</span> <span class="n">alts</span><span class="p">:</span>
+</span><span class="ln">                <span class="n">first</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="o">|=</span> <span class="n">first_of</span><span class="p">(</span><span class="n">alt</span><span class="p">,</span> <span class="n">first</span><span class="p">)</span>
+</span><span class="ln">                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">alt</span><span class="p">):</span>
+</span><span class="ln">                    <span class="k">if</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">rules</span><span class="p">:</span>
+</span><span class="ln">                        <span class="n">rest</span> <span class="o">=</span> <span class="n">first_of</span><span class="p">(</span><span class="n">alt</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:],</span> <span class="n">first</span><span class="p">)</span>
+</span><span class="ln">                        <span class="n">follow</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="o">|=</span> <span class="n">rest</span> <span class="o">-</span> <span class="p">{</span><span class="s2">""</span><span class="p">}</span>
+</span><span class="ln">                        <span class="k">if</span> <span class="s2">""</span> <span class="ow">in</span> <span class="n">rest</span><span class="p">:</span> <span class="n">follow</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="o">|=</span> <span class="n">follow</span><span class="p">[</span><span class="n">n</span><span class="p">]</span>
+</span><span class="ln">        <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">first</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">follow</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span> <span class="o">==</span> <span class="n">before</span><span class="p">:</span> <span class="k">return</span> <span class="n">first</span><span class="p">,</span> <span class="n">follow</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">problems</span><span class="p">(</span><span class="n">rules</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">first</span><span class="p">,</span> <span class="n">follow</span> <span class="o">=</span> <span class="n">analyse</span><span class="p">(</span><span class="n">rules</span><span class="p">);</span> <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span class="ln">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">alts</span> <span class="ow">in</span> <span class="n">rules</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span class="ln">        <span class="k">for</span> <span class="n">alt</span> <span class="ow">in</span> <span class="n">alts</span><span class="p">:</span>
+</span><span class="ln">            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">alt</span><span class="p">:</span>
+</span><span class="ln">                <span class="k">if</span> <span class="ow">not</span> <span class="n">is_word</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="ow">and</span> <span class="n">s</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">rules</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">: '</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">' is not defined"</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">def</span><span class="w"> </span><span class="nf">left</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">seen</span><span class="p">):</span>                                <span class="c1"># can n begin with start?</span>
+</span><span class="ln">        <span class="k">for</span> <span class="n">alt</span> <span class="ow">in</span> <span class="n">rules</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="p">[]):</span>
+</span><span class="ln">            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">alt</span><span class="p">:</span>
+</span><span class="ln">                <span class="k">if</span> <span class="n">s</span> <span class="o">==</span> <span class="n">start</span><span class="p">:</span> <span class="k">return</span> <span class="kc">True</span>
+</span><span class="ln">                <span class="k">if</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">rules</span> <span class="ow">and</span> <span class="n">s</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span> <span class="ow">and</span> <span class="n">left</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">seen</span> <span class="o">|</span> <span class="p">{</span><span class="n">s</span><span class="p">}):</span> <span class="k">return</span> <span class="kc">True</span>
+</span><span class="ln">                <span class="k">if</span> <span class="n">is_word</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">first</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="nb">set</span><span class="p">()):</span> <span class="k">break</span>
+</span><span class="ln">        <span class="k">return</span> <span class="kc">False</span>
+</span><span class="ln">    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">rules</span><span class="p">:</span>
+</span><span class="ln">        <span class="k">if</span> <span class="n">left</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="p">{</span><span class="n">n</span><span class="p">}):</span> <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> begins with itself: a recursive descent parser would never end"</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">alts</span> <span class="ow">in</span> <span class="n">rules</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span class="ln">        <span class="n">sets</span> <span class="o">=</span> <span class="p">[(</span><span class="n">first_of</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">first</span><span class="p">)</span> <span class="o">-</span> <span class="p">{</span><span class="s2">""</span><span class="p">})</span> <span class="o">|</span> <span class="p">(</span><span class="n">follow</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">if</span> <span class="s2">""</span> <span class="ow">in</span> <span class="n">first_of</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">first</span><span class="p">)</span> <span class="k">else</span> <span class="nb">set</span><span class="p">())</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">alts</span><span class="p">]</span>
+</span><span class="ln">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">sets</span><span class="p">)):</span>
+</span><span class="ln">            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">i</span><span class="p">):</span>
+</span><span class="ln">                <span class="n">both</span> <span class="o">=</span> <span class="n">sets</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">sets</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+</span><span class="ln">                <span class="k">if</span> <span class="n">both</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">: alternatives </span><span class="si">{</span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> both can begin with </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">both</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span class="ln">    <span class="k">return</span> <span class="n">out</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">def</span><span class="w"> </span><span class="nf">sentence</span><span class="p">(</span><span class="n">rules</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="n">symbol</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">depth</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+</span><span class="ln">    <span class="n">symbol</span> <span class="o">=</span> <span class="n">symbol</span> <span class="ow">or</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">rules</span><span class="p">))</span>
+</span><span class="ln">    <span class="k">if</span> <span class="n">is_word</span><span class="p">(</span><span class="n">symbol</span><span class="p">):</span> <span class="k">return</span> <span class="p">[{</span><span class="s2">"NUMBER"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">99</span><span class="p">)),</span> <span class="s2">"NAME"</span><span class="p">:</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="s2">"abxy"</span><span class="p">)}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">symbol</span><span class="p">,</span> <span class="n">symbol</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s1">'"'</span><span class="p">))]</span>
+</span><span class="ln">    <span class="n">alts</span> <span class="o">=</span> <span class="n">rules</span><span class="p">[</span><span class="n">symbol</span><span class="p">]</span>
+</span><span class="ln">    <span class="k">if</span> <span class="n">depth</span> <span class="o">&gt;</span> <span class="mi">6</span><span class="p">:</span> <span class="n">alts</span> <span class="o">=</span> <span class="p">[</span><span class="nb">min</span><span class="p">(</span><span class="n">alts</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="nb">len</span><span class="p">)]</span>                <span class="c1"># come to an end</span>
+</span><span class="ln">    <span class="k">return</span> <span class="p">[</span><span class="n">w</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">alts</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">sentence</span><span class="p">(</span><span class="n">rules</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)]</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">GOOD</span> <span class="o">=</span> <span class="s1">'''sum = product moresum ;</span>
+</span><span class="ln"><span class="s1">moresum = "+" product moresum | "-" product moresum | ;</span>
+</span><span class="ln"><span class="s1">product = atom moreproduct ;</span>
+</span><span class="ln"><span class="s1">moreproduct = "*" atom moreproduct | ;</span>
+</span><span class="ln"><span class="s1">atom = NUMBER | NAME | "(" sum ")" ;'''</span>
+</span><span class="ln"><span class="n">LEFT</span> <span class="o">=</span> <span class="s1">'sum = sum "+" atom | atom ;  atom = NUMBER ;'</span>
+</span><span class="ln"><span class="n">ELSE</span> <span class="o">=</span> <span class="s1">'st = "if" NAME st rest | "go" ;  rest = "else" st | ;'</span>
+</span><span class="ln"><span class="n">TYPO</span> <span class="o">=</span> <span class="s1">'list = "[" items "]" ;  items = NUMBER more ;  more = "," NUMBER mroe | ;'</span>
+</span><span class="ln"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">g</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"calculator"</span><span class="p">,</span> <span class="n">GOOD</span><span class="p">),</span> <span class="p">(</span><span class="s2">"left recursion"</span><span class="p">,</span> <span class="n">LEFT</span><span class="p">),</span> <span class="p">(</span><span class="s2">"dangling else"</span><span class="p">,</span> <span class="n">ELSE</span><span class="p">),</span> <span class="p">(</span><span class="s2">"typing mistake"</span><span class="p">,</span> <span class="n">TYPO</span><span class="p">)):</span>
+</span><span class="ln">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">problems</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">g</span><span class="p">))</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'no problems'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">first</span><span class="p">,</span> <span class="n">follow</span> <span class="o">=</span> <span class="n">analyse</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">GOOD</span><span class="p">))</span>
+</span><span class="ln"><span class="nb">print</span><span class="p">(</span><span class="s2">"after a product may come:"</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">follow</span><span class="p">[</span><span class="s2">"product"</span><span class="p">]))</span>
+</span><span class="ln"><span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+</span><span class="ln"><span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">):</span> <span class="nb">print</span><span class="p">(</span><span class="s2">"  "</span><span class="p">,</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sentence</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">GOOD</span><span class="p">),</span> <span class="n">rng</span><span class="p">)))</span>
+</span></code></pre><textarea class="raw" hidden>import random, re
+
+def read(text):
+    &quot;&quot;&quot;name = a b | c ;     words in quotes are literal, NAME and NUMBER are classes of words&quot;&quot;&quot;
+    rules = {}
+    for rule in text.split(&quot;;&quot;):
+        if not rule.strip(): continue
+        name, body = rule.split(&quot;=&quot;, 1)
+        rules[name.strip()] = [re.findall(r&#x27;&quot;[^&quot;]+&quot;|\w+&#x27;, alt) for alt in body.split(&quot;|&quot;)]
+    return rules
+
+def is_word(symbol): return symbol[0] == &#x27;&quot;&#x27; or symbol.isupper()
+
+def first_of(seq, first):
+    out = set()
+    for s in seq:
+        f = {s} if is_word(s) else first.get(s, set())
+        out |= f - {&quot;&quot;}
+        if &quot;&quot; not in f: return out
+    return out | {&quot;&quot;}
+
+def analyse(rules):
+    first = {n: set() for n in rules}; follow = {n: set() for n in rules}
+    follow[next(iter(rules))].add(&quot;END&quot;)
+    while True:                                              # a fixed point for both tables at once
+        before = sum(map(len, first.values())) + sum(map(len, follow.values()))
+        for n, alts in rules.items():
+            for alt in alts:
+                first[n] |= first_of(alt, first)
+                for i, s in enumerate(alt):
+                    if s in rules:
+                        rest = first_of(alt[i + 1:], first)
+                        follow[s] |= rest - {&quot;&quot;}
+                        if &quot;&quot; in rest: follow[s] |= follow[n]
+        if sum(map(len, first.values())) + sum(map(len, follow.values())) == before: return first, follow
+
+def problems(rules):
+    first, follow = analyse(rules); out = []
+    for n, alts in rules.items():
+        for alt in alts:
+            for s in alt:
+                if not is_word(s) and s not in rules: out.append(f&quot;{n}: &#x27;{s}&#x27; is not defined&quot;)
+    def left(n, start, seen):                                # can n begin with start?
+        for alt in rules.get(n, []):
+            for s in alt:
+                if s == start: return True
+                if s in rules and s not in seen and left(s, start, seen | {s}): return True
+                if is_word(s) or &quot;&quot; not in first.get(s, set()): break
+        return False
+    for n in rules:
+        if left(n, n, {n}): out.append(f&quot;{n} begins with itself: a recursive descent parser would never end&quot;)
+    for n, alts in rules.items():
+        sets = [(first_of(a, first) - {&quot;&quot;}) | (follow[n] if &quot;&quot; in first_of(a, first) else set()) for a in alts]
+        for i in range(len(sets)):
+            for j in range(i):
+                both = sets[i] &amp; sets[j]
+                if both: out.append(f&quot;{n}: alternatives {j + 1} and {i + 1} both can begin with {&#x27;, &#x27;.join(sorted(both))}&quot;)
+    return out
+
+def sentence(rules, rng, symbol=None, depth=0):
+    symbol = symbol or next(iter(rules))
+    if is_word(symbol): return [{&quot;NUMBER&quot;: str(rng.randint(0, 99)), &quot;NAME&quot;: rng.choice(&quot;abxy&quot;)}.get(symbol, symbol.strip(&#x27;&quot;&#x27;))]
+    alts = rules[symbol]
+    if depth &gt; 6: alts = [min(alts, key=len)]                # come to an end
+    return [w for s in rng.choice(alts) for w in sentence(rules, rng, s, depth + 1)]
+
+GOOD = &#x27;&#x27;&#x27;sum = product moresum ;
+moresum = &quot;+&quot; product moresum | &quot;-&quot; product moresum | ;
+product = atom moreproduct ;
+moreproduct = &quot;*&quot; atom moreproduct | ;
+atom = NUMBER | NAME | &quot;(&quot; sum &quot;)&quot; ;&#x27;&#x27;&#x27;
+LEFT = &#x27;sum = sum &quot;+&quot; atom | atom ;  atom = NUMBER ;&#x27;
+ELSE = &#x27;st = &quot;if&quot; NAME st rest | &quot;go&quot; ;  rest = &quot;else&quot; st | ;&#x27;
+TYPO = &#x27;list = &quot;[&quot; items &quot;]&quot; ;  items = NUMBER more ;  more = &quot;,&quot; NUMBER mroe | ;&#x27;
+for name, g in ((&quot;calculator&quot;, GOOD), (&quot;left recursion&quot;, LEFT), (&quot;dangling else&quot;, ELSE), (&quot;typing mistake&quot;, TYPO)):
+    print(f&quot;{name}: {problems(read(g)) or &#x27;no problems&#x27;}&quot;)
+first, follow = analyse(read(GOOD))
+print(&quot;after a product may come:&quot;, sorted(follow[&quot;product&quot;]))
+rng = random.Random(4)
+for _ in range(5): print(&quot;  &quot;, &quot; &quot;.join(sentence(read(GOOD), rng)))</textarea></div>
+<p><strong><code>read</code></strong> splits at <code>;</code>, <code>=</code> and <code>|</code>: a grammar for grammars, processed with three splits. An empty alternative becomes the empty list.</p>
+<p><strong><code>analyse</code></strong> repeats all rules until both tables stop growing. For FOLLOW the thought is: in <code>atom moreproduct</code> the atom can be followed by whatever <code>moreproduct</code> begins with, and, if that is empty, by whatever may follow the whole rule.</p>
+<p><strong>The three checks.</strong> <em>Left recursion</em>: walk along the symbols that can stand at the very beginning; if the rule itself is reached, the parser function would call itself without having read a word. <em>Conflicts</em>: two alternatives with a common first word; for an empty alternative the FOLLOW set counts, because then the <em>next</em> word belongs to somebody else.</p>
+<p><strong>The dangling else</strong> shows up exactly there: after an inner <code>if</code> the word <code>else</code> may belong to <code>rest</code> or come after it.</p>
+<p><strong><code>sentence</code></strong> chooses rules at random; from a certain depth on it takes the shortest one so that it ends. Read ten sentences of your grammar before you write a parser: you'll be surprised.</p></div></details>
+<h2 id="twenty-five-books-one-chapter"><a class="anchor" href="#twenty-five-books-one-chapter">#</a>Twenty-five books, one chapter</h2>
+<div class="mergebox"><div class="sc-h">What they agree on</div><p>Syntax is seen first, but meaning decides whether a language is good.</p><div class="sc-h">What each book adds</div><ul class="mergelist"><li><a href="../book-map.html#book-scott"><b>Scott</b></a> compares the decisions of dozens of languages and names their price.<div class="chaps"><span class="chap">Ch. 1: Introduction <span class="muted">→ 2.1</span></span><span class="chap">Ch. 2: Programming Language Syntax <span class="muted">→ 2.4</span></span><span class="chap">Ch. 6: Control Flow <span class="muted">→ 2.5</span></span></div></li><li><a href="../book-map.html#book-dragon"><b>Aho, Lam, Sethi &amp; Ullman</b></a> defines grammars, FIRST and FOLLOW exactly.<div class="chaps"><span class="chap">Ch. 4: Syntax Analysis <span class="muted">→ 2.4</span></span></div></li><li><a href="../book-map.html#book-grune"><b>Grune &amp; Jacobs</b></a> explains left recursion and conflicts in plain words.<div class="chaps"><span class="chap">Ch. 8: Deterministic Top-Down Parsing <span class="muted">→ 2.4</span></span></div></li><li><a href="../book-map.html#book-harper"><b>Harper</b></a> shows how a meaning can be defined without any gaps.<div class="chaps"></div></li><li><a href="../book-map.html#book-plai"><b>Krishnamurthi</b></a> asks for each feature what a user expects of it.<div class="chaps"></div></li><li><a href="../book-map.html#book-csapp"><b>Bryant &amp; O&#x27;Hallaron</b></a> explains why numbers in a computer overflow and round.<div class="chaps"><span class="chap">Ch. 2: Representing and Manipulating Information <span class="muted">→ 2.5</span></span></div></li></ul><div class="sc-h">Where they differ</div><p>Harper wants a mathematical definition, Scott describes in words. This course takes the middle: a table of questions, each with a test.</p><p class="small muted">"Ch. 3 → 5.1" means: the main topics of Chapter 3 of that book are taught in section 5.1 here.</p></div>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="02-design">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="01-pipeline.html">← 01. A Language in One Hour</a><a class="next" href="03-lexer.html">03. The Lexer: Characters to Words →</a></nav>
+</article><footer class="tenfoot"><details><summary><b>The twenty-five books behind this course</b></summary><ol><li><a href="../book-map.html#book-nystrom">Crafting Interpreters</a> <span class="muted">Robert Nystrom</span></li><li><a href="../book-map.html#book-dragon">Compilers: Principles, Techniques, and Tools</a> <span class="muted">Alfred V. Aho, Monica S. Lam, Ravi Sethi, Jeffrey D. Ullman</span></li><li><a href="../book-map.html#book-cooper">Engineering a Compiler</a> <span class="muted">Keith D. Cooper, Linda Torczon</span></li><li><a href="../book-map.html#book-appel">Modern Compiler Implementation in ML</a> <span class="muted">Andrew W. Appel</span></li><li><a href="../book-map.html#book-muchnick">Advanced Compiler Design and Implementation</a> <span class="muted">Steven S. Muchnick</span></li><li><a href="../book-map.html#book-thain">Introduction to Compilers and Language Design</a> <span class="muted">Douglas Thain</span></li><li><a href="../book-map.html#book-siek">Essentials of Compilation</a> <span class="muted">Jeremy G. Siek</span></li><li><a href="../book-map.html#book-ballint">Writing an Interpreter in Go</a> <span class="muted">Thorsten Ball</span></li><li><a href="../book-map.html#book-ballcomp">Writing a Compiler in Go</a> <span class="muted">Thorsten Ball</span></li><li><a href="../book-map.html#book-sicp">Structure and Interpretation of Computer Programs</a> <span class="muted">Harold Abelson, Gerald Jay Sussman, Julie Sussman</span></li><li><a href="../book-map.html#book-plai">Programming Languages: Application and Interpretation</a> <span class="muted">Shriram Krishnamurthi</span></li><li><a href="../book-map.html#book-tapl">Types and Programming Languages</a> <span class="muted">Benjamin C. Pierce</span></li><li><a href="../book-map.html#book-harper">Practical Foundations for Programming Languages</a> <span class="muted">Robert Harper</span></li><li><a href="../book-map.html#book-scott">Programming Language Pragmatics</a> <span class="muted">Michael L. Scott</span></li><li><a href="../book-map.html#book-grune">Parsing Techniques: A Practical Guide</a> <span class="muted">Dick Grune, Ceriel J. H. Jacobs</span></li><li><a href="../book-map.html#book-parr">Language Implementation Patterns</a> <span class="muted">Terence Parr</span></li><li><a href="../book-map.html#book-spa">Static Program Analysis</a> <span class="muted">Anders Møller, Michael I. Schwartzbach</span></li><li><a href="../book-map.html#book-ssabook">SSA-based Compiler Design</a> <span class="muted">Fabrice Rastello, Florent Bouchez Tichadou (editors)</span></li><li><a href="../book-map.html#book-gcbook">The Garbage Collection Handbook</a> <span class="muted">Richard Jones, Antony Hosking, Eliot Moss</span></li><li><a href="../book-map.html#book-smith">Virtual Machines: Versatile Platforms for Systems and Processes</a> <span class="muted">James E. Smith, Ravi Nair</span></li><li><a href="../book-map.html#book-csapp">Computer Systems: A Programmer&#x27;s Perspective</a> <span class="muted">Randal E. Bryant, David R. O&#x27;Hallaron</span></li><li><a href="../book-map.html#book-levine">Linkers and Loaders</a> <span class="muted">John R. Levine</span></li><li><a href="../book-map.html#book-sletten">WebAssembly: The Definitive Guide</a> <span class="muted">Brian Sletten</span></li><li><a href="../book-map.html#book-herlihy">The Art of Multiprocessor Programming</a> <span class="muted">Maurice Herlihy, Nir Shavit</span></li><li><a href="../book-map.html#book-gregg">Systems Performance</a> <span class="muted">Brendan Gregg</span></li></ol></details></footer></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=2251cec0b3" defer></script>
+<script src="../assets/ember-host.js?v=2251cec0b3" defer></script>
+<script src="../assets/ember-studio.js?v=2251cec0b3" defer></script>
+<script src="../assets/app.js?v=2251cec0b3" defer></script>
+<script src="../assets/glossary.js?v=2251cec0b3" defer></script>
+<script src="../assets/booklayer.js?v=2251cec0b3" defer></script>
+</body>
+</html>

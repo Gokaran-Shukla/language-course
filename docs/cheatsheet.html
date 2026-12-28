@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · Build Your Own Programming Language</title>
+<meta name="description" content="Design a programming language and build everything around it: lexer, parser, types, virtual machine, garbage collector, optimiser, native compiler, WebAssembly, tools and benchmarks. With a complete language, Ember, that runs in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4431b'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='serif' font-weight='bold' font-size='54'>E</text></svg>">
+<script>try{var t=localStorage.getItem('language-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="assets/katex/katex.min.css?v=2251cec0b3">
+<link rel="stylesheet" href="assets/style.css?v=2251cec0b3">
+<link rel="stylesheet" href="assets/pygments.css?v=2251cec0b3">
+<link rel="stylesheet" href="assets/booklayer.css?v=2251cec0b3">
+
+</head>
+<body data-page="cheatsheet" data-root="">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="index.html"><span class="logo">🔥</span> <span>Build Your Own Programming Language</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="book-map.html">Book Map</a>
+    <a href="glossary.html">Glossary</a>
+    <a href="studio.html">Ember Studio</a>
+    <a href="designer.html">Language Designer</a>
+    <a href="benchmarks.html">Benchmarks</a>
+    <a href="arena.html">Practice Arena</a>
+    <a href="progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Before the First Line</li><li class=""><a href="modules/01-pipeline.html" data-mod="01-pipeline"><span class="mnum">1</span><span class="mtitle">A Language in One Hour</span><span class="mprog" data-mod="01-pipeline"></span></a></li><li class=""><a href="modules/02-design.html" data-mod="02-design"><span class="mnum">2</span><span class="mtitle">Designing a Language</span><span class="mprog" data-mod="02-design"></span></a></li><li class="side-part">Part II · The Front End</li><li class=""><a href="modules/03-lexer.html" data-mod="03-lexer"><span class="mnum">3</span><span class="mtitle">The Lexer: Characters to Words</span><span class="mprog" data-mod="03-lexer"></span></a></li><li class=""><a href="modules/04-parser.html" data-mod="04-parser"><span class="mnum">4</span><span class="mtitle">The Parser: Words to Trees</span><span class="mprog" data-mod="04-parser"></span></a></li><li class=""><a href="modules/05-errors.html" data-mod="05-errors"><span class="mnum">5</span><span class="mtitle">Error Messages That Help</span><span class="mprog" data-mod="05-errors"></span></a></li><li class=""><a href="modules/06-parsing-theory.html" data-mod="06-parsing-theory"><span class="mnum">6</span><span class="mtitle">Parsing Theory: Tables That Parse</span><span class="mprog" data-mod="06-parsing-theory"></span></a></li><li class="side-part">Part III · Making It Run</li><li class=""><a href="modules/07-interpreter.html" data-mod="07-interpreter"><span class="mnum">7</span><span class="mtitle">The Interpreter: Making It Run</span><span class="mprog" data-mod="07-interpreter"></span></a></li><li class=""><a href="modules/08-data-patterns.html" data-mod="08-data-patterns"><span class="mnum">8</span><span class="mtitle">Data and Pattern Matching</span><span class="mprog" data-mod="08-data-patterns"></span></a></li><li class="side-part">Part IV · Types</li><li class=""><a href="modules/09-type-checker.html" data-mod="09-type-checker"><span class="mnum">9</span><span class="mtitle">The Type Checker</span><span class="mprog" data-mod="09-type-checker"></span></a></li><li class=""><a href="modules/10-inference.html" data-mod="10-inference"><span class="mnum">10</span><span class="mtitle">Inference and Generics</span><span class="mprog" data-mod="10-inference"></span></a></li><li class=""><a href="modules/11-modules-errors-library.html" data-mod="11-modules-errors-library"><span class="mnum">11</span><span class="mtitle">Modules, Errors and the Library</span><span class="mprog" data-mod="11-modules-errors-library"></span></a></li><li class="side-part">Part V · A Machine of Your Own</li><li class=""><a href="modules/12-bytecode-vm.html" data-mod="12-bytecode-vm"><span class="mnum">12</span><span class="mtitle">Bytecode and a Virtual Machine</span><span class="mprog" data-mod="12-bytecode-vm"></span></a></li><li class=""><a href="modules/13-fast-vm.html" data-mod="13-fast-vm"><span class="mnum">13</span><span class="mtitle">The Fast Machine: C Under the Hood</span><span class="mprog" data-mod="13-fast-vm"></span></a></li><li class=""><a href="modules/14-garbage-collection.html" data-mod="14-garbage-collection"><span class="mnum">14</span><span class="mtitle">Garbage Collection</span><span class="mprog" data-mod="14-garbage-collection"></span></a></li><li class="side-part">Part VI · Optimisation</li><li class=""><a href="modules/15-ir-ssa.html" data-mod="15-ir-ssa"><span class="mnum">15</span><span class="mtitle">Intermediate Code and SSA</span><span class="mprog" data-mod="15-ir-ssa"></span></a></li><li class=""><a href="modules/16-optimisation.html" data-mod="16-optimisation"><span class="mnum">16</span><span class="mtitle">Optimisation</span><span class="mprog" data-mod="16-optimisation"></span></a></li><li class="side-part">Part VII · Down to the Metal</li><li class=""><a href="modules/17-native.html" data-mod="17-native"><span class="mnum">17</span><span class="mtitle">Machine Code: x86-64</span><span class="mprog" data-mod="17-native"></span></a></li><li class=""><a href="modules/18-webassembly.html" data-mod="18-webassembly"><span class="mnum">18</span><span class="mtitle">WebAssembly: Your Language in the Browser</span><span class="mprog" data-mod="18-webassembly"></span></a></li><li class=""><a href="modules/19-jit.html" data-mod="19-jit"><span class="mnum">19</span><span class="mtitle">Just in Time</span><span class="mprog" data-mod="19-jit"></span></a></li><li class=""><a href="modules/20-linking.html" data-mod="20-linking"><span class="mnum">20</span><span class="mtitle">Linking, Files and Talking to C</span><span class="mprog" data-mod="20-linking"></span></a></li><li class="side-part">Part VIII · A Complete Language</li><li class=""><a href="modules/21-concurrency.html" data-mod="21-concurrency"><span class="mnum">21</span><span class="mtitle">Doing Several Things at Once</span><span class="mprog" data-mod="21-concurrency"></span></a></li><li class=""><a href="modules/22-tools.html" data-mod="22-tools"><span class="mnum">22</span><span class="mtitle">Tools: What Makes a Language Pleasant</span><span class="mprog" data-mod="22-tools"></span></a></li><li class=""><a href="modules/23-benchmarks.html" data-mod="23-benchmarks"><span class="mnum">23</span><span class="mtitle">Benchmarks and Trust</span><span class="mprog" data-mod="23-benchmarks"></span></a></li><li class="side-part">Part IX · Your Own Language</li><li class=""><a href="modules/24-bootstrapping.html" data-mod="24-bootstrapping"><span class="mnum">24</span><span class="mtitle">Programs That Write Programs</span><span class="mprog" data-mod="24-bootstrapping"></span></a></li><li class=""><a href="modules/25-your-language.html" data-mod="25-your-language"><span class="mnum">25</span><span class="mtitle">Your Own Language</span><span class="mprog" data-mod="25-your-language"></span></a></li></ol><div class="side-foot"><a href="index.html#plan">Study plan</a> · <a href="cheatsheet.html">Cheat sheet</a> · <a href="book-map.html">Book map</a> · <a href="glossary.html">Glossary</a> <br><a href="studio.html">Ember Studio</a> · <a href="designer.html">Language Designer</a> · <a href="benchmarks.html">Benchmarks</a> · <a href="lab.html">Python lab</a></div></aside>
+  <main class="content" id="main"><article class="module"><h1>Cheat sheet</h1>
+<p class="lede">Ember on one page, and the rules of the trade behind it.</p>
+
+<h2>Ember in five minutes</h2>
+<div class="code" data-lang="ember" data-mode=""><div class="code-head"><span class="code-label">Ember</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// values: let is fixed, var may change</span>
+</span><span class="ln"><span class="kd">let</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Ada"</span><span class="p">;</span><span class="w"> </span><span class="n">var</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="n">n</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="n">print</span><span class="p">(</span><span class="s">"hello {name}, n = {n}, {n * 2}"</span><span class="p">)</span><span class="w">          </span><span class="c1">// programs inside texts</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1">// functions; the last expression is the result</span>
+</span><span class="ln"><span class="k">fn</span><span class="w"> </span><span class="nf">area</span><span class="p">(</span><span class="n">w</span><span class="p">:</span><span class="w"> </span><span class="nc">float</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">:</span><span class="w"> </span><span class="nc">float</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">float</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="n">print</span><span class="p">(</span><span class="n">area</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">3.5</span><span class="p">))</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1">// records, variants, match</span>
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">Point</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="nc">int</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">:</span><span class="w"> </span><span class="nc">int</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">enum</span><span class="w"> </span><span class="nc">Shape</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Dot</span><span class="p">(</span><span class="n">Point</span><span class="p">),</span><span class="w"> </span><span class="n">Line</span><span class="p">(</span><span class="n">Point</span><span class="p">,</span><span class="w"> </span><span class="n">Point</span><span class="p">),</span><span class="w"> </span><span class="n">Nothing</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">fn</span><span class="w"> </span><span class="nf">length2</span><span class="p">(</span><span class="n">s</span><span class="p">:</span><span class="w"> </span><span class="nc">Shape</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">int</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">match</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">Line</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">y</span><span class="p">),</span>
+</span><span class="ln"><span class="w">        </span><span class="n">Dot</span><span class="p">(</span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span class="ln"><span class="w">        </span><span class="n">Nothing</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="n">print</span><span class="p">(</span><span class="n">length2</span><span class="p">(</span><span class="n">Line</span><span class="p">(</span><span class="n">Point</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Point</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">))))</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1">// lists, maps, loops, lambdas</span>
+</span><span class="ln"><span class="kd">let</span><span class="w"> </span><span class="n">xs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">];</span><span class="w"> </span><span class="n">push</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">)</span>
+</span><span class="ln"><span class="k">for</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">xs</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">continue</span><span class="w"> </span><span class="p">};</span><span class="w"> </span><span class="n">print</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="n">print</span><span class="p">(</span><span class="n">xs</span><span class="p">.</span><span class="n">map</span><span class="p">(</span><span class="o">|</span><span class="n">x</span><span class="o">|</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">).</span><span class="n">filter</span><span class="p">(</span><span class="o">|</span><span class="n">x</span><span class="o">|</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">3</span><span class="p">).</span><span class="n">sort</span><span class="p">())</span>
+</span><span class="ln"><span class="kd">let</span><span class="w"> </span><span class="n">ages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"Ada"</span><span class="p">:</span><span class="w"> </span><span class="mi">36</span><span class="p">,</span><span class="w"> </span><span class="s">"Alan"</span><span class="p">:</span><span class="w"> </span><span class="mi">41</span><span class="p">];</span><span class="w"> </span><span class="n">ages</span><span class="p">[</span><span class="s">"Grace"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">85</span>
+</span><span class="ln"><span class="n">print</span><span class="p">(</span><span class="n">len</span><span class="p">(</span><span class="n">ages</span><span class="p">),</span><span class="w"> </span><span class="n">has</span><span class="p">(</span><span class="n">ages</span><span class="p">,</span><span class="w"> </span><span class="s">"Ada"</span><span class="p">),</span><span class="w"> </span><span class="n">ages</span><span class="p">[</span><span class="s">"Alan"</span><span class="p">])</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1">// generic functions, errors as values</span>
+</span><span class="ln"><span class="k">fn</span><span class="w"> </span><span class="nf">biggest</span><span class="p">[</span><span class="n">T</span><span class="p">:</span><span class="w"> </span><span class="nb">Ord</span><span class="p">](</span><span class="n">xs</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="n">T</span><span class="p">])</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">T</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">var</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">xs</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">};</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="n">print</span><span class="p">(</span><span class="n">biggest</span><span class="p">([</span><span class="s">"b"</span><span class="p">,</span><span class="w"> </span><span class="s">"abc"</span><span class="p">,</span><span class="w"> </span><span class="s">"c"</span><span class="p">]))</span>
+</span><span class="ln"><span class="n">print</span><span class="p">(</span><span class="n">or_else</span><span class="p">(</span><span class="n">parse_int</span><span class="p">(</span><span class="s">"12x"</span><span class="p">),</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+</span></code></pre><textarea class="raw" hidden>// values: let is fixed, var may change
+let name = &quot;Ada&quot;; var n = 3
+n += 1
+print(&quot;hello {name}, n = {n}, {n * 2}&quot;)          // programs inside texts
+
+// functions; the last expression is the result
+fn area(w: float, h: float) -&gt; float { w * h }
+print(area(2.0, 3.5))
+
+// records, variants, match
+struct Point { x: int, y: int }
+enum Shape { Dot(Point), Line(Point, Point), Nothing }
+fn length2(s: Shape) -&gt; int {
+    match s {
+        Line(a, b) =&gt; (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y),
+        Dot(_) =&gt; 0,
+        Nothing =&gt; 0,
+    }
+}
+print(length2(Line(Point(0, 0), Point(3, 4))))
+
+// lists, maps, loops, lambdas
+let xs = [3, 1, 2]; push(xs, 9)
+for x in xs { if x == 2 { continue }; print(x) }
+print(xs.map(|x| x * x).filter(|x| x &gt; 3).sort())
+let ages = [&quot;Ada&quot;: 36, &quot;Alan&quot;: 41]; ages[&quot;Grace&quot;] = 85
+print(len(ages), has(ages, &quot;Ada&quot;), ages[&quot;Alan&quot;])
+
+// generic functions, errors as values
+fn biggest[T: Ord](xs: [T]) -&gt; T { var b = xs[0]; for x in xs { if x &gt; b { b = x } }; b }
+print(biggest([&quot;b&quot;, &quot;abc&quot;, &quot;c&quot;]))
+print(or_else(parse_int(&quot;12x&quot;), -1))</textarea></div>
+<h2>On the command line</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>./ember.sh run p.em</code></td>
+<td>runs a program (<code>--engine=tree</code>, <code>vm</code>, <code>cvm</code>, <code>c</code>, <code>x86</code>)</td>
+</tr>
+<tr>
+<td><code>./ember.sh build p.em -o p</code></td>
+<td>makes a native program (<code>--backend=c</code>, <code>x86</code>, <code>wasm</code>; <code>-O0</code> to <code>-O2</code>)</td>
+</tr>
+<tr>
+<td><code>./ember.sh check</code>, <code>fmt</code>, <code>test</code>, <code>doc</code>, <code>profile</code></td>
+<td>errors only, one style, tests, documentation, where the time goes</td>
+</tr>
+<tr>
+<td><code>./ember.sh tokens</code>, <code>ast</code>, <code>core</code>, <code>bytecode</code>, <code>ir</code>, <code>asm</code></td>
+<td>shows a stage of the compiler</td>
+</tr>
+<tr>
+<td><code>./ember.sh repl</code>, <code>lsp</code></td>
+<td>interactive mode, server for editors</td>
+</tr>
+</tbody>
+</table>
+<h2>The stages</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Question</th>
+<th>Idea</th>
+<th>Module</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lexer</td>
+<td>which words?</td>
+<td>longest match</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Parser</td>
+<td>which structure?</td>
+<td>one function per rule, Pratt's table</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Checker</td>
+<td>does it fit?</td>
+<td>infer(e, env), unification</td>
+<td>9, 10</td>
+</tr>
+<tr>
+<td>Lowering</td>
+<td>how does it get simpler?</td>
+<td>few core operations, copies per type</td>
+<td>12</td>
+</tr>
+<tr>
+<td>Bytecode</td>
+<td>which steps?</td>
+<td>operands, then operation</td>
+<td>12, 13</td>
+</tr>
+<tr>
+<td>SSA</td>
+<td>where does each value come from?</td>
+<td>one name, one definition, phi</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Optimiser</td>
+<td>what is superfluous?</td>
+<td>fold, share, hoist, drop, inline</td>
+<td>16</td>
+</tr>
+<tr>
+<td>Back end</td>
+<td>which register?</td>
+<td>liveness, linear scan</td>
+<td>17</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td>who cleans up?</td>
+<td>reachable from the roots</td>
+<td>14</td>
+</tr>
+</tbody>
+</table>
+<h2>Rules of thumb</h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Precedence</td>
+<td>go on while the next operator is stronger than the one outside; right-associative: strength − 1</td>
+</tr>
+<tr>
+<td>Error message</td>
+<td>what, where, what to do; one mistake, one message</td>
+</tr>
+<tr>
+<td>Unification</td>
+<td>follow links; same: done; unknown: occurs check, link; same head: the parts</td>
+</tr>
+<tr>
+<td>Match complete?</td>
+<td>open the first column by variants; no columns left and no rows: a gap</td>
+</tr>
+<tr>
+<td>Call</td>
+<td>arguments become the first variables; save code, place, window</td>
+</tr>
+<tr>
+<td>Collect garbage</td>
+<td>when as much was allocated as was alive last time</td>
+</tr>
+<tr>
+<td>Superfluous phi</td>
+<td>all operands equal, apart from itself</td>
+</tr>
+<tr>
+<td>Move out of a loop</td>
+<td>operands from outside, no effect, can't fail</td>
+</tr>
+<tr>
+<td>x86-64 (Linux)</td>
+<td>arguments rdi rsi rdx rcx r8 r9, result rax; keep rbx rbp r12–r15; stack divisible by 16</td>
+</tr>
+<tr>
+<td>JIT</td>
+<td>compile when interpreting has cost as much as compiling would</td>
+</tr>
+<tr>
+<td>Measuring</td>
+<td>alternate, median, spread, same output, publish the source</td>
+</tr>
+<tr>
+<td>Trust</td>
+<td>verifier after each pass, all engines agree, random programs</td>
+</tr>
+</tbody>
+</table>
+<h2>What things cost (order of magnitude)</h2>
+<table>
+<thead>
+<tr>
+<th>Thing</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Addition in a register</td>
+<td>0.3 ns</td>
+</tr>
+<tr>
+<td>Load from the first cache</td>
+<td>1–1.5 ns</td>
+</tr>
+<tr>
+<td>Wrongly predicted jump</td>
+<td>5 ns</td>
+</tr>
+<tr>
+<td>Function call</td>
+<td>1–2 ns</td>
+</tr>
+<tr>
+<td>Allocation of a small object</td>
+<td>5–30 ns</td>
+</tr>
+<tr>
+<td>Access to main memory</td>
+<td>80–100 ns</td>
+</tr>
+<tr>
+<td>One step of a bytecode machine in C</td>
+<td>1–3 ns</td>
+</tr>
+<tr>
+<td>One step of a tree walker in Python</td>
+<td>0.5–1 µs</td>
+</tr>
+<tr>
+<td>System call</td>
+<td>100–500 ns</td>
+</tr>
+</tbody>
+</table></article><footer class="tenfoot"><details><summary><b>The twenty-five books behind this course</b></summary><ol><li><a href="book-map.html#book-nystrom">Crafting Interpreters</a> <span class="muted">Robert Nystrom</span></li><li><a href="book-map.html#book-dragon">Compilers: Principles, Techniques, and Tools</a> <span class="muted">Alfred V. Aho, Monica S. Lam, Ravi Sethi, Jeffrey D. Ullman</span></li><li><a href="book-map.html#book-cooper">Engineering a Compiler</a> <span class="muted">Keith D. Cooper, Linda Torczon</span></li><li><a href="book-map.html#book-appel">Modern Compiler Implementation in ML</a> <span class="muted">Andrew W. Appel</span></li><li><a href="book-map.html#book-muchnick">Advanced Compiler Design and Implementation</a> <span class="muted">Steven S. Muchnick</span></li><li><a href="book-map.html#book-thain">Introduction to Compilers and Language Design</a> <span class="muted">Douglas Thain</span></li><li><a href="book-map.html#book-siek">Essentials of Compilation</a> <span class="muted">Jeremy G. Siek</span></li><li><a href="book-map.html#book-ballint">Writing an Interpreter in Go</a> <span class="muted">Thorsten Ball</span></li><li><a href="book-map.html#book-ballcomp">Writing a Compiler in Go</a> <span class="muted">Thorsten Ball</span></li><li><a href="book-map.html#book-sicp">Structure and Interpretation of Computer Programs</a> <span class="muted">Harold Abelson, Gerald Jay Sussman, Julie Sussman</span></li><li><a href="book-map.html#book-plai">Programming Languages: Application and Interpretation</a> <span class="muted">Shriram Krishnamurthi</span></li><li><a href="book-map.html#book-tapl">Types and Programming Languages</a> <span class="muted">Benjamin C. Pierce</span></li><li><a href="book-map.html#book-harper">Practical Foundations for Programming Languages</a> <span class="muted">Robert Harper</span></li><li><a href="book-map.html#book-scott">Programming Language Pragmatics</a> <span class="muted">Michael L. Scott</span></li><li><a href="book-map.html#book-grune">Parsing Techniques: A Practical Guide</a> <span class="muted">Dick Grune, Ceriel J. H. Jacobs</span></li><li><a href="book-map.html#book-parr">Language Implementation Patterns</a> <span class="muted">Terence Parr</span></li><li><a href="book-map.html#book-spa">Static Program Analysis</a> <span class="muted">Anders Møller, Michael I. Schwartzbach</span></li><li><a href="book-map.html#book-ssabook">SSA-based Compiler Design</a> <span class="muted">Fabrice Rastello, Florent Bouchez Tichadou (editors)</span></li><li><a href="book-map.html#book-gcbook">The Garbage Collection Handbook</a> <span class="muted">Richard Jones, Antony Hosking, Eliot Moss</span></li><li><a href="book-map.html#book-smith">Virtual Machines: Versatile Platforms for Systems and Processes</a> <span class="muted">James E. Smith, Ravi Nair</span></li><li><a href="book-map.html#book-csapp">Computer Systems: A Programmer&#x27;s Perspective</a> <span class="muted">Randal E. Bryant, David R. O&#x27;Hallaron</span></li><li><a href="book-map.html#book-levine">Linkers and Loaders</a> <span class="muted">John R. Levine</span></li><li><a href="book-map.html#book-sletten">WebAssembly: The Definitive Guide</a> <span class="muted">Brian Sletten</span></li><li><a href="book-map.html#book-herlihy">The Art of Multiprocessor Programming</a> <span class="muted">Maurice Herlihy, Nir Shavit</span></li><li><a href="book-map.html#book-gregg">Systems Performance</a> <span class="muted">Brendan Gregg</span></li></ol></details></footer></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="assets/search-index.js?v=2251cec0b3" defer></script>
+<script src="assets/ember-host.js?v=2251cec0b3" defer></script>
+<script src="assets/ember-studio.js?v=2251cec0b3" defer></script>
+<script src="assets/app.js?v=2251cec0b3" defer></script>
+<script src="assets/glossary.js?v=2251cec0b3" defer></script>
+<script src="assets/booklayer.js?v=2251cec0b3" defer></script>
+</body>
+</html>

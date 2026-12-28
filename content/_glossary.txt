@@ -1,0 +1,160 @@
+token :: A word of the program with its kind and its place.
+syntax tree, AST :: The structure of a program as a tree: operations with their parts as children.
+interpreter :: A program that carries out another program directly.
+compiler :: A program that translates another program into another language.
+stack machine :: A machine whose instructions take their operands from a pile and put the result back.
+backpatching :: Writing a jump first and filling in its target later.
+grammar :: The rules that say which texts belong to a language.
+EBNF :: A notation for grammars with signs for "or", "perhaps" and "any number of times".
+ambiguity :: A text that has two different trees.
+FIRST set :: All words with which a rule can begin.
+semantics :: What the texts of a language mean.
+fixed point :: Repeat until nothing changes any more.
+longest match, maximal munch :: The lexer always takes the longest word that fits.
+escape :: A sign such as \n that stands for another character in a text.
+regular expression :: A pattern that describes a set of texts.
+finite automaton, DFA :: A machine that knows only one state and changes it with each character.
+subset construction :: Turning a machine with many possible states into one with exactly one.
+recursive descent :: A parser with one function per rule of the grammar.
+precedence :: Which operator is applied first, as * before +.
+associativity :: Whether equal operators are grouped from the left or from the right.
+binding power :: A number that says how strongly an operator pulls at its operands.
+syntactic sugar, sugar :: A nicer way to write something that could be written differently.
+diagnostic :: An error message or warning with its place.
+edit distance :: The least number of letters to change, add or remove to get from one word to another.
+panic mode :: After an error the parser skips words until it finds safe ground.
+warning :: A remark about something that's allowed but suspicious.
+stack trace :: The list of calls that led to an error.
+shift and reduce :: The two moves of an LR parser: read a word, or finish a rule.
+LR item :: A rule with a dot that shows how far one has got.
+conflict :: A place in the table with two possible moves.
+PEG :: A grammar in which the first fitting alternative always wins.
+packrat parsing :: PEG parsing with a memory, so that it takes linear time.
+Earley parser :: A parser for every grammar that keeps all possibilities at each place.
+parser combinator :: A function that builds a parser from smaller parsers.
+environment :: The table of the variables with their values, linked to the surrounding one.
+lexical scope :: What a name means can be seen from the place in the text.
+closure :: A function together with the values from its birthplace.
+signal :: What a statement reports back: go on, break, continue or return.
+tail call :: A call as the last action of a function.
+tree walker :: An interpreter that works directly on the syntax tree.
+record, struct :: Several named values that belong together.
+enum, variant :: A value that is exactly one of several alternatives.
+tag :: The number in memory that tells which alternative a value is.
+pattern matching :: Taking a value apart by its shape.
+exhaustiveness :: The check that a match covers all cases.
+decision tree :: An order of tests in which no question is asked twice.
+hash table :: A table that calculates the place of an entry from its key.
+type checking :: Finding out before the run whether operations fit their values.
+typing rule :: A sentence of the form: if the parts have these types, the whole has that type.
+symbol table :: The list of all known names with what is known about them.
+bidirectional checking :: Types flow both up from the parts and down from the wish.
+soundness :: The promise that a checked program never reaches a meaningless operation.
+never type :: The type of an expression that never comes to an end, such as return.
+type variable :: A type that isn't known yet.
+unification :: Making two types equal by finding out their unknowns.
+occurs check :: The test that a type doesn't contain itself.
+generalisation :: Turning remaining unknowns into "for every type".
+Hindley–Milner :: Type inference without annotations that finds the most general type.
+monomorphisation :: Making a copy of a generic function for each type that's used.
+bound :: A condition on a type, such as "can be ordered".
+module :: A part of a program with its own names.
+interface :: What a module shows to others.
+topological order :: An order in which each thing comes after those that it needs.
+circular import :: Two modules that need each other.
+Result :: A value that is either a success or an error.
+standard library, prelude :: The functions that come with a language.
+bytecode :: Instructions for a machine that exists only as a program.
+virtual machine :: A program that runs bytecode.
+lowering :: Translating a rich language into a simpler one on the way to the machine.
+frame :: What a call must remember: where to go back to, and the variables.
+closure conversion :: Turning functions with captured values into ordinary functions plus a record.
+superinstruction :: One instruction that does the work of several frequent ones.
+peephole optimisation :: Improving code by looking at a few neighbouring instructions.
+computed goto :: Jumping to an address from a table, in C.
+direct threading :: Instructions stored as addresses of their code.
+NaN boxing :: Hiding pointers and small numbers in unused bit patterns of floats.
+branch prediction :: The processor guesses where a jump will go.
+LEB128 :: Numbers in groups of seven bits, small ones in one byte.
+verifier :: A check that a program can do no harm, before it runs.
+garbage collection, GC :: Finding and reusing memory that a program can no longer reach.
+root :: A place from which the search for living objects begins.
+reference counting :: Every object counts the pointers to it.
+mark and sweep :: Mark everything reachable, then free the rest.
+copying collector :: Copies the living objects to a new place and forgets the old one.
+generation :: A group of objects of similar age.
+write barrier :: Extra code at each pointer write that informs the collector.
+conservative collector :: Treats everything that looks like a pointer as one.
+size class :: A group of memory cells with the same size.
+basic block :: A piece of code without jumps in or out in the middle.
+control flow graph, CFG :: Basic blocks with arrows for the jumps.
+SSA :: A form in which each name is assigned at only one place.
+phi :: Chooses a value depending on where control came from.
+dominator :: A block through which every way to another block leads.
+sealed block :: A block of which all predecessors are known.
+critical edge :: An arrow from a block with several exits to one with several entrances.
+constant folding :: Calculating what's already known while compiling.
+common subexpression :: The same calculation written twice.
+dead code :: Calculations whose result nobody uses.
+loop-invariant code :: What gives the same in every round of a loop.
+inlining :: Putting the body of a function in the place of its call.
+bounds check elimination :: Leaving out index checks that can't fail.
+strength reduction :: Replacing an expensive operation by a cheap one.
+register :: A storage place inside of the processor.
+calling convention :: The agreement on where arguments and results lie at a call.
+instruction selection :: Choosing machine instructions for the operations of a program.
+liveness :: Whether a value will still be needed.
+linear scan :: Register allocation in one pass over the intervals of life.
+spill :: Moving a value to memory because no register is free.
+graph colouring :: Register allocation as colouring a graph of conflicts.
+WebAssembly, WASM :: A checked, compact machine language for browsers and servers.
+linear memory :: The single large array of bytes of a WebAssembly program.
+structured control flow :: Only blocks and loops, no free jumps.
+import and export :: What a module needs from outside and offers to it.
+section :: A part of a WebAssembly file for one purpose.
+WasmGC :: WebAssembly with objects that the browser cleans up.
+JIT compiler, JIT :: Compiles parts of a program while it runs.
+guard :: A cheap test that protects special code.
+inline cache :: A place in the program remembers what it found last time.
+hidden class, shape :: A shared description of objects with the same fields.
+deoptimisation :: Going back from special code to the general way.
+tracing :: Recording what really happens in a loop and compiling that.
+warm-up :: The time until a JIT has compiled the hot parts.
+object file :: Machine code with holes for unknown addresses.
+relocation :: The note that says how to fill such a hole.
+linker :: Joins object files and fills in the addresses.
+ELF :: The format of programs on Linux.
+system call :: A request to the operating system.
+FFI :: The bridge by which a language calls C functions.
+dynamic library :: Code that's shared by programs and joined at the start.
+concurrency :: Dealing with several things at the same time.
+coroutine :: A function that can pause and go on later.
+scheduler :: Decides who may run next.
+channel :: A pipe through which tasks send values.
+data race :: Two threads use the same memory without protection, and at least one writes.
+deadlock :: All wait for each other.
+memory model :: The contract about when one thread sees the writes of another.
+REPL :: Interactive mode: read, evaluate, print, again.
+formatter :: A program that writes source text in one style.
+debugger :: A program that stops another one and shows its state.
+profiler :: Shows where the time goes.
+language server, LSP :: A program that gives any editor knowledge about a language.
+coverage :: Which lines the tests have reached.
+lock file :: The exact versions of all packages used.
+benchmark :: A program for comparing speed.
+median :: The value in the middle of the sorted ones.
+bootstrap :: Estimating uncertainty by drawing again and again from one's own sample.
+geometric mean :: The n-th root of a product; the right mean for ratios.
+differential testing :: Several implementations must agree.
+fuzzing :: Testing with random inputs.
+mutation testing :: Building in errors to see whether the tests notice.
+macro :: A function from program text to program text.
+hygiene :: Names of a macro never collide with those of its user.
+bootstrapping :: Compiling a compiler with itself.
+stage :: One generation of a compiler that compiles itself.
+quine :: A program that prints its own text.
+Futamura projection :: Specialising an interpreter for a program gives a compiled program.
+domain-specific language, DSL :: A small language for one field.
+contextual keyword :: A word that is special only in certain places.
+semantic versioning :: Version numbers that tell whether something breaks.
+edition :: A set of language rules that each module chooses for itself.

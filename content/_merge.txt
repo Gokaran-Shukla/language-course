@@ -1,0 +1,363 @@
+@ 01
+plain: A program is only a text. Five small translations turn it into something that a machine can carry out, and each of them is short.
+can: explain what lexer, parser, checker and machine do
+can: turn a formula into a tree and the tree into instructions
+can: build a tiny but complete compiler
+second: 1.5
+words: token, syntax tree, interpreter, compiler, stack machine, backpatching
+all: Translate in several small steps, each with a clear input and output.
+nystrom | draws the whole journey as a mountain, up to the meaning and down to the machine.
+dragon | already builds a small translator in its second chapter.
+thain | gives a quick tour on ten pages before any theory.
+siek | goes down to x86 in the first lesson and grows the language afterwards.
+sicp | shows that evaluating a language is itself an ordinary program.
+differ: Classical books spend their first third on theory of the front end. Here everything runs after an hour, and the theory comes when it's needed.
+@ 02
+plain: The hardest part of a language isn't the programming, but deciding. Write down for whom it is, what it means, and which texts are allowed.
+can: state the purpose of a language in one sentence
+can: write a grammar and find its traps
+can: answer the unpleasant questions of meaning in advance
+words: grammar, EBNF, ambiguity, FIRST set, semantics, fixed point
+all: Syntax is seen first, but meaning decides whether a language is good.
+scott | compares the decisions of dozens of languages and names their price.
+dragon | defines grammars, FIRST and FOLLOW exactly.
+grune | explains left recursion and conflicts in plain words.
+harper | shows how a meaning can be defined without any gaps.
+plai | asks for each feature what a user expects of it.
+csapp | explains why numbers in a computer overflow and round.
+differ: Harper wants a mathematical definition, Scott describes in words. This course takes the middle: a table of questions, each with a test.
+@ 03
+plain: The lexer cuts the text into words and remembers where each one stood. A loop with a few rules is enough, and a nice theory stands behind it.
+can: write a lexer with comments, numbers and texts with escapes
+can: let the end of a line end a statement
+can: turn patterns into a machine with states
+second: 3.6
+words: token, longest match, escape, regular expression, finite automaton, subset construction
+all: Take the longest word that fits, and keep its place.
+nystrom | writes it by hand, in the same way as real compilers do.
+ballint | writes the tests first.
+dragon | proves that patterns and automata can do the same.
+cooper | compares the speed of several implementations.
+thain | shows a generated and a handwritten scanner side by side.
+appel | presents the theory on twenty pages.
+differ: Older books use generators such as lex. Most compilers today have handwritten lexers, because of the messages.
+@ 04
+plain: The parser finds the structure in a row of words. Each rule of the grammar becomes a function, and one loop with a table handles all operators.
+can: write a recursive descent parser
+can: handle precedence with one table
+can: add a new statement
+second: 4.5
+words: recursive descent, precedence, associativity, binding power, syntax tree, syntactic sugar
+all: The tree keeps what matters for the meaning, and nothing else.
+nystrom | uses one function per level first, and Pratt's table in the second half.
+ballint | explains Pratt's method with many pictures of trees.
+cooper | relates the functions to LL(1) grammars.
+grune | describes when top-down methods work.
+parr | collects the patterns as recipes.
+appel | separates parsing strictly from the later work.
+differ: The books disagree on whether the parser may translate sugar. Ember does it for simple cases and keeps the original places for messages.
+@ 05
+plain: A compiler talks to people mainly through its error messages. Say what's wrong, where, and what to do.
+can: mark the exact place in the source text
+can: suggest the right spelling
+can: go on after an error without false alarms
+words: diagnostic, edit distance, panic mode, warning, stack trace
+all: One mistake should cause one message.
+nystrom | takes recovery seriously already in the first parser.
+dragon | describes the classical methods of recovery.
+parr | shows how to derive better messages from the grammar.
+grune | has a whole chapter on errors.
+thain | reminds that every stage reports errors.
+differ: Textbooks treat errors at the margin. In practice they decide whether people like a language, hence a module of their own.
+@ 06
+plain: A program can calculate from a grammar a table that parses. You need it rarely, but then you understand the tools, and you find the conflicts in your grammar.
+can: explain what an LR parser does
+can: build its table
+can: choose between the methods
+second: 6.4
+words: shift and reduce, LR item, conflict, PEG, packrat parsing, Earley parser, parser combinator
+all: Top-down decides at the beginning of a rule, bottom-up at its end.
+grune | covers all methods, also the forgotten ones.
+dragon | develops LR tables step by step.
+cooper | compares table sizes and speeds.
+appel | shows the way from LR(0) to LALR.
+thain | uses the generator Bison in practice.
+parr | stands for the way of ANTLR: top-down with arbitrary look-ahead.
+differ: For decades generators counted as the right way. Handwritten parsers have won in large compilers; for small formats generators are still pleasant.
+@ 07
+plain: Walk over the tree and do what it says: that's an interpreter. Variables live in nested environments, and a function remembers where it was born.
+can: write an interpreter with scopes and functions
+can: explain closures
+can: handle return and break
+words: environment, lexical scope, closure, signal, tail call, tree walker
+all: Evaluation is one recursive function over the tree.
+sicp | has the classic: eval and apply, on two pages.
+nystrom | adds a separate pass that finds each variable in advance.
+ballint | shows closures with small, tested examples.
+plai | compares scoping rules by letting programs fail.
+scott | explains what happens to local variables that live on.
+harper | describes the same as rules of transition.
+differ: Whether closures capture variables or values is a matter of taste. Scheme and JavaScript take variables; Ember takes values.
+@ 08
+plain: Data are built from "and", "or" and "many". With match a program takes them apart, and the compiler notices when you've forgotten a case.
+can: design data with records and enums
+can: check a match for completeness
+can: turn patterns into a decision tree
+second: 8.5
+words: record, enum, tag, pattern matching, exhaustiveness, decision tree, hash table
+all: Make illegal states impossible to write down.
+tapl | gives variants and records exact typing rules.
+harper | calls them sums and products, and shows the symmetry.
+appel | uses them for the compiler itself on every page.
+scott | compares unions, variants and classes across languages.
+plai | builds data types into a small language.
+sicp | shows how to live without them, with tagged lists.
+nystrom | builds the hash table from scratch.
+differ: Object-oriented books use classes and visitors for the same purpose. The section "expression problem" compares both.
+@ 09
+plain: The checker calculates with types instead of values. It looks at every line, also at those that no test has ever reached.
+can: read and write typing rules
+can: check functions, records and returns
+can: avoid follow-up errors
+words: type checking, typing rule, symbol table, bidirectional checking, soundness, never type
+all: What passes the checker never reaches a meaningless operation.
+tapl | proves progress and preservation for one feature after another.
+cooper | presents the practical side with symbol tables.
+appel | shows the checker of a complete small language in ML.
+thain | lists all the rules of a small language.
+harper | begins with types and derives the language from them.
+spa | formulates type checking as the solution of equations.
+differ: Theorists begin with the lambda calculus, engineers with symbol tables. Both descriptions meet in the function infer(e, env).
+@ 10
+plain: The compiler can find types that nobody has written: it invents unknowns, collects equations and solves them.
+can: write unification
+can: explain generic functions and fresh copies
+can: compare copies per type with one common code
+second: 10.5
+words: type variable, unification, occurs check, generalisation, Hindley–Milner, monomorphisation, bound
+all: Equations between types have a most general solution, or none.
+tapl | derives the algorithm and proves that its answer is the most general one.
+spa | solves the same equations with union-find.
+appel | shows what polymorphism means for the generated code.
+harper | treats polymorphism as a function of types.
+scott | compares generics in Java, C++ and C#.
+plai | lets you write the constraint collector yourself.
+differ: ML infers everything, Rust and Ember demand types at functions. The second gives better messages.
+@ 11
+plain: Real programs consist of many files, meet errors, and need a library. These three things turn a toy into a tool.
+can: order modules by their dependencies
+can: use errors as values
+can: decide what belongs into a library
+words: module, interface, topological order, circular import, Result, standard library
+all: Hide what others needn't know.
+scott | follows modules from Modula to today.
+nystrom | shows how little needs to be built in.
+ballint | adds built-in functions one after the other.
+tapl | gives exceptions and errors their typing rules.
+levine | explains separate compilation from the view of the linker.
+harper | treats modules as types with hidden parts.
+differ: Exceptions or values? Java and Python chose the first, Go, Rust and Ember the second. The module compares both.
+@ 12
+plain: Translate the tree once into a flat list of small instructions, and a simple loop can run them. Python and Java work like this.
+can: compile loops, calls and closures to bytecode
+can: write the machine that runs it
+can: save steps with combined instructions
+words: bytecode, virtual machine, lowering, frame, closure conversion, superinstruction, peephole optimisation
+all: Decide once while compiling, not in every round.
+nystrom | builds the machine for Lox in the second half of his book.
+ballcomp | takes the same way with tests for every instruction.
+smith | places virtual machines in the larger picture.
+sicp | defines a register machine and compiles Scheme for it.
+dragon | gives the classic translation of conditions and loops.
+cooper | asks which shape of code later stages like best.
+siek | removes complex operands before it chooses instructions.
+differ: Stack or registers: Java and Python took the first, Lua the second. For a first machine the stack is simpler.
+@ 13
+plain: The same machine in C is a hundred times faster than in Python. What matters are predictable jumps, known types and few, large instructions.
+can: read a fast interpreter loop
+can: store values of any type in 64 bits
+can: verify foreign bytecode
+second: 13.5
+words: computed goto, direct threading, NaN boxing, branch prediction, LEB128, verifier
+all: An interpreter spends most of its time between the instructions.
+nystrom | profiles his machine and finds surprises.
+smith | compares ways of threading instructions.
+csapp | explains why wrongly predicted jumps are expensive.
+ballcomp | measures the machine against the tree walker.
+gregg | shows how to see such effects with counters.
+differ: Older texts praise threaded code highly. New processors predict jumps so well that the gain has become smaller.
+@ 14
+plain: The language itself can find out which objects nobody can reach any more, and use their memory again.
+can: explain counting, marking, copying and generations
+can: write a copying collector
+can: choose a method for a program
+second: 14.6
+words: garbage collection, root, reference counting, mark and sweep, copying collector, generation, write barrier, conservative collector, size class
+all: What can't be reached from the roots is garbage.
+gcbook | compares all methods with one common notation.
+nystrom | writes a mark-sweep collector in one chapter.
+appel | calculates the cost per allocated word.
+dragon | describes incremental and partial collection too.
+siek | builds a copying collector into a small compiler.
+csapp | explains how malloc and free work.
+sicp | shows stop-and-copy on a register machine.
+differ: Reference counting or tracing? Swift and Python chose the first, Java and Go the second. Ember marks, and leaves out the sweep.
+@ 15
+plain: Give every value a name of its own that is assigned only once. Then a compiler sees at a glance where each value comes from.
+can: build the control flow graph
+can: turn a program into SSA and back
+can: check an SSA program with dominators
+second: 15.6
+words: basic block, control flow graph, SSA, phi, dominator, sealed block, critical edge
+all: One name, one definition.
+ssabook | treats construction, destruction and all uses in depth.
+cooper | gives the classical construction with dominance frontiers, and a fast dominator algorithm.
+appel | shows that SSA is functional programming.
+muchnick | defines the flow graph notions exactly.
+thain | gives a short, clear introduction.
+spa | explains the fixed points behind it.
+differ: Most books build SSA from a finished flow graph. The newer method of Braun and others, used here, builds it directly from the tree.
+@ 16
+plain: An optimiser does less work with the same result. Each pass is small; together they make a program several times faster.
+can: write folding, sharing, hoisting and dead code removal
+can: state when a rule is allowed
+can: test an optimiser
+second: 16.5
+words: constant folding, common subexpression, dead code, loop-invariant code, inlining, bounds check elimination, strength reduction
+all: Change everything except what one can observe.
+muchnick | describes nearly every known pass with its conditions.
+cooper | orders the passes by scope: block, region, function, program.
+dragon | bases them on data flow equations.
+appel | treats loops, and inlining of functions as values.
+ssabook | shows how SSA simplifies them.
+spa | proves when an analysis may be trusted.
+csapp | names what a compiler can't do, and you must.
+differ: The best order of the passes is an open question. Compilers use experience; research uses search and learning.
+@ 17
+plain: Your compiler can write the processor's own instructions. The central puzzle is to fit hundreds of values into sixteen registers.
+can: read and write simple x86-64 assembly
+can: follow the calling convention
+can: write a register allocator
+words: register, calling convention, instruction selection, liveness, linear scan, spill, graph colouring
+all: Registers are free, memory costs.
+csapp | explains machine code from the view of a C programmer.
+siek | allocates registers already in its third chapter.
+appel | combines colouring and coalescing.
+cooper | compares allocation for one block with allocation for a whole function.
+muchnick | gives graph colouring in full detail.
+thain | writes simple code for x86 and ARM without an optimiser.
+dragon | generates code from trees with patterns.
+differ: Graph colouring is the classic; linear scan is simpler and nearly as good. Ember uses the second.
+@ 18
+plain: WebAssembly is one target for all browsers and many servers. Your compiler writes the bytes, and the browser makes machine code from them.
+can: read a WebAssembly module byte by byte
+can: translate loops into its blocks
+can: write a compiler to .wasm
+second: 18.4
+words: WebAssembly, linear memory, structured control flow, import and export, section, WasmGC
+all: Check first, then run at full speed.
+sletten | shows the format and its uses outside of the browser.
+smith | describes the same idea for the Java machine.
+csapp | explains the virtual memory that makes fast checks possible.
+siek | gives the lowering steps that also fit here.
+harper | supplies the notation in which the official specification is written.
+differ: Java's bytecode knows objects, WebAssembly began with plain memory. WasmGC now brings both together.
+@ 19
+plain: A just-in-time compiler watches a program, bets that it goes on as before, and writes special code for it. If the bet is lost, it goes back.
+can: explain guards, inline caches and deoptimisation
+can: calculate when compiling pays
+can: write a small JIT
+second: 19.3 19.4
+words: JIT compiler, guard, inline cache, hidden class, deoptimisation, tracing, warm-up
+all: The common case fast, the rare case correct.
+smith | describes staged emulation and code caches in detail.
+muchnick | supplies the optimisations of the last stage.
+gregg | reminds that warm-up spoils measurements.
+scott | compares JITs for Java, C# and scripting languages.
+sicp | makes interpreter and compiler interchangeable.
+differ: Books are behind practice here. For inline caches and deoptimisation the papers on Smalltalk and Self are still the best source.
+@ 20
+plain: Between the compiler and the running program stand the linker and the loader. They fill the holes that the compiler had to leave.
+can: write a small linker
+can: build an executable file by hand
+can: call C from another language
+words: object file, relocation, linker, ELF, system call, FFI, dynamic library
+all: Names become addresses.
+levine | explains every step, with the history of its formats.
+csapp | shows it with small C programs and common mistakes.
+scott | gives the overview from source text to process.
+siek | links with a runtime in C, as Ember does.
+thain | shows the data layout in memory.
+differ: Static or dynamic? Linux distributions want shared libraries; Go and Rust prefer one large file.
+@ 21
+plain: Dealing with many things at once needs coroutines and a scheduler; doing them at once needs cores, and much more care.
+can: turn a coroutine into a state machine
+can: write a scheduler with channels
+can: explain data races and deadlocks
+second: 21.5
+words: concurrency, coroutine, scheduler, channel, data race, deadlock, memory model
+all: Share as little as possible.
+herlihy | proves what locks and atomic instructions can and can't do.
+scott | compares threads, monitors and messages in many languages.
+csapp | shows races with a counter that comes out wrong.
+sicp | introduces streams and serialisers.
+gcbook | explains what threads mean for a collector.
+harper | describes processes and channels as a calculus.
+differ: async functions or light threads? JavaScript and Rust chose the first, Go and Erlang the second.
+@ 22
+plain: A formatter, a debugger, an interactive mode and help in the editor matter more to most people than the language itself.
+can: build tools on top of the compiler
+can: rename a variable safely
+can: measure which lines a test reaches
+words: REPL, formatter, debugger, profiler, language server, coverage, lock file
+all: Build the compiler as a library, and the tools come cheaply.
+nystrom | adds a disassembler as the first tool.
+parr | shows translators and generators based on trees.
+gregg | explains sampling and flame graphs.
+spa | gives the analyses that a good editor needs.
+scott | discusses development environments and debuggers.
+levine | explains where symbols for debuggers come from.
+differ: Older books see the compiler as a batch program. Since the Language Server Protocol it's a service.
+@ 23
+plain: Measure your language against others honestly, and let random programs look for errors in your compiler.
+can: compare languages fairly
+can: say whether a difference is real
+can: find and shrink compiler bugs with random programs
+words: benchmark, median, bootstrap, geometric mean, differential testing, fuzzing, mutation testing
+all: Same algorithm, same result, published source.
+gregg | lists the typical mistakes of benchmarking.
+csapp | explains what lies behind the numbers.
+nystrom | shows how a profiler corrects wrong beliefs.
+ballcomp | ends with a benchmark of interpreter against machine.
+cooper | reminds that better code isn't better everywhere.
+gcbook | compares collectors at equal memory.
+differ: Compiler books rarely say how to test a compiler. The method of random programs comes from papers such as the one on Csmith.
+@ 24
+plain: Programs can write programs. The highlight: a compiler written in its own language that translates itself.
+can: write a hygienic macro expander
+can: bring a compiler to translate itself
+can: explain why clean source isn't enough for trust
+second: 24.5
+words: macro, hygiene, bootstrapping, stage, quine, Futamura projection
+all: A program is data for another program.
+sicp | shows a language that describes itself.
+plai | treats macros and hygiene with care.
+nystrom | motivates why one writes a language in another.
+appel | shows a compiler in ML, the language in which the ML compiler itself is written.
+dragon | explains bootstrapping with T-diagrams.
+harper | treats recursion and self-reference exactly.
+differ: Lisp books see macros as the heart of a language, others as a danger. Modern languages offer them with fences.
+@ 25
+plain: Everything comes together: choose, change, extend, test, measure and publish a language of your own.
+can: decide what to change in Ember for a new feature
+can: plan the work of some months
+can: publish a first version honestly
+words: domain-specific language, contextual keyword, semantic versioning, edition
+all: Start small, stay honest, find one user.
+nystrom | encourages to extend his language with ideas of one's own.
+parr | is full of ideas for small languages.
+siek | shows how to add one feature at a time through all stages.
+scott | gives examples of what has proved itself.
+plai | teaches to try a feature in ten lines before building it.
+ballint | proves that one person can do it.
+differ: Textbooks end with the compiler. A language begins there: with users, documents and promises.

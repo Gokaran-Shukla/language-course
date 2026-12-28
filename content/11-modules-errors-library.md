@@ -10,7 +10,7 @@ summary: What turns a toy into a tool. Programs of many files - how names find e
 
 Three jobs: **find** (where is `sqrt`?), **separate** (my `count` and yours don't disturb each other), **hide** (whoever only sees the outside can't depend on the inside, so I may change it).
 
-Ember is deliberately small: one program is one file plus the **prelude**, the library that's always there. But the way to modules is short, and you'll walk it in the project:
+Ember is deliberately simple here: `import "shapes.em"` takes in a whole file (each only once), all names are visible, and the **prelude**, the library, is always there. Real modules, with names of their own and hidden parts, are a short step further, and you'll take it in the project:
 
 ```text
 import geometry            // reads geometry.em

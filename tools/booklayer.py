@@ -34,7 +34,7 @@ def inline(s: str) -> str:
     return re.sub(r"MQ(\d+)QM", lambda m: esc(keep[int(m.group(1))], quote=False), out).replace("\n", " ")
 
 
-NUMWORD = {15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 50: "Fifty"}
+NUMWORD = {15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five", 26: "Twenty-six", 50: "Fifty"}
 
 
 class Layer:

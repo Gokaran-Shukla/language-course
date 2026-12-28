@@ -1,0 +1,206 @@
+/* The runtime of Ember. MIT License.
+
+   Garbage collection: mark, without a sweep. Memory is one large reserved region, cut into blocks of 64 KB. A block holds cells of one size,
+   and one mark byte per cell lies in a table outside. After marking, "not marked" means "free": the allocator simply walks along the marks.
+   The collector is conservative: every word on the stack that looks like the address of a cell keeps this cell alive, so the compiler doesn't
+   have to tell where its pointers are. */
+#define _GNU_SOURCE
+#include "runtime.h"
+#include <math.h>
+#include <setjmp.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <time.h>
+#include <unistd.h>
+
+#define BLOCK 65536
+#define MAXBLOCKS (1 << 19)                       /* 32 GB of address space; only touched pages cost memory */
+#define SMALL 16384
+#define NCLASS 53                                 /* 16, 32 ... 512 in steps of 16, then four steps per doubling */
+#define CELLS (BLOCK / 16)
+
+typedef struct { int32_t size, leaf, next, span; } Block;                /* size 0: free, -1: start of a large object, -2: its continuation */
+typedef struct { int32_t first, last, now, cursor; } Class;
+
+static char *base; static uint8_t *marks; static Block *blocks; static int32_t nblocks = 0, freelist = -1;
+static Class classes[2][NCLASS]; static int32_t csize[NCLASS];
+static inline int class_of(i64 n) { if (n <= 512) return n <= 16 ? 0 : (int)((n - 1) >> 4); int e = 63 - __builtin_clzll(n - 1); return 32 + (e - 9) * 4 + (int)(((n - 1) >> (e - 2)) & 3); }
+static i64 *globals, nglobals, **vm_from, **vm_to; static char *stack_base;
+static i64 since = 0, limit_ = 64 << 20, floor_ = 64 << 20, live = 0;
+i64 em_collections = 0, em_allocated = 0;
+static void collect(void);
+
+static void die(const char *m) { fflush(stdout); fprintf(stderr, "ember: %s\n", m); _exit(2); }
+
+static void overflow(int sig) { (void)sig; fflush(stdout); static const char m[] = "panic: too many nested calls\n"; if (write(2, m, sizeof m - 1)) {} _exit(1); }
+
+void em_init(void *sb, i64 *g, i64 n) {
+  stack_base = sb; globals = g; nglobals = n;
+  int fl = MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE;
+  char *p = mmap(0, (size_t)BLOCK * (MAXBLOCKS + 1), PROT_READ | PROT_WRITE, fl, -1, 0);
+  marks = mmap(0, (size_t)CELLS * MAXBLOCKS, PROT_READ | PROT_WRITE, fl, -1, 0); blocks = mmap(0, sizeof(Block) * MAXBLOCKS, PROT_READ | PROT_WRITE, fl, -1, 0);
+  if (p == MAP_FAILED || marks == MAP_FAILED || blocks == MAP_FAILED) die("no memory");
+  for (int c = 0; c < 32; c++) csize[c] = 16 * (c + 1);
+  for (int c = 32; c < NCLASS; c++) csize[c] = (1 << (9 + (c - 32) / 4)) / 4 * (5 + (c - 32) % 4);
+  base = (char *)(((uintptr_t)p + BLOCK - 1) & ~(uintptr_t)(BLOCK - 1));
+  for (int l = 0; l < 2; l++) for (int c = 0; c < NCLASS; c++) classes[l][c] = (Class){-1, -1, -1, 0};
+  static char alt[65536]; stack_t st = {.ss_sp = alt, .ss_size = sizeof alt}; sigaltstack(&st, 0);              /* endless recursion: say so instead of crashing */
+  struct sigaction sa = {.sa_handler = overflow, .sa_flags = SA_ONSTACK}; sigaction(SIGSEGV, &sa, 0);
+  char *kb = getenv("EMBER_GC_KB"); if (kb) limit_ = floor_ = atoll(kb) << 10;                    /* collect often: finds mistakes */
+  static char buf[1 << 16]; setvbuf(stdout, buf, _IOFBF, sizeof buf);
+}
+void em_roots(i64 **a, i64 **b) { vm_from = a; vm_to = b; }
+
+static int32_t get_blocks(int32_t n) {
+  if (n == 1 && freelist >= 0) { int32_t b = freelist; freelist = blocks[b].next; return b; }
+  if (n > 1) for (int32_t i = 0, run = 0; i < nblocks; i++) {              /* a run of free blocks for a large object */
+    run = blocks[i].size == 0 ? run + 1 : 0;
+    if (run == n) { int32_t b = i - n + 1, *p = &freelist; while (*p >= 0) { if (*p >= b && *p <= i) *p = blocks[*p].next; else p = &blocks[*p].next; } return b; }
+  }
+  if (nblocks + n > MAXBLOCKS) die("out of memory");
+  nblocks += n; return nblocks - n;
+}
+
+static void *large(i64 bytes, int leaf) {
+  int32_t n = (int32_t)((bytes + BLOCK - 1) / BLOCK), b = get_blocks(n); blocks[b] = (Block){-1, leaf, -1, n};
+  for (int32_t i = 1; i < n; i++) blocks[b + i] = (Block){-2, leaf, b, 0};
+  marks[(i64)b * CELLS] = 1; void *p = base + (i64)b * BLOCK;
+  if (bytes > 1 << 20) madvise(p, (size_t)n * BLOCK, MADV_DONTNEED); else memset(p, 0, bytes);
+  return p;
+}
+
+void *em_alloc(i64 bytes, int leaf) {
+  since += bytes; em_allocated += bytes;
+  if (since > limit_) collect();
+  if (bytes > SMALL) return large(bytes, leaf);
+  int c = class_of(bytes), size = csize[c]; Class *k = &classes[leaf][c];
+  for (;;) {
+    if (k->now >= 0) {
+      uint8_t *m = marks + (i64)k->now * CELLS; int n = BLOCK / size, i = k->cursor;
+      while (i < n && m[i]) i++;
+      if (i < n) { k->cursor = i + 1; i64 *p = (i64 *)(base + (i64)k->now * BLOCK + (i64)i * size); for (int j = 0; j < size / 8; j += 2) p[j] = p[j + 1] = 0; return p; }
+      if (blocks[k->now].next >= 0) { k->now = blocks[k->now].next; k->cursor = 0; continue; }
+    }
+    int32_t b = get_blocks(1); blocks[b] = (Block){size, leaf, -1, 1}; memset(marks + (i64)b * CELLS, 0, BLOCK / size);
+    if (k->last >= 0) blocks[k->last].next = b; else k->first = b;
+    k->last = k->now = b; k->cursor = 0;
+  }
+}
+
+/* ---------------------------------------------------------------- the collector */
+static uintptr_t *grey; static i64 ngrey = 0, cgrey = 0;
+static inline void look(uintptr_t w) {
+  uintptr_t off = w - (uintptr_t)base; if (off >= (uintptr_t)nblocks * BLOCK) return;
+  int32_t b = (int32_t)(off / BLOCK); Block *k = &blocks[b]; if (k->size == 0) return;
+  if (k->size == -2) { b = k->next; k = &blocks[b]; }
+  int32_t cell = k->size > 0 ? (int32_t)((off & (BLOCK - 1)) / k->size) : 0; if (k->size > 0 && cell >= BLOCK / k->size) return;
+  uint8_t *m = marks + (i64)b * CELLS + cell; if (*m) return;
+  *m = 1; i64 n = k->size > 0 ? k->size : (i64)k->span * BLOCK; live += n; if (k->leaf) return;
+  if (ngrey == cgrey) { cgrey = cgrey ? 2 * cgrey : 4096; grey = realloc(grey, cgrey * sizeof *grey); if (!grey) die("no memory"); }
+  grey[ngrey++] = (uintptr_t)base + (uintptr_t)b * BLOCK + (uintptr_t)cell * (k->size > 0 ? k->size : 0);
+}
+static void drain(void) {
+  while (ngrey) { uintptr_t p = grey[--ngrey]; Block *k = &blocks[(p - (uintptr_t)base) / BLOCK]; i64 n = (k->size > 0 ? k->size : (i64)k->span * BLOCK) / 8; for (i64 i = 0; i < n; i++) look(((uintptr_t *)p)[i]); }
+}
+__attribute__((noinline)) static void scan_stack(void) { jmp_buf regs; __builtin_unwind_init(); setjmp(regs); char *p = (char *)((uintptr_t)&regs & ~(uintptr_t)7); for (; p < stack_base; p += 8) look(*(uintptr_t *)p); }
+
+static void collect(void) {
+  em_collections++; live = 0;
+  for (int32_t b = 0; b < nblocks; b++) if (blocks[b].size > 0) memset(marks + (i64)b * CELLS, 0, BLOCK / blocks[b].size); else marks[(i64)b * CELLS] = 0;
+  for (i64 i = 0; i < nglobals; i++) look(globals[i]);
+  if (vm_from) for (i64 *p = *vm_from; p < *vm_to; p++) look(*p);
+  scan_stack(); drain();
+  for (int l = 0; l < 2; l++) for (int c = 0; c < NCLASS; c++) classes[l][c] = (Class){-1, -1, -1, 0};
+  freelist = -1;
+  for (int32_t b = nblocks - 1; b >= 0; b--) {                              /* empty blocks go back, the others are chained again */
+    Block *k = &blocks[b]; int used = 0;
+    if (k->size == -2) { if (blocks[k->next].size == -1 && marks[(i64)k->next * CELLS]) continue; }
+    else if (k->size == -1) used = marks[(i64)b * CELLS];
+    else if (k->size > 0) used = memchr(marks + (i64)b * CELLS, 1, BLOCK / k->size) != 0;
+    if (!used) { k->size = 0; k->next = freelist; freelist = b; continue; }
+    if (k->size > 0) { Class *c = &classes[k->leaf][class_of(k->size)]; k->next = c->first; c->first = c->now = b; if (c->last < 0) c->last = b; }
+  }
+  since = 0; limit_ = live > floor_ ? live : floor_;
+}
+
+/* ---------------------------------------------------------------- texts */
+#define S(x) ((Str *)(x))
+#define L(x) ((List *)(x))
+static Str *str_new(i64 n) { Str *s = em_alloc(sizeof(Str) + n + 1, 1); s->len = n; s->s[n] = 0; return s; }
+i64 em_lit(const char *c, i64 n) { Str *s = str_new(n); memcpy(s->s, c, n); return (i64)s; }
+i64 em_concat(i64 a, i64 b) { if (!S(a)->len) return b; if (!S(b)->len) return a; Str *s = str_new(S(a)->len + S(b)->len); memcpy(s->s, S(a)->s, S(a)->len); memcpy(s->s + S(a)->len, S(b)->s, S(b)->len); return (i64)s; }
+i64 em_streq(i64 a, i64 b) { return a == b || (S(a)->len == S(b)->len && !memcmp(S(a)->s, S(b)->s, S(a)->len)); }
+i64 em_strcmp(i64 a, i64 b) { i64 n = S(a)->len < S(b)->len ? S(a)->len : S(b)->len; int c = memcmp(S(a)->s, S(b)->s, n); return c ? (c > 0) - (c < 0) : (S(a)->len > S(b)->len) - (S(a)->len < S(b)->len); }
+i64 em_str_i(i64 a) { char b[24]; int n = 24; uint64_t u = a < 0 ? 0 - (uint64_t)a : (uint64_t)a; do b[--n] = '0' + u % 10; while (u /= 10); if (a < 0) b[--n] = '-'; return em_lit(b + n, 24 - n); }
+i64 em_str_f(double x) {                                                     /* the shortest text that reads back as the same number */
+  char b[40], o[48]; int n = 0; if (isnan(x)) return em_lit("nan", 3); if (isinf(x)) return x > 0 ? em_lit("inf", 3) : em_lit("-inf", 4);
+  for (int p = 0; p < 17; p++) { snprintf(b, sizeof b, "%.*e", p, x); if (strtod(b, 0) == x) break; }
+  char *c = b; if (*c == '-') { o[n++] = '-'; c++; }
+  char d[24] = ""; int nd = 0; for (; *c && *c != 'e'; c++) if (*c != '.') d[nd++] = *c;
+  int e = atoi(c + 1);
+  if (e < -4 || e >= 16) { o[n++] = d[0]; if (nd > 1) { o[n++] = '.'; for (int i = 1; i < nd; i++) o[n++] = d[i]; } n += sprintf(o + n, "e%c%02d", e < 0 ? '-' : '+', abs(e)); }
+  else if (e < 0) { o[n++] = '0'; o[n++] = '.'; for (int i = -1; i > e; i--) o[n++] = '0'; for (int i = 0; i < nd; i++) o[n++] = d[i]; }
+  else { for (int i = 0; i <= e; i++) o[n++] = i < nd ? d[i] : '0'; o[n++] = '.'; if (nd <= e + 1) o[n++] = '0'; else for (int i = e + 1; i < nd; i++) o[n++] = d[i]; }
+  return em_lit(o, n);
+}
+i64 em_str_b(i64 a) { return a ? em_lit("true", 4) : em_lit("false", 5); }
+i64 em_quote(i64 a) {
+  Str *s = S(a); i64 n = 2; for (i64 i = 0; i < s->len; i++) n += 1 + (strchr("\\\"\n\t", s->s[i]) && s->s[i]);
+  Str *r = str_new(n); char *o = r->s; *o++ = '"';
+  for (i64 i = 0; i < s->len; i++) { char c = s->s[i]; if (c == '\\' || c == '"') *o++ = '\\', *o++ = c; else if (c == '\n') *o++ = '\\', *o++ = 'n'; else if (c == '\t') *o++ = '\\', *o++ = 't'; else *o++ = c; }
+  *o = '"'; return (i64)r;
+}
+static void panicf(i64 line, const char *f, ...) { va_list v; __builtin_va_start(v, f); fflush(stdout); fprintf(stderr, "panic in line %lld: ", (long long)line); vfprintf(stderr, f, v); fputc('\n', stderr); em_exit(1); }
+i64 em_slen(i64 s) { return S(s)->len; }
+i64 em_byte(i64 s, i64 i, i64 line) { if ((uint64_t)i >= (uint64_t)S(s)->len) panicf(line, "index %lld is outside of a text with length %lld", i, S(s)->len); return (uint8_t)S(s)->s[i]; }
+i64 em_stridx(i64 s, i64 i, i64 line) { em_byte(s, i, line); return em_lit(S(s)->s + i, 1); }
+i64 em_slice(i64 s, i64 a, i64 b, i64 line) { if (a < 0 || b < a || b > S(s)->len) panicf(line, "slice %lld..%lld of a text with length %lld", a, b, S(s)->len); Str *r = str_new(b - a); memcpy(r->s, S(s)->s + a, b - a); return (i64)r; }
+i64 em_chr(i64 n) {
+  char b[4]; if (n < 0 || n > 0x10FFFF || (n >= 0xD800 && n < 0xE000)) n = 0xFFFD;
+  if (n < 0x80) { b[0] = n; return em_lit(b, 1); } if (n < 0x800) { b[0] = 0xC0 | n >> 6; b[1] = 0x80 | (n & 63); return em_lit(b, 2); }
+  if (n < 0x10000) { b[0] = 0xE0 | n >> 12; b[1] = 0x80 | (n >> 6 & 63); b[2] = 0x80 | (n & 63); return em_lit(b, 3); }
+  b[0] = 0xF0 | n >> 18; b[1] = 0x80 | (n >> 12 & 63); b[2] = 0x80 | (n >> 6 & 63); b[3] = 0x80 | (n & 63); return em_lit(b, 4);
+}
+i64 em_chars(i64 s) { i64 l = em_list_new(0); for (i64 i = 0; i < S(s)->len;) { i64 j = i + 1; while (j < S(s)->len && ((uint8_t)S(s)->s[j] & 0xC0) == 0x80) j++; em_push(l, em_lit(S(s)->s + i, j - i)); i = j; } return l; }
+
+/* ---------------------------------------------------------------- lists and records */
+i64 em_new(i64 n) { return (i64)em_alloc(n * 8, 0); }
+i64 em_list_new(i64 n) { List *l = em_alloc(sizeof(List), 0); if (n) { l->at = em_alloc(n * 8, 0); l->cap = n; } l->len = n; return (i64)l; }
+void em_push(i64 x, i64 v) { List *l = L(x); if (l->len == l->cap) { i64 c = l->cap ? 2 * l->cap : 4; i64 *a = em_alloc(c * 8, 0); if (l->len) memcpy(a, l->at, l->len * 8); l->at = a; l->cap = c; } l->at[l->len++] = v; }
+i64 em_pop(i64 x, i64 line) { List *l = L(x); if (!l->len) panicf(line, "pop from an empty list"); i64 v = l->at[--l->len]; l->at[l->len] = 0; return v; }
+i64 em_fill(i64 v, i64 n) { i64 x = em_list_new(n < 0 ? 0 : n); if (v) for (i64 i = 0; i < n; i++) L(x)->at[i] = v; return x; }
+
+/* ---------------------------------------------------------------- maps: entries in the order of insertion, and a table of positions with open addressing */
+#define M(x) ((Map *)(x))
+static uint64_t hash(Map *m, i64 k) { uint64_t h; if (m->text) { h = 14695981039346656037ull; for (i64 i = 0; i < S(k)->len; i++) h = (h ^ (uint8_t)S(k)->s[i]) * 1099511628211ull; } else h = (uint64_t)k; h ^= h >> 32; h *= 0x9E3779B97F4A7C15ull; return h ^ h >> 29; }
+static i64 find(Map *m, i64 k, i64 *place) {
+  for (uint64_t i = hash(m, k) & (m->cap * 2 - 1);; i = (i + 1) & (m->cap * 2 - 1)) { int32_t e = m->index[i]; if (!e) { if (place) *place = i; return -1; } i64 *q = m->entry + 3 * (e - 1); if (q[2] && (m->text ? em_streq(q[0], k) : q[0] == k)) return e - 1; }
+}
+static void rebuild(Map *m) {
+  i64 c = 4; while (c < m->len * 2 + 2) c *= 2; i64 *old = m->entry, n = m->used; i64 *e = em_alloc(c * 24, 0); int32_t *ix = em_alloc(c * 8, 1); m->entry = e; m->index = ix; m->cap = c; m->used = 0;
+  for (i64 i = 0; i < n; i++) if (old[3 * i + 2]) { i64 p; find(m, old[3 * i], &p); memcpy(e + 3 * m->used, old + 3 * i, 24); m->index[p] = (int32_t)++m->used; }
+}
+i64 em_map_new(i64 text) { Map *m = em_alloc(sizeof(Map), 0); m->text = text; rebuild(m); return (i64)m; }
+void em_map_set(i64 x, i64 k, i64 v) { Map *m = M(x); i64 p, e = find(m, k, &p); if (e >= 0) { m->entry[3 * e + 1] = v; return; } if (m->used == m->cap) { rebuild(m); find(m, k, &p); } i64 *q = m->entry + 3 * m->used; q[0] = k; q[1] = v; q[2] = 1; m->index[p] = (int32_t)++m->used; m->len++; }
+i64 em_map_get(i64 x, i64 k, i64 line) { Map *m = M(x); i64 e = find(m, k, 0); if (e < 0) { if (m->text) panicf(line, "the key %s isn't in the map", S(em_quote(k))->s); else panicf(line, "the key %lld isn't in the map", k); } return m->entry[3 * e + 1]; }
+i64 em_map_has(i64 x, i64 k) { return find(M(x), k, 0) >= 0; }
+void em_map_del(i64 x, i64 k) { Map *m = M(x); i64 e = find(m, k, 0); if (e >= 0) { m->entry[3 * e] = m->entry[3 * e + 1] = m->entry[3 * e + 2] = 0; m->len--; } }
+i64 em_map_len(i64 x) { return M(x)->len; }
+i64 em_map_keys(i64 x) { Map *m = M(x); i64 l = em_list_new(0); for (i64 i = 0; i < m->used; i++) if (m->entry[3 * i + 2]) em_push(l, m->entry[3 * i]); return l; }
+
+/* ---------------------------------------------------------------- the rest */
+double em_pow(double a, double b) { return pow(a, b); }
+double em_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9 * t.tv_nsec; }
+i64 em_read_line(void) { char *b = 0; size_t c = 0; ssize_t n = getline(&b, &c, stdin); if (n < 0) n = 0; if (n && b[n - 1] == '\n') n--; i64 s = em_lit(b ? b : "", n); free(b); return s; }
+i64 em_read_file(i64 p, i64 line) { FILE *f = fopen(S(p)->s, "rb"); if (!f) panicf(line, "the file %s can't be read", S(em_quote(p))->s); fseek(f, 0, SEEK_END); i64 n = ftell(f); rewind(f); Str *s = str_new(n); n = fread(s->s, 1, n, f); fclose(f); return (i64)s; }
+double em_s2f(i64 s, i64 line) { char *e; double x = strtod(S(s)->s, &e); while (*e == ' ') e++; if (*e || !S(s)->len) panicf(line, "%s isn't a number", S(em_quote(s))->s); return x; }
+i64 em_f2i(double x) { return x != x ? 0 : x <= -9223372036854775808.0 ? INT64_MIN : x >= 9223372036854775807.0 ? INT64_MAX : (i64)x; }
+void em_panic(i64 s, i64 line) { panicf(line, "%s", S(s)->s); }
+void em_bounds(i64 i, i64 n, i64 line) { panicf(line, "index %lld is outside of a list with length %lld", i, n); }
+void em_divzero(i64 line) { panicf(line, "division by zero"); }
+void em_deep(void) { panicf(0, "too many nested calls"); }
+void em_print(i64 s) { fwrite(S(s)->s, 1, S(s)->len, stdout); fputc('\n', stdout); }
+void em_exit(int code) { if (getenv("EMBER_STATS")) fprintf(stderr, "[%lld collections, %.1f MB allocated, %.1f MB of blocks]\n", (long long)em_collections, em_allocated / 1048576.0, nblocks / 16.0); fflush(stdout); exit(code); }

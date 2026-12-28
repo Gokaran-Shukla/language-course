@@ -184,7 +184,8 @@ class LanguageServer:
             return reply([{"range": {"start": {"line": 0, "character": 0}, "end": {"line": 10 ** 6, "character": 0}}, "newText": new}])
         return reply(None) if "id" in m else []
 
-    def serve(self, inp=sys.stdin.buffer, out=sys.stdout.buffer):
+    def serve(self, inp=None, out=None):
+        inp, out = inp or sys.stdin.buffer, out or sys.stdout.buffer
         while True:
             n = 0
             while (h := inp.readline().strip()):

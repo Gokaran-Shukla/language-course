@@ -147,10 +147,10 @@ The first word decides almost always: `let`, `while`, `for`, `return`. Everythin
 
 ## 4.5 A new statement in ten minutes
 
-Let's add `repeat 3 { … }` to Ember. Four places:
+Let's add `loop 3 { … }` to Ember. (Not `repeat`: the library already has a function of that name. Every new keyword takes a name away from somebody.) Three places:
 
-1. **Lexer**: the word `repeat` into the keywords.
-2. **Parser**: in `statement()` a rule that reads `repeat`, an expression and a block.
+1. **Lexer**: the word `loop` into the keywords.
+2. **Parser**: in `statement()` a rule that reads `loop`, an expression and a block.
 3. The rest of the compiler? Nothing, if the parser builds from it a tree that already exists: `for _ in 0..3 { … }`.
 
 ```python
@@ -159,21 +159,21 @@ from ember import lexer, parser
 from ember.lower import lower
 from ember.bytecode import VM
 
-lexer.KEYWORDS["repeat"] = "repeat"
+lexer.KEYWORDS["loop"] = "loop"
 old = parser.Parser.statement
 
 def statement(self):
-    if self.at("repeat"):
+    if self.at("loop"):
         t = self.next(); times = self.expr(); body = self.block()
         return parser.Node("For", t, name="_", start=parser.Node("Int", t, value=0), stop=times, body=body)
     return old(self)
 parser.Parser.statement = statement
 
-VM(lower(ember.check('var s = 1\nrepeat 5 { s *= 2 }\nprint("s =", s)'))).run()
-del lexer.KEYWORDS["repeat"]; parser.Parser.statement = old
+VM(lower(ember.check('var s = 1\nloop 5 { s *= 2 }\nprint("s =", s)'))).run()
+del lexer.KEYWORDS["loop"]; parser.Parser.statement = old
 ```
 
-Our small extension runs through the type checker, all engines and the optimiser, although none of them has ever heard of `repeat`. That's the power of sugar.
+Our small extension runs through the type checker, all engines and the optimiser, although none of them has ever heard of `loop`. That's the power of sugar.
 
 :::exercise until
 Write `until(tokens)`: a small parser for a list of words of the form `until CONDITION { BODY }`, where CONDITION is one word and BODY a list of single-word statements or further `until` loops. It returns nested tuples and translates the sugar at once: `until c { a b }` becomes `("while", ("not", "c"), ["a", "b"])`. Missing braces: `SyntaxError`.

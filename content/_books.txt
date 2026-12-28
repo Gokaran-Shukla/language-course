@@ -1,0 +1,169 @@
+! things books
+= nystrom | Nystrom | Crafting Interpreters | Robert Nystrom | 2021 | the friendliest way in: one language, built twice, line by line. | free https://craftinginterpreters.com/
+2 | A Map of the Territory | 1.2
+4 | Scanning | 3.1 3.2 3.4
+5 | Representing Code | 4.2
+6 | Parsing Expressions | 1.4 4.1 5.4
+7 | Evaluating Expressions | 7.1
+8 | Statements and State | 4.4 7.2
+9 | Control Flow | 7.1 7.4
+10 | Functions | 7.3 7.4
+11 | Resolving and Binding | 7.2 9.4
+14 | Chunks of Bytecode | 12.1
+15 | A Virtual Machine | 12.3 13.3
+16 | Scanning on Demand | 3.2
+17 | Compiling Expressions | 4.3
+18 | Types of Values | 13.2
+19 | Strings | 13.2 11.4
+20 | Hash Tables | 8.6
+22 | Local Variables | 12.5
+23 | Jumping Back and Forth | 12.4
+24 | Calls and Functions | 12.5
+25 | Closures | 12.5 7.3
+26 | Garbage Collection | 14.3 14.6
+30 | Optimization | 13.4 23.3
+= dragon | Aho, Lam, Sethi & Ullman | Compilers: Principles, Techniques, and Tools | Alfred V. Aho, Monica S. Lam, Ravi Sethi, Jeffrey D. Ullman | 2nd, 2006 | the famous "Dragon Book": theory of scanning, parsing and data flow. | https://openlibrary.org/search?q=Compilers+Principles+Techniques+and+Tools
+1 | Introduction | 1.2
+2 | A Simple Syntax-Directed Translator | 1.4 1.5
+3 | Lexical Analysis | 3.1 3.6
+4 | Syntax Analysis | 2.4 6.1 6.2
+5 | Syntax-Directed Translation | 4.2 12.2
+6 | Intermediate-Code Generation | 12.2 12.4 15.1
+7 | Run-Time Environments | 12.5 14.3 14.4
+8 | Code Generation | 12.6 17.3 17.4
+9 | Machine-Independent Optimizations | 16.2 16.4 15.5
+= cooper | Cooper & Torczon | Engineering a Compiler | Keith D. Cooper, Linda Torczon | 2nd, 2011 | how a real compiler is built today, with SSA at its centre. | https://openlibrary.org/search?q=Engineering+a+Compiler
+1 | Overview of Compilation | 1.2
+2 | Scanners | 3.6
+3 | Parsers | 4.1 6.1 6.2
+4 | Context-Sensitive Analysis | 9.2 9.4
+5 | Intermediate Representations | 12.2 15.1 15.2
+6 | The Procedure Abstraction | 12.5 17.2
+7 | Code Shape | 12.4 17.3
+8 | Introduction to Optimization | 16.1 16.2
+9 | Data-Flow Analysis | 15.3 15.5
+10 | Scalar Optimizations | 16.2 16.3
+11 | Instruction Selection | 17.3
+13 | Register Allocation | 17.4
+= appel | Appel | Modern Compiler Implementation in ML | Andrew W. Appel | 1998 | a whole compiler in one term, short and exact. | https://www.cs.princeton.edu/~appel/modern/ml/
+2 | Lexical Analysis | 3.6
+3 | Parsing | 6.1 6.2
+4 | Abstract Syntax | 4.2
+5 | Semantic Analysis | 9.4
+6 | Activation Records | 12.5 17.2
+7 | Translation to Intermediate Code | 12.2
+8 | Basic Blocks and Traces | 15.1
+9 | Instruction Selection | 17.3
+10 | Liveness Analysis | 17.4
+11 | Register Allocation | 17.4
+13 | Garbage Collection | 14.2 14.3 14.4
+15 | Functional Programming Languages | 7.3 16.2
+16 | Polymorphic Types | 10.3 10.5
+18 | Loop Optimizations | 16.4
+19 | Static Single-Assignment Form | 15.2 15.3 15.5
+= muchnick | Muchnick | Advanced Compiler Design and Implementation | Steven S. Muchnick | 1997 | the encyclopedia of optimisation. | https://openlibrary.org/search?q=Advanced+Compiler+Design+and+Implementation
+4 | Intermediate Representations | 12.2 15.1
+7 | Control-Flow Analysis | 15.1 15.5
+8 | Data-Flow Analysis | 17.4
+12 | Early Optimizations | 16.2
+13 | Redundancy Elimination | 16.2
+14 | Loop Optimizations | 16.4
+15 | Procedure Optimizations | 16.2
+16 | Register Allocation | 17.4
+= thain | Thain | Introduction to Compilers and Language Design | Douglas Thain | 2nd, 2020 | a one-term course in 250 pages, free, down to x86 and ARM. | free https://www3.nd.edu/~dthain/compilerbook/
+1 | Introduction | 1.1
+2 | A Quick Tour | 1.2
+3 | Scanning | 3.2 3.6
+4 | Parsing | 6.1 6.2
+5 | Parsing in Practice | 6.5
+6 | The Abstract Syntax Tree | 4.2 7.1
+7 | Semantic Analysis | 9.1 9.4
+8 | Intermediate Representations | 15.1 15.2
+9 | Memory Organization | 14.1 14.5
+10 | Assembly Language | 17.1 17.2
+11 | Code Generation | 17.3
+12 | Optimization | 16.2
+= siek | Siek | Essentials of Compilation | Jeremy G. Siek | 2023 | an incremental way: a tiny language down to x86 at once, then grow it. | free https://github.com/IUCompilerCourse/Essentials-of-Compilation
+= ballint | Ball (1) | Writing an Interpreter in Go | Thorsten Ball | 2016 | a complete interpreter with tests, in a relaxed tone. | https://interpreterbook.com/
+1 | Lexing | 3.1 3.2
+2 | Parsing | 4.1 4.3
+3 | Evaluation | 7.1 7.3
+4 | Extending the Interpreter | 8.6 11.4
+= ballcomp | Ball (2) | Writing a Compiler in Go | Thorsten Ball | 2018 | the same language gets bytecode and a virtual machine. | https://compilerbook.com/
+1 | Compilers & Virtual Machines | 12.1 12.3
+2 | Hello Bytecode! | 12.1 13.5
+3 | Compiling Expressions | 1.5
+4 | Conditionals | 12.4
+5 | Keeping Track of Names | 9.4
+7 | Functions | 12.5
+9 | Closures | 12.5
+10 | Taking Time | 23.1
+= sicp | Abelson & Sussman | Structure and Interpretation of Computer Programs | Harold Abelson, Gerald Jay Sussman, Julie Sussman | 2nd, 1996 | why programs and languages are the same subject. | free https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/index.html
+1 | Building Abstractions with Procedures | 7.3
+3 | Modularity, Objects, and State | 7.2 21.4
+4 | Metalinguistic Abstraction | 7.1 24.1
+5 | Computing with Register Machines | 12.3 14.4
+= plai | Krishnamurthi | Programming Languages: Application and Interpretation | Shriram Krishnamurthi | 3rd, 2022 | understanding features by building small interpreters for them. | free https://www.plai.org/
+= tapl | Pierce | Types and Programming Languages | Benjamin C. Pierce | 2002 | the standard work on type systems, with proofs and programs. | https://www.cis.upenn.edu/~bcpierce/tapl/
+1 | Introduction | 9.1 9.6
+8 | Typed Arithmetic Expressions | 9.2 9.6
+9 | Simply Typed Lambda-Calculus | 9.2 9.5
+11 | Simple Extensions | 8.1 8.2
+14 | Exceptions | 11.3
+22 | Type Reconstruction | 10.1 10.2 10.3
+23 | Universal Types | 10.3
+= harper | Harper | Practical Foundations for Programming Languages | Robert Harper | 2nd, 2016 | languages as mathematics: strict, and rewarding on the second reading. | free https://www.cs.cmu.edu/~rwh/pfpl/
+= scott | Scott | Programming Language Pragmatics | Michael L. Scott | 4th, 2016 | how thirty languages have decided, and what it costs. | https://openlibrary.org/search?q=Programming+Language+Pragmatics
+1 | Introduction | 1.1 2.1
+2 | Programming Language Syntax | 2.4 3.6
+3 | Names, Scopes, and Bindings | 7.2 11.1
+6 | Control Flow | 7.4 2.5
+7 | Type Systems | 9.1 10.3
+8 | Composite Types | 8.1 8.6
+9 | Subroutines and Control Abstraction | 7.3 21.2
+11 | Functional Languages | 7.3
+13 | Concurrency | 21.1 21.4
+15 | Building a Runnable Program | 20.1 20.2
+16 | Run-Time Program Management | 19.1 12.3
+17 | Code Improvement | 16.2
+= grune | Grune & Jacobs | Parsing Techniques: A Practical Guide | Dick Grune, Ceriel J. H. Jacobs | 2nd, 2008 | every parsing method there is, explained in words. | https://dickgrune.com/Books/PTAPG_2nd_Edition/
+3 | Introduction to Parsing | 6.1
+7 | General Directional Bottom-Up Parsing | 6.4
+8 | Deterministic Top-Down Parsing | 4.1 2.4
+9 | Deterministic Bottom-Up Parsing | 6.2
+= parr | Parr | Language Implementation Patterns | Terence Parr | 2010 | recipes from the author of ANTLR, sorted by problem. | https://pragprog.com/titles/tpdsl/language-implementation-patterns/
+= spa | Møller & Schwartzbach | Static Program Analysis | Anders Møller, Michael I. Schwartzbach | lecture notes | fixed points, types and data flow in one clear line. | free https://cs.au.dk/~amoeller/spa/
+= ssabook | Rastello & Bouchez Tichadou | SSA-based Compiler Design | Fabrice Rastello, Florent Bouchez Tichadou (editors) | 2022 | everything about single assignment, by the people who invented much of it. | https://link.springer.com/book/10.1007/978-3-030-80515-9
+= gcbook | Jones, Hosking & Moss | The Garbage Collection Handbook | Richard Jones, Antony Hosking, Eliot Moss | 2nd, 2023 | the reference for automatic memory management. | https://gchandbook.org/
+1 | Introduction | 14.1
+2 | Mark-sweep garbage collection | 14.3
+4 | Copying garbage collection | 14.4
+5 | Reference counting | 14.2
+7 | Allocation | 14.5
+9 | Generational garbage collection | 14.4
+11 | Run-time interface | 14.6
+= smith | Smith & Nair | Virtual Machines: Versatile Platforms for Systems and Processes | James E. Smith, Ravi Nair | 2005 | interpreters, dynamic translation and JITs from the view of the processor. | https://openlibrary.org/search?q=Virtual+Machines+Smith+Nair
+1 | Introduction to Virtual Machines | 12.1
+2 | Emulation: Interpretation and Binary Translation | 13.3 19.1
+4 | Dynamic Binary Optimization | 19.3 19.4
+5 | High-Level Language Virtual Machine Architecture | 12.3 18.2
+6 | High-Level Language Virtual Machine Implementation | 19.1 19.2
+= csapp | Bryant & O'Hallaron | Computer Systems: A Programmer's Perspective | Randal E. Bryant, David R. O'Hallaron | 3rd, 2015 | what the machine does below your compiler. | https://csapp.cs.cmu.edu/
+2 | Representing and Manipulating Information | 2.5 13.2
+3 | Machine-Level Representation of Programs | 17.1 17.2 17.5
+5 | Optimizing Program Performance | 16.6 17.6
+7 | Linking | 20.1 20.2 20.3 20.5
+9 | Virtual Memory | 14.5
+12 | Concurrent Programming | 21.1 21.4
+= levine | Levine | Linkers and Loaders | John R. Levine | 1999 | the only book devoted to the step that everybody forgets. | https://linker.iecc.com/
+1 | Linking and Loading | 20.1
+3 | Object Files | 20.1 20.3
+5 | Symbol Management | 20.2
+7 | Relocation | 20.2
+9 | Shared Libraries | 20.5
+10 | Dynamic Linking and Loading | 20.5
+= sletten | Sletten | WebAssembly: The Definitive Guide | Brian Sletten | 2021 | the format, the tools and the uses outside of the browser. | https://www.oreilly.com/library/view/webassembly-the-definitive/9781492089834/
+= herlihy | Herlihy & Shavit | The Art of Multiprocessor Programming | Maurice Herlihy, Nir Shavit | 2nd, 2020 | locks, atomics and memory models, with proofs. | https://openlibrary.org/search?q=The+Art+of+Multiprocessor+Programming
+= gregg | Gregg | Systems Performance | Brendan Gregg | 2nd, 2020 | measuring without deceiving oneself. | https://www.brendangregg.com/systems-performance-2nd-edition-book.html
+2 | Methodologies | 23.2 22.5
+12 | Benchmarking | 23.1 23.2 23.3
