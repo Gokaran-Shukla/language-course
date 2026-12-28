@@ -1,0 +1,23 @@
+// Density of states of a disordered square lattice, 200 x 200 sites, from 512 Chebyshev moments (kernel polynomial method).
+let L = 200
+let scale = 0.2
+var seed = 7
+fn rnd() -> float { seed = (seed * 1103515245 + 12345) & 2147483647; float(seed) / 2147483648.0 }
+fn main() {
+  let n = L * L; let w = map(range(0, n), |_i| rnd() - 0.5); let r = map(range(0, n), |_i| if rnd() < 0.5 { -1.0 } else { 1.0 })
+  let mu = [0.0; 512]; var a = r; var b = [0.0; n]; var c = [0.0; n]
+  apply(w, a, b, b, 1.0, 0.0)
+  mu[0] = dot(r, a); mu[1] = dot(r, b)
+  for k in 2..512 { apply(w, b, a, c, 2.0, 1.0); mu[k] = dot(r, c); let t = a; a = b; b = c; c = if k == 2 { [0.0; n] } else { t } }
+  print(floor(mu[0]), floor(mu[2] * 1000.0) / 1000.0, floor(mu[511] * 1000.0) / 1000.0)
+}
+// out = f H v - g old, with periodic borders
+fn apply(w: [float], v: [float], old: [float], out: [float], f: float, g: float) {
+  for y in 0..L {
+    let up = ((y + 1) % L) * L; let down = ((y + L - 1) % L) * L; let at = y * L
+    for x in 0..L {
+      let i = at + x; let e = if x + 1 == L { at } else { i + 1 }; let q = if x == 0 { at + L - 1 } else { i - 1 }
+      out[i] = f * scale * (w[i] * v[i] - v[e] - v[q] - v[up + x] - v[down + x]) - g * old[i]
+    }
+  }
+}

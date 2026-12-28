@@ -5,7 +5,8 @@ KEYWORDS = {w: w for w in ("fn let var if else while for in return break continu
 ACTIVE: dict | None = None                                              # another vocabulary for the whole program, see designer.html
 OPERATORS = ["<<=", ">>=", "...", "->", "=>", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "..",
              "+", "-", "*", "/", "%", "=", "<", ">", "(", ")", "[", "]", "{", "}", ",", ":", ";", ".", "|", "&", "^", "~", "_"]
-ENDS = {"INT", "FLOAT", "STR", "NAME", "true", "false", "return", "break", "continue", ")", "]", "}", "_"}     # a line may end after these
+ENDS = {"IMAG", "INT", "FLOAT", "STR", "NAME", "true", "false", "return", "break", "continue", ")", "]", "}", "_"}     # a line may end after these
+IMAGINARY = False                                                         # is 2.0i a number? (in Bloch)
 FILES: list = [None]                                                    # (name, text) of the modules; the line numbers of module k begin at k << 20
 ESC = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", '"': '"', "\\": "\\", "{": "{", "}": "}"}
 
@@ -75,6 +76,8 @@ def lex(src: str, keywords: dict | None = None, comments: bool = False) -> list[
                 if j < n and src[j] in "eE" and (src[j + 1:j + 2].isdigit() or (src[j + 1:j + 2] in ("+", "-") and src[j + 2:j + 3].isdigit())):
                     kind = "FLOAT"; j += 2
                     while j < n and src[j].isdigit(): j += 1
+                if IMAGINARY and src[j:j + 1] == "i" and not src[j + 1:j + 2].isalnum(): out.append(Token("IMAG", src[i:j + 1], line, col, float(src[i:j].replace("_", "")))); i = j + 1; continue
+                if IMAGINARY and j < n and src[j].isalpha(): out.append(Token(kind, src[i:j], line, col, float(src[i:j].replace("_", "")) if kind == "FLOAT" else int(src[i:j].replace("_", "")))); i = j; continue          # 2nm
                 if j < n and (src[j].isalpha()): raise EmberError(f"a name can't begin with a digit: '{src[i:j + 1]}…'", line, col, width=j - i + 1)
                 text = src[i:j].replace("_", "")
                 v = float(text) if kind == "FLOAT" else int(text)

@@ -47,6 +47,17 @@ def cvm() -> Path:
     return p
 
 
+def run_native(cmd, path):
+    """Run a program. The lines with which Bloch draws become files: name1.svg, name2.svg ..."""
+    if path.suffix != ".bloch": return subprocess.run(cmd).returncode
+    from .bloch import draw
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="surrogateescape"); n = 0
+    for ln in p.stdout:
+        if ln[:6] == "@plot " or ln[:5] == "@map ": n += 1; f = path.with_name(f"{path.stem}{n}.svg"); f.write_text(draw.svg(ln), encoding="utf-8"); ln = f"[picture: {f.name}]\n"
+        print(ln, end="", flush=True)
+    return p.wait()
+
+
 def main(argv) -> int:
     opts = [a for a in argv if a.startswith("-") and a != "-o"]; opt = dict(a.lstrip("-").partition("=")[::2] for a in opts); args = [a for a in argv if a not in opts]
     out = None
@@ -75,7 +86,7 @@ def main(argv) -> int:
         if cmd == "test": return int(tools.run_tests(src, folder=path.parent)[1] > 0)
         if cmd == "profile": tools.profile(src); return 0
         if cmd == "doc": print(tools.documentation(src)); return 0
-        c = check(src, folder=path.parent)
+        c = check(src, folder=path.parent, dialect="bloch" if path.suffix == ".bloch" or "bloch" in opt else "ember")
         for w in c.warnings: print(w.show(src, path.name).replace("error:", "warning:", 1), file=sys.stderr)
         if cmd == "check": print("no errors"); return 0
         engine = opt.get("engine", "c" if cc() else "vm")
@@ -89,7 +100,7 @@ def main(argv) -> int:
         if cmd == "run" and engine == "cvm":
             with tempfile.NamedTemporaryFile(suffix=".emb") as t: t.write(dump(core, Compiler(core).codes)); t.flush(); return subprocess.run([cvm(), t.name]).returncode
         if cmd == "run":
-            with tempfile.TemporaryDirectory() as d: compile_native(core, Path(d) / "program", engine, level); return subprocess.run([str(Path(d) / "program")]).returncode
+            with tempfile.TemporaryDirectory() as d: compile_native(core, Path(d) / "program", engine, level); return run_native([str(Path(d) / "program")], path)
         if cmd == "build":
             b = opt.get("backend", "c"); o = Path(out or path.with_suffix(".wasm" if b == "wasm" else "").name)
             if b == "wasm": o.write_bytes(wasm.generate(core))

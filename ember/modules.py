@@ -23,7 +23,7 @@ def load(src: str, keywords=None, folder=None, parser=Parser) -> list:
     """Source text -> the declarations of the whole program, those of its modules first."""
     FILES[:] = [None]; done, path, out = {}, [], []
     def read(p: Path, by):
-        text = p.read_text(encoding="utf-8"); FILES.append((p.name, text)); return (Parser if by is KEYWORDS else parser)(text, by, line=1 + ((len(FILES) - 1) << 20)).program()
+        text = p.read_text(encoding="utf-8"); FILES.append((p.name, text)); return parser(text, by, line=1 + ((len(FILES) - 1) << 20)).program()
     def whole(items, where, seen):                                        # import "file.em": as if the text stood here
         for n in items:
             if n.kind != "Import" or not n.text: yield n; continue
@@ -46,6 +46,11 @@ def load(src: str, keywords=None, folder=None, parser=Parser) -> list:
         if p not in done: path.append(p); done[p] = module(read(p, KEYWORDS), p.parent, n.name + "."); path.pop()
         return n.name, done[p]
     module(parser(src, keywords).program(), folder, ""); return out
+
+
+def library(p: Path, parser=Parser):
+    """The part of the library that's always there. Its lines get numbers of their own, so that messages can say where they are."""
+    text = p.read_text(encoding="utf-8"); FILES.append((f"the library ({p.name})", text)); return parser(text, KEYWORDS, line=1 + ((len(FILES) - 1) << 20)).program()
 
 
 class Rename:

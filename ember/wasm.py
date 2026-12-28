@@ -15,7 +15,7 @@ from .values import raw
 I32, I64, F64, NONE = 0x7F, 0x7E, 0x7C, 0x40
 WT = {"i": I64, "p": I64, "f": F64, "a": I32}
 FLAG, TABLE, SHADOW = 8, 16, 4 << 20                                      # "please collect"; first free cell of every size; bytes for the shadow stack
-FKIND = {"str_f": ["f"], "pow": ["f", "f"]}
+FKIND = {"str_f": ["f"], "pow": ["f", "f"], "atan2": ["f", "f"]}
 OPI = {"add": 0x7C, "sub": 0x7D, "mul": 0x7E, "and": 0x83, "or": 0x84, "xor": 0x85, "shl": 0x86, "shr": 0x87, "eq": 0x51, "ne": 0x52, "lt": 0x53, "gt": 0x55, "le": 0x57, "ge": 0x59}
 OPF = {"add": 0xA0, "sub": 0xA1, "mul": 0xA2, "div": 0xA3, "eq": 0x61, "ne": 0x62, "lt": 0x63, "gt": 0x64, "le": 0x65, "ge": 0x66}
 

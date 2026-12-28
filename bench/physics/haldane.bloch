@@ -1,0 +1,21 @@
+// The Chern number of the Haldane model on a mesh of 1000 x 1000 k-points (Fukui, Hatsugai and Suzuki).
+let N = 1000
+let t2 = 0.1
+fn lower(k1: float, k2: float, m: float) -> [Complex] {
+  let h = 1.0 + cis(-k1) + cis(-k2)                                        // hopping between A and B
+  let d = m + 2.0 * t2 * (sin(k1) - sin(k2) - sin(k1 - k2))                // mass, and the loop currents of Haldane
+  let e = sqrt(d * d + abs2(h)); let c = d - e; let s = 1.0 / sqrt(c * c + abs2(h))
+  [Complex(c * s, 0.0), s * conj(h)]
+}
+fn link(a: [Complex], b: [Complex]) -> Complex { conj(a[0]) * b[0] + conj(a[1]) * b[1] }
+fn chern(m: float) -> float {
+  let q = 2.0 * pi / float(N); var sum_ = 0.0
+  var row = map(range(0, N + 1), |j| lower(0.0, q * float(j), m))
+  for i in 1..N + 1 {
+    let next = map(range(0, N + 1), |j| lower(q * float(i), q * float(j), m))
+    for j in 0..N { sum_ += arg(link(row[j], next[j]) * link(next[j], next[j + 1]) * link(next[j + 1], row[j + 1]) * link(row[j + 1], row[j])) }
+    row = next
+  }
+  floor(sum_ / (2.0 * pi) * 1000.0 + 0.5) / 1000.0 + 0.0
+}
+print(chern(0.0), chern(1.0))

@@ -11,9 +11,10 @@ BUILTINS = {
     "push": ((("list", T), T), UNIT), "pop": ((("list", T),), T), "byte": ((STR, INT), INT), "slice": ((STR, INT, INT), STR), "chr": ((INT,), STR), "chars": ((STR,), ("list", STR)),
     "sqrt": ((FLOAT,), FLOAT), "sin": ((FLOAT,), FLOAT), "cos": ((FLOAT,), FLOAT), "exp": ((FLOAT,), FLOAT), "log": ((FLOAT,), FLOAT), "floor": ((FLOAT,), FLOAT), "pow": ((FLOAT, FLOAT), FLOAT),
     "has": ((("map", K, V), K), BOOL), "remove": ((("map", K, V), K), UNIT), "keys": ((("map", K, V),), ("list", K)), "clock": ((), FLOAT), "read_line": ((), STR), "read_file": ((STR,), STR), "panic": ((STR,), NEVER),
-    "assert": ((BOOL, STR), UNIT), "cores": ((), INT), "_thread_start": ((("fn", (), UNIT),), INT), "_thread_join": ((INT,), UNIT),
+    "assert": ((BOOL, STR), UNIT), "cores": ((), INT), "atan2": ((FLOAT, FLOAT), FLOAT), "_thread_start": ((("fn", (), UNIT),), INT), "_thread_join": ((INT,), UNIT),
     "_mon_new": ((), INT), "_mon_enter": ((INT,), UNIT), "_mon_leave": ((INT,), UNIT), "_mon_wait": ((INT,), BOOL), "_mon_wake": ((INT,), UNIT),
 }
+QUANTITY = str                                                             # how a type with a physical unit is called (see ember/bloch)
 SPECIAL = ("print", "len", "str", "int", "float")
 
 
@@ -53,7 +54,7 @@ def resolve(t, sub=None):
 def show(t) -> str:
     t = prune(t)
     if isinstance(t, Var): return "?"
-    if isinstance(t, str): return t
+    if isinstance(t, str): return QUANTITY(t) if t[0] == "#" else t
     if t[0] == "list": return f"[{show(t[1])}]"
     if t[0] == "map": return f"[{show(t[1])}: {show(t[2])}]"
     if t[0] == "param": return t[1]

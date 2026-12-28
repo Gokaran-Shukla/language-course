@@ -234,6 +234,7 @@ i64 em_map_len(i64 x) { return M(x)->len; }
 i64 em_map_keys(i64 x) { Map *m = M(x); i64 l = em_list_new(0); for (i64 i = 0; i < m->used; i++) if (m->entry[3 * i + 2]) em_push(l, m->entry[3 * i]); return l; }
 
 /* ---------------------------------------------------------------- the rest */
+double em_atan2(double a, double b) { return atan2(a, b); }
 double em_pow(double a, double b) { return pow(a, b); }
 double em_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9 * t.tv_nsec; }
 i64 em_read_line(void) { char *b = 0; size_t c = 0; ssize_t n = getline(&b, &c, stdin); if (n < 0) n = 0; if (n && b[n - 1] == '\n') n--; i64 s = em_lit(b ? b : "", n); free(b); return s; }

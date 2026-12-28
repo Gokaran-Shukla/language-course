@@ -20,7 +20,7 @@ i64 em_concat(i64 a, i64 b); i64 em_streq(i64 a, i64 b); i64 em_strcmp(i64 a, i6
 i64 em_stridx(i64 s, i64 i, i64 line); i64 em_slen(i64 s); i64 em_byte(i64 s, i64 i, i64 line); i64 em_slice(i64 s, i64 a, i64 b, i64 line); i64 em_chr(i64 n); i64 em_chars(i64 s);
 void em_push(i64 l, i64 v); i64 em_pop(i64 l, i64 line); i64 em_fill(i64 v, i64 n);
 i64 em_map_new(i64 text); void em_map_set(i64 m, i64 k, i64 v); i64 em_map_get(i64 m, i64 k, i64 line); i64 em_map_has(i64 m, i64 k); void em_map_del(i64 m, i64 k); i64 em_map_len(i64 m); i64 em_map_keys(i64 m);
-double em_pow(double a, double b); double em_clock(void); i64 em_read_line(void); i64 em_read_file(i64 p, i64 line); double em_s2f(i64 s, i64 line);
+double em_pow(double a, double b); double em_atan2(double a, double b); double em_clock(void); i64 em_read_line(void); i64 em_read_file(i64 p, i64 line); double em_s2f(i64 s, i64 line);
 void em_panic(i64 s, i64 line); void em_print(i64 s);
 void em_bounds(i64 i, i64 n, i64 line); void em_divzero(i64 line); void em_deep(void);
 i64 em__thread_start(i64 work); void em__thread_join(i64 t); i64 em_cores(void); i64 em__mon_new(void); void em__mon_enter(i64 m); void em__mon_leave(i64 m); i64 em__mon_wait(i64 m); void em__mon_wake(i64 m);

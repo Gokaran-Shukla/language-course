@@ -1,0 +1,12 @@
+// Density of states at the edge of a wide strip: surface Green's function by decimation (Lopez Sancho), 24 x 24 matrices, 60 energies.
+fn main() {
+  let n = 24; let h = zeros(n, n); let t = zeros(n, n)
+  for i in 0..n { t[i, i] = Complex(-1.0, 0.0); if i + 1 < n { h[i, i + 1] = Complex(-1.0, 0.0); h[i + 1, i] = Complex(-1.0, 0.0) } }
+  var s = 0.0
+  for q in 0..60 {
+    let z = Complex(-4.0 + 8.0 * float(q) / 59.0, 0.01) * identity(n); var a = t; var b = dagger(t); var es = h; var e = h
+    for _k in 0..12 { let g = inverse(z - e); let ag = a * g; let bg = b * g; let agb = ag * b; es = es + agb; e = e + agb + bg * a; a = ag * a; b = bg * b }
+    s -= trace(inverse(z - es)).im / pi
+  }
+  print(floor(s * 10000.0 + 0.5) / 10000.0)
+}

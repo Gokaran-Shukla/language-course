@@ -16,7 +16,7 @@ call calli ret retv rt math idx idx2 setidx fld setfld new list llen fnref halt"
 CODE = {o: i for i, o in enumerate(OPS)}
 ARGC = {"concat": 2, "streq": 2, "strcmp": 2, "str_i": 1, "str_f": 1, "str_b": 1, "quote": 1, "stridx": 3, "slen": 1, "byte": 3, "slice": 4, "chr": 1, "chars": 1, "push": 2, "pop": 2, "fill": 2,
         "map_new": 1, "map_set": 3, "map_get": 3, "map_has": 2, "map_del": 2, "map_len": 1, "map_keys": 1, "pow": 2, "clock": 0, "read_line": 0, "read_file": 2, "s2f": 2, "panic": 2, "print": 1,
-        "_thread_start": 1, "_thread_join": 1, "cores": 0, "_mon_new": 0, "_mon_enter": 1, "_mon_leave": 1, "_mon_wait": 1, "_mon_wake": 1}
+        "_thread_start": 1, "_thread_join": 1, "cores": 0, "_mon_new": 0, "_mon_enter": 1, "_mon_leave": 1, "_mon_wait": 1, "_mon_wake": 1, "atan2": 2}
 RT = list(ARGC)
 RTID = {n: i for i, n in enumerate(RT)}
 MATHS = ["sqrt", "sin", "cos", "exp", "log", "floor"]
@@ -197,6 +197,7 @@ class VM:
     def r_map_len(self, m): return len(m)
     def r_map_keys(self, m): return list(m)
     def r_pow(self, a, b): return V.fpow(a, b)
+    def r_atan2(self, a, b): return V.atan2(a, b)
     def r_clock(self): return V.clock()
     def r_read_line(self): return V.read_line()
     def r_read_file(self, p, l): return V.read_file(p, l)

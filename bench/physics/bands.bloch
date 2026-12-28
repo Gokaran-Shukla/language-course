@@ -1,0 +1,10 @@
+// Bands of a zigzag graphene ribbon with 64 atoms across, at 100 k-points: complex Hermitian matrices, all eigenvalues and eigenvectors.
+fn main() {
+  let n = 64; var low = 0.0; var edge = 0.0
+  for s in 0..100 {
+    let k = 2.0 * pi * float(s) / 100.0; let h = zeros(n, n)
+    for i in 0..n - 1 { let t = if i % 2 == 0 { -1.0 - cis(-k) } else { Complex(-1.0, 0.0) }; h[i, i + 1] = t; h[i + 1, i] = conj(t) }
+    let e = eigh(h); low += e.values[0]; edge += abs(e.values[n / 2])
+  }
+  print(floor(low * 10000.0 + 0.5) / 10000.0, floor(edge * 10000.0 + 0.5) / 10000.0)
+}

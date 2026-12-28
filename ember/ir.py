@@ -8,7 +8,7 @@ from .lower import RET, Core, kind
 
 PURE = {"const", "constf", "str", "param", "add.i", "sub.i", "mul.i", "and.i", "or.i", "xor.i", "shl.i", "shr.i", "neg.i", "inv", "not", "add.f", "sub.f", "mul.f", "div.f", "neg.f", "i2f", "f2i", "bits", "unbits", "math", "fnref",
         *(f"{o}.{k}" for o in ("eq", "ne", "lt", "le", "gt", "ge") for k in "if")}
-RT_PURE = {"streq", "strcmp", "str_i", "str_f", "str_b", "quote", "slen", "concat", "chr", "pow", "map_len", "map_has"}                  # no effect that anybody could see
+RT_PURE = {"streq", "strcmp", "str_i", "str_f", "str_b", "quote", "slen", "concat", "chr", "pow", "atan2", "map_len", "map_has"}                  # no effect that anybody could see
 WRITES = {"push": ("len", "data", "elem"), "pop": ("len", "elem")}
 
 

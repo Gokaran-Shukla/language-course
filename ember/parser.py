@@ -5,7 +5,7 @@ from .lexer import EmberError, Token, lex
 
 
 # what the checker writes into the tree later; not part of the syntax
-NOTES = {"public", "short", "shorts", "alias", "text", "kind", "line", "col", "ty", "callop", "ref", "targs", "locals", "local", "captures", "fty", "vty", "pty", "rty", "gty", "special", "builtin", "variant", "struct", "indirect", "valued", "is_global", "index", "method"}
+NOTES = {"unit", "scale", "dims", "matrix", "public", "short", "shorts", "alias", "text", "kind", "line", "col", "ty", "callop", "ref", "targs", "locals", "local", "captures", "fty", "vty", "pty", "rty", "gty", "special", "builtin", "variant", "struct", "indirect", "valued", "is_global", "index", "method"}
 
 
 class Node:
@@ -94,10 +94,14 @@ class Parser:
             if self.at("NAME") and self.t.text == "as": self.next(); alias = self.expect("NAME", "a short name")
             self.end(); return Node("Import", s, name=s.text, alias=alias.text, text=False)
         if t.kind == "NAME" and t.text == "pub" and self.toks[self.p + 1].kind in ("fn", "struct", "enum", "let", "var"): self.next(); n = self.item(); n.public = True; return n
-        if t.kind == "fn" and self.toks[self.p + 1].kind == "NAME":
+        if t.kind == "fn" and self.toks[self.p + 1].kind == "NAME" and self.toks[self.p + 1].text != "str":
             self.next(); name = self.next().text; gen = self.generics(); ps = self.params(True)
             ret = self.type() if self.take("->") else None
             body = self.block(); return Node("Fn", t, name=name, generics=gen, params=ps, ret=ret, body=body)
+        if t.kind == "fn" and self.toks[self.p + 1].text == "str" and self.toks[self.p + 2].kind == "(":       # fn str(p: Point) -> str: how print shows a Point
+            self.next(); self.next(); ps = self.params(True); self.expect("->"); ret = self.type()
+            if len(ps) != 1: self.fail("str takes one parameter", tok=t)
+            return Node("Fn", t, name="str " + head(ps[0][1]), generics=[], params=ps, ret=ret, body=self.block())
         if t.kind == "fn" and self.toks[self.p + 1].kind in OVERLOAD:                     # fn +(a: Vec, b: Vec) -> Vec: what an operator means for own types
             self.next(); op = self.next().kind; ps = self.params(True); self.expect("->", "'->' and the type of the result"); ret = self.type()
             if len(ps) != 2 and (op, len(ps)) != ("-", 1): self.fail(f"the operator {op} needs {'one or ' if op == '-' else ''}two parameters", tok=t)
@@ -173,6 +177,7 @@ class Parser:
         e = self.expr()
         if self.at(*ASSIGN):
             op = self.next()
+            if getattr(e, "matrix", False): v = self.expr(); self.end(); return self.assigned(e, op, v)
             if e.kind not in ("Name", "Index", "Field"): self.fail("only a variable, an element or a field can be assigned", tok=op)
             v = self.expr(); self.end(); return Node("Assign", op, target=e, op=op.kind[:-1] or None, value=v)
         if e.kind in ("If", "Match"): self.take("NL", ";")
@@ -198,11 +203,14 @@ class Parser:
         if t.kind == "not": self.next(); return Node("Un", t, op="not", a=self.expr(3))
         return self.postfix(self.atom())
 
+    def index(self, t, a): i = self.expr(); self.expect("]"); return Node("Index", t, a=a, i=i)
+    def assigned(self, e, op, v): return None                             # a dialect may give a meaning to other targets
+
     def postfix(self, a: Node) -> Node:
         while True:
             t = self.t
             if t.kind == "(": self.next(); a = Node("Call", t, f=a, args=self.many(")", self.expr))
-            elif t.kind == "[": self.next(); i = self.expr(); self.expect("]"); a = Node("Index", t, a=a, i=i)
+            elif t.kind == "[": self.next(); a = self.index(t, a)
             elif t.kind == ".":
                 self.next(); name = self.expect("NAME", "a field or function name")
                 if self.at("("): self.next(); a = Node("Call", name, f=Node("Name", name, name=name.text), args=[a] + self.many(")", self.expr), method=True)
@@ -217,7 +225,7 @@ class Parser:
         if k in ("true", "false"): return Node("Bool", t, value=k == "true")
         if k == "NAME": return Node("Name", t, name=t.text)
         if k == "STR":
-            parts = [Node("Str", t, value=p) if isinstance(p, str) else Parser(p[0], self.kw, p[1], p[2]).only_expr() for p in t.val]
+            parts = [Node("Str", t, value=p) if isinstance(p, str) else type(self)(p[0], self.kw, p[1], p[2]).only_expr() for p in t.val]
             return parts[0] if len(t.val) == 1 and isinstance(t.val[0], str) else Node("Interp", t, parts=parts)
         if k == "(": e = self.expr(); self.expect(")"); return e
         if k == "[":

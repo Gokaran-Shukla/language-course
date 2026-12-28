@@ -17,7 +17,7 @@ OPS = {"+": "add", "-": "sub", "*": "mul", "/": "div", "%": "rem", "&": "and", "
 COMPARE = {"eq", "ne", "lt", "le", "gt", "ge"}
 RET = {"concat": "p", "streq": "i", "strcmp": "i", "str_i": "p", "str_f": "p", "str_b": "p", "quote": "p", "stridx": "p", "slen": "i", "byte": "i", "slice": "p", "chr": "p", "chars": "p", "push": None, "pop": "i",
        "fill": "p", "map_new": "p", "map_set": None, "map_get": "i", "map_has": "i", "map_del": None, "map_len": "i", "map_keys": "p", "pow": "f", "clock": "f", "read_line": "p", "read_file": "p", "s2f": "f",
-       "panic": None, "print": None, "_thread_start": "i", "_thread_join": None, "cores": "i", "_mon_new": "i", "_mon_enter": None, "_mon_leave": None, "_mon_wait": "i", "_mon_wake": None}
+       "panic": None, "print": None, "_thread_start": "i", "_thread_join": None, "cores": "i", "_mon_new": "i", "_mon_enter": None, "_mon_leave": None, "_mon_wait": "i", "_mon_wake": None, "atan2": "f"}
 
 
 def kind(e, fn):
@@ -61,7 +61,7 @@ class Lower:
     # ------------------------------------------------------------ types and names
     def k(self, t):
         if t in (INT, BOOL): return "i"
-        if t == FLOAT: return "f"
+        if t == FLOAT or isinstance(t, str) and t[0] == "#": return "f"              # #...: a number with a physical unit
         if t in (UNIT, NEVER): return None
         if isinstance(t, tuple) and t[0] == "data" and self.plain(t): return "i"
         return "p"
@@ -201,6 +201,7 @@ class Lower:
     def x_Int(self, n): return ("int", n.value)
     def x_Bool(self, n): return ("int", int(n.value))
     def x_Float(self, n): return ("float", n.value)
+    def x_As(self, n): return ("bin", "div", self.expr(n.a), ("float", n.scale), "f", n.line)       # a quantity as a plain number (Bloch)
     def x_Str(self, n): return ("str", self.core.string(n.value))
 
     def x_Interp(self, n): return self.text([self.as_text(e, self.ty(p.ty)) for e, p in zip(self.exprs(n.parts), n.parts)])
@@ -367,10 +368,11 @@ class Lower:
     # ------------------------------------------------------------ functions that the compiler writes itself
     def as_text(self, e, t, inside=False):
         if t == INT: return ("rt", "str_i", (e,), "p")
-        if t == FLOAT: return ("rt", "str_f", (e,), "p")
+        if t == FLOAT or t[0] == "#": return ("rt", "str_f", (e,), "p")
         if t == BOOL: return ("rt", "str_b", (e,), "p")
         if t == STR: return ("rt", "quote", (e,), "p") if inside else e
         if t[0] == "fn": return ("str", self.core.string("<fn>"))
+        if t[0] == "data" and f"str {t[1]}" in self.c.fns: return ("call", self.want(self.c.fns[f"str {t[1]}"], ()), (e,), "p")       # fn str(x: T) -> str: an own way to be shown
         return ("call", self.auto("show", t, self.make_show, "p", 1), (e,), "p")
 
     def equal(self, t): return self.auto("equal", t, self.make_equal, "i", 2)

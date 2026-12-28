@@ -1,0 +1,33 @@
+{
+ "haldane": {
+  "Bloch": 0.27,
+  "C": 0.164,
+  "Julia": 0.688,
+  "Python + NumPy": 0.433,
+  "Julia, warm": 0.156,
+  "NumPy, warm": 0.297,
+  "Python": 2.344
+ },
+ "kpm": {
+  "Bloch": 0.071,
+  "C": 0.043,
+  "Julia": 0.415,
+  "Python + NumPy": 0.184,
+  "Julia, warm": 0.09,
+  "NumPy, warm": 0.102
+ },
+ "bands": {
+  "Bloch": 0.135,
+  "Julia": 0.799,
+  "Python + NumPy": 0.119,
+  "Julia, warm": 0.092,
+  "NumPy, warm": 0.036
+ },
+ "green": {
+  "Bloch": 0.206,
+  "Julia": 2.613,
+  "Python + NumPy": 0.127,
+  "Julia, warm": 0.065,
+  "NumPy, warm": 0.035
+ }
+}
