@@ -10,13 +10,11 @@ from pathlib import Path
 from .lexer import FILES, KEYWORDS, EmberError
 from .parser import Node, Parser, head
 
-LIB = Path(__file__).resolve().parent / "lib"
 
-
-def find(name: str, folder) -> Path | None:
-    """Beside the program, then among its packages, then in the library."""
+def find(name: str, folder, root) -> Path | None:
+    """Beside the file that asks, then among the packages of the whole program."""
     here = Path(folder or ".")
-    return next((p for p in (here / f"{name}.em", here / "packages" / name / f"{name}.em", LIB / f"{name}.em") if p.exists()), None)
+    return next((p for p in (here / f"{name}.em", Path(root or ".") / "packages" / name / f"{name}.em") if p.exists()), None)
 
 
 def load(src: str, keywords=None, folder=None, parser=Parser) -> list:
@@ -39,8 +37,8 @@ def load(src: str, keywords=None, folder=None, parser=Parser) -> list:
         Rename(items, prefix, known); out.extend(n for n in items if n.kind != "Import")
         return {n.short: (n.name, n.public, n) for n in items if hasattr(n, "short")} | {v: (f"{prefix}{v}", n.public, n) for n in items if n.kind == "Enum" for v in n.shorts}
     def visit(n, where):
-        p = find(n.name, where)
-        if not p: raise EmberError(f"there's no module '{n.name}'", n.line, n.col, f"looked for {n.name}.em beside the program, in packages/{n.name}/ and in the library", len(n.name))
+        p = find(n.name, where, folder)
+        if not p: raise EmberError(f"there's no module '{n.name}'", n.line, n.col, f"looked for {n.name}.em beside the program and in packages/{n.name}/", len(n.name))
         p = p.resolve()
         if p in path: raise EmberError("modules import each other in a circle: " + " → ".join(x.stem for x in path[path.index(p):] + [p]), n.line, n.col)
         if p not in done: path.append(p); done[p] = module(read(p, KEYWORDS), p.parent, n.name + "."); path.pop()

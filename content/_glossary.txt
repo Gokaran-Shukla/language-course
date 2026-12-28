@@ -158,3 +158,27 @@ domain-specific language, DSL :: A small language for one field.
 contextual keyword :: A word that is special only in certain places.
 semantic versioning :: Version numbers that tell whether something breaks.
 edition :: A set of language rules that each module chooses for itself.
+monitor :: A lock together with a waiting room for those who need a certain state.
+thread-local storage :: Variables of which every thread has its own copy.
+stop the world :: All threads stand still while the garbage collector works.
+stress test, stress mode :: A run in which rare events are made frequent, for example a collection at every opportunity.
+name mangling :: Building the module and the types into a name, so that names can't collide.
+checksum :: A short number calculated from a content; it changes if the content changes.
+minimal version selection :: Taking the largest of all versions that are demanded as minimum, and nothing newer.
+supply-chain attack :: An attack through a package that the victim uses.
+shadow stack :: A second stack in memory that holds copies of all pointers, so that a collector can find them.
+safe point :: A place in the program at which the collector may run or a thread may be stopped.
+lazy sweeping :: Freed cells are collected only when somebody needs their size.
+poisoning :: Overwriting freed memory with a strange pattern, so that wrong use is noticed.
+operator overloading :: Giving an operator a meaning for one's own types.
+escape analysis :: Finding out whether anybody outside can see the address of an object.
+scalar replacement :: Replacing an object by separate values for its fields.
+value type :: A type without identity: its values are copied like numbers.
+desugaring :: A pleasant notation that's translated into a simpler one.
+dimension, unit of measure :: The kind of a quantity, written as a list of exponents.
+Householder reflection :: A reflection that makes a column of a matrix zero below a certain place.
+Jacobi rotation :: A rotation that makes one number beside the diagonal zero.
+parked thread :: A thread that has saved its registers and waits until the collector has finished.
+partial escape analysis :: Creating an object only in those branches in which it's really needed.
+Hermitian matrix :: A matrix that equals its own conjugate transpose; its eigenvalues are real.
+thread :: A sequence of steps with its own stack; several of them share one memory and can run on different cores.

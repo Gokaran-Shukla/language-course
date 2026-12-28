@@ -361,3 +361,68 @@ scott | gives examples of what has proved itself.
 plai | teaches to try a feature in ten lines before building it.
 ballint | proves that one person can do it.
 differ: Textbooks end with the compiler. A language begins there: with users, documents and promises.
+@ 26
+plain: Tasks on several cores need an allocator per thread and a collector that stops them all. The errors hide in moments that are three instructions long.
+can: turn a lambda into a thread, and write channels with one lock
+can: bring all threads to a halt safely
+can: find errors that depend on the order of the steps
+second: 26.5
+words: thread, monitor, thread-local storage, stop the world, parked thread, stress test
+all: Ask at every step who else could see it half done.
+herlihy | explains monitors, and proves what they guarantee.
+gcbook | describes how threads are stopped, and collectors that run beside the program.
+csapp | introduces POSIX threads with small programs in C.
+scott | compares monitors, channels and their rules.
+differ: Stop with signals or at safe points? Conservative collectors take the first, exact ones the second.
+@ 27
+plain: A module is a set of names with a prefix; a package is a module of somebody else, fixed to one exact content.
+can: resolve names across files
+can: choose versions without a solver
+can: name five safety rules for packages
+words: name mangling, lock file, checksum, minimal version selection, supply-chain attack
+all: Hide by default, and fix what you fetch.
+harper | explains modules as types of their own.
+scott | compares modules from Modula to Java.
+levine | shows how names of many files find each other in the linker.
+appel | builds the book's compiler itself out of modules with interfaces.
+differ: Textbooks treat modules, but hardly packages: versions and trust have become a topic only with the internet.
+@ 28
+plain: If the machine hides the stack, the program keeps a second one for its pointers. Stress mode shows whether one was forgotten.
+can: find all roots with a shadow stack
+can: organise memory in blocks of equal cells
+can: test a collector at every safe point
+second: 28.6
+words: shadow stack, safe point, size class, lazy sweeping, stress mode, poisoning
+all: The collector must see every pointer that's still needed.
+gcbook | treats roots, size classes and lazy sweeping in depth.
+nystrom | builds a collector step by step, with a stress mode from the beginning.
+siek | uses a separate stack for roots, too, and explains why.
+appel | shows how the compiler describes frames to the collector.
+sletten | explains the linear memory and what a module can and can't see.
+differ: Exact or conservative? With a shadow stack one can have an exact collector on any machine.
+@ 29
+plain: Operators are functions chosen by types. The small records that they create vanish if nobody else sees their address.
+can: resolve operators by types
+can: decide whether a record escapes
+can: replace records by their fields, also in loops
+second: 29.4
+words: operator overloading, escape analysis, scalar replacement, value type, partial escape analysis
+all: What nobody can see needn't exist.
+muchnick | describes scalar replacement and alias analysis.
+cooper | explains the SSA form on which the pass rests.
+scott | compares operator overloading in several languages.
+tapl | puts overloading into its place among the kinds of polymorphism.
+differ: Some languages let the programmer decide (struct or class), others leave it to the optimiser. Both ways lead to the same machine code.
+@ 30
+plain: A language for one field can check what a general one can't know: here units. The rest is library.
+can: treat units as types
+can: translate new notation into known trees
+can: compare numerical programs fairly
+second: 30.2 30.4
+words: unit of measure, dimension, syntactic sugar, Hermitian matrix, Householder reflection, Jacobi rotation
+all: Put the knowledge of the field into the language, and nothing else.
+parr | shows many small languages that live in one field.
+scott | tells how languages for special purposes grew.
+tapl | gives the tools with which units become types.
+gregg | teaches to compare fairly.
+differ: A language of its own, or a library in a large one? A language can check and shorten more; a library finds users more easily.

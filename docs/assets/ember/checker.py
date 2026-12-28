@@ -346,7 +346,7 @@ class Checker:
         a, b = prune(a), prune(b)
         if isinstance(a, Var) and not isinstance(b, Var): a.to = b; a = b
         if isinstance(a, Var): self.fail(f"the types around '{op}' aren't known here", n, "give the parameter a type: |x: int| …")
-        if not self.same(a, b): self.fail(f"'{op}' needs two values of the same type, found {show(a)} and {show(b)}", n, self.convert(FLOAT, INT) if {a, b} == {INT, FLOAT} else self.convert(STR, INT) if STR in (a, b) else "")
+        if not self.same(a, b): self.fail(f"'{op}' needs two values of the same type, found {show(a)} and {show(b)}", n, self.convert(FLOAT, INT) if {a, b} == {INT, FLOAT} else self.convert(STR, INT) if STR in (a, b) else self.defined(op, a, b))
         a = prune(a)
         if op in ("==", "!="):
             if isinstance(a, tuple) and a[0] == "fn": self.fail("functions can't be compared", n)
@@ -367,11 +367,16 @@ class Checker:
         """a + b with an own meaning is a call of the function '+ A B'."""
         n.callop = Node("Call", n, f=Node("Name", n, name=f), args=args); return n.callop
 
-    def overloaded(self, op, *ts):
-        def head(t):
-            t = prune(t)
-            return t if isinstance(t, str) else "?" if isinstance(t, Var) else f"[{head(t[1])}]" if t[0] == "list" else t[1] if t[0] == "data" else "?"
-        f = " ".join([op, *map(head, ts)]); return f if f in self.fns else None
+    def head(self, t):
+        t = prune(t)
+        return t if isinstance(t, str) else "?" if isinstance(t, Var) else f"[{self.head(t[1])}]" if t[0] == "list" else t[1] if t[0] == "data" else "?"
+
+    def overloaded(self, op, *ts): f = " ".join([op, *map(self.head, ts)]); return f if f in self.fns else None
+
+    def defined(self, op, a, b):
+        """A hint: which own meanings of this operator have to do with one of the two types?"""
+        found = [f"{x[1]} {op} {x[2]}" for x in (f.split(" ") for f in self.fns) if x[0] == op and len(x) == 3 and {self.head(a), self.head(b)} - {INT, FLOAT} & set(x[1:])]
+        return "defined are " + ", ".join(found[:6]) if found else ""
 
     def x_Logic(self, n, e, w):
         for x in (n.a, n.b): self.unify(BOOL, self.expr(x), x, f"'{n.op}' needs")
